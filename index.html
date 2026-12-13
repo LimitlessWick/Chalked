@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 
+
 <script>try{var __s=JSON.parse(localStorage.getItem("chalked_settings_v1")||"{}");var __ht=function(){var d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,dy=d.getDate();if((m===6&&dy>=27)||(m===7&&dy<=4))return"july4";if(m===10&&dy>=24&&dy<=31)return"halloween";if(m===11){var f1=new Date(y,10,1).getDay(),tg=1+((4-f1+7)%7)+21;if(dy>=tg-7&&dy<=tg)return"autumn"}if(m===12&&dy>=18&&dy<=25)return"christmas";if((m===12&&dy>=26)||(m===1&&dy===1))return"newyear";return null}();var __hids=["christmas","halloween","july4","autumn","newyear"];var __eff=__hids.indexOf(__s.theme)>=0?__s.theme:(__s.autoHoliday!==false&&__ht?__ht:(__s.theme||"classic"));document.documentElement.setAttribute("data-theme",__eff);window.__chalkedEffectiveTheme=__eff;window.__chalkedFigureStyle=__s.figure||"classic"}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Schoolbell&display=swap" rel="stylesheet">
 <style>@font-face{font-family:'Caveat Brush';src:local('Caveat Brush'),url('CaveatBrush-Regular.ttf') format('truetype');font-display:swap}
@@ -4237,8 +4238,8 @@ function __ChalkedFeedbackModal({toast}){
         return;
       }catch{}
     }
-    let subj=encodeURIComponent(`[Chalked v4.4.0] ${cat}`);
-    let diag=incl?`\n\n---\nApp: Chalked v4.4.0\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
+    let subj=encodeURIComponent(`[Chalked v4.5.0] ${cat}`);
+    let diag=incl?`\n\n---\nApp: Chalked v4.5.0\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
     let body=encodeURIComponent(text+diag);
     window.location.href=`mailto:limitlesswick@gmail.com?subject=${subj}&body=${body}`;
     toast&&toast("Opening email app…");
@@ -6820,7 +6821,7 @@ function __ChalkedBreatheModal({timer:i,setTimer:f,settings:K,onSet}){
 }
 
 
-// ===== v4.3: BODY WEIGHT MERGE, FUEL & NUTRITION, FASTING & ANDROID-ONLY SNAP-A-MEAL =====
+// ===== v4.5: BODY WEIGHT MERGE, LEAN FUEL STACK + DAILY REMINDERS & FASTING =====
 function __chalkedLocalIso(d){
   let dt=d instanceof Date?d:new Date(d||Date.now());
   return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
@@ -6873,105 +6874,105 @@ function __chalkedMergeWeights(hc,localBw){
   return{weights:all.slice(-30),all,latestBw,latestIso:latest?latest.iso:"",delta30d,deltaDays};
 }
 
-const __CHALKED_FOOD_STAPLES=[
-  {name:"Chicken Breast (6 oz cooked)",cal:280,p:52,c:0,f:6,cat:"Protein"},
-  {name:"Chicken Thigh (6 oz cooked)",cal:330,p:42,c:0,f:17,cat:"Protein"},
-  {name:"93/7 Ground Beef (6 oz)",cal:260,p:38,c:0,f:11,cat:"Protein"},
-  {name:"90/10 Ground Beef (6 oz)",cal:300,p:36,c:0,f:17,cat:"Protein"},
-  {name:"99% Lean Ground Turkey (6 oz)",cal:205,p:44,c:0,f:2,cat:"Protein"},
-  {name:"Sirloin Steak (6 oz cooked)",cal:310,p:46,c:0,f:13,cat:"Protein"},
-  {name:"Ribeye Steak (6 oz cooked)",cal:460,p:40,c:0,f:33,cat:"Protein"},
-  {name:"Atlantic Salmon (6 oz)",cal:350,p:38,c:0,f:21,cat:"Protein"},
-  {name:"Tilapia / White Fish (6 oz)",cal:215,p:44,c:0,f:4,cat:"Protein"},
-  {name:"Shrimp (6 oz cooked)",cal:170,p:36,c:1,f:2,cat:"Protein"},
-  {name:"Canned Tuna in Water (1 can)",cal:120,p:28,c:0,f:1,cat:"Protein"},
-  {name:"Whole Eggs (2 large)",cal:144,p:12,c:1,f:10,cat:"Protein"},
-  {name:"Whole Eggs (3 large)",cal:216,p:18,c:1,f:15,cat:"Protein"},
-  {name:"Liquid Egg Whites (1 cup)",cal:125,p:26,c:2,f:0,cat:"Protein"},
-  {name:"Greek Yogurt 0% (1 cup)",cal:130,p:23,c:9,f:0,cat:"Protein"},
-  {name:"Cottage Cheese Low-Fat (1 cup)",cal:180,p:28,c:8,f:4,cat:"Protein"},
-  {name:"Whey Protein Isolate (1 scoop)",cal:120,p:25,c:2,f:1,cat:"Protein"},
-  {name:"Whey Protein (2 scoops)",cal:240,p:50,c:4,f:2,cat:"Protein"},
-  {name:"Fairlife Core Power 42g",cal:230,p:42,c:8,f:4,cat:"Protein"},
-  {name:"Fairlife Nutrition Plan 30g",cal:150,p:30,c:4,f:3,cat:"Protein"},
-  {name:"Premier Protein Shake",cal:160,p:30,c:4,f:3,cat:"Protein"},
-  {name:"Quest Protein Bar",cal:190,p:21,c:21,f:8,cat:"Protein"},
-  {name:"Tofu Extra Firm (6 oz)",cal:160,p:18,c:4,f:9,cat:"Protein"},
-  {name:"Jasmine White Rice (1 cup cooked)",cal:205,p:4,c:45,f:0,cat:"Carbs"},
-  {name:"Jasmine White Rice (1.5 cups)",cal:310,p:6,c:68,f:1,cat:"Carbs"},
-  {name:"Brown Rice (1 cup cooked)",cal:215,p:5,c:45,f:2,cat:"Carbs"},
-  {name:"Rolled Oats (1/2 cup dry)",cal:150,p:5,c:27,f:3,cat:"Carbs"},
-  {name:"Rolled Oats (1 cup dry)",cal:300,p:10,c:54,f:6,cat:"Carbs"},
-  {name:"Sweet Potato (medium 200g)",cal:180,p:4,c:41,f:0,cat:"Carbs"},
-  {name:"Russet / Gold Potato (250g)",cal:195,p:5,c:44,f:0,cat:"Carbs"},
-  {name:"Sourdough Bread (2 slices)",cal:220,p:8,c:44,f:1,cat:"Carbs"},
-  {name:"Bagel Plain (1 large)",cal:270,p:10,c:53,f:2,cat:"Carbs"},
-  {name:"Pasta Cooked (1.5 cups)",cal:330,p:12,c:65,f:2,cat:"Carbs"},
-  {name:"Flour Tortilla Large (1)",cal:190,p:5,c:32,f:5,cat:"Carbs"},
-  {name:"Cream of Rice (1/4 cup dry)",cal:160,p:3,c:36,f:0,cat:"Carbs"},
-  {name:"Banana (medium)",cal:105,p:1,c:27,f:0,cat:"Carbs"},
-  {name:"Apple (medium)",cal:95,p:0,c:25,f:0,cat:"Carbs"},
-  {name:"Blueberries / Strawberries (1 cup)",cal:75,p:1,c:18,f:0,cat:"Carbs"},
-  {name:"Honey (1 tbsp)",cal:64,p:0,c:17,f:0,cat:"Carbs"},
-  {name:"Rice Cakes (2 plain)",cal:70,p:1,c:15,f:0,cat:"Carbs"},
-  {name:"Avocado (half medium)",cal:120,p:2,c:6,f:11,cat:"Fats"},
-  {name:"Peanut Butter (2 tbsp)",cal:190,p:7,c:7,f:16,cat:"Fats"},
-  {name:"Almond Butter (2 tbsp)",cal:196,p:7,c:6,f:18,cat:"Fats"},
-  {name:"Olive Oil (1 tbsp)",cal:120,p:0,c:0,f:14,cat:"Fats"},
-  {name:"Butter (1 tbsp)",cal:102,p:0,c:0,f:12,cat:"Fats"},
-  {name:"Almonds / Mixed Nuts (1 oz)",cal:170,p:6,c:6,f:15,cat:"Fats"},
-  {name:"Cheddar / Mozzarella (1 oz)",cal:110,p:7,c:1,f:9,cat:"Fats"},
-  {name:"Whole Milk (1 cup)",cal:150,p:8,c:12,f:8,cat:"Dairy"},
-  {name:"Fairlife 2% Milk (1 cup)",cal:120,p:13,c:6,f:5,cat:"Dairy"},
-  {name:"Broccoli / Asparagus (1.5 cups)",cal:50,p:4,c:9,f:0,cat:"Veggies"},
-  {name:"Mixed Salad Greens + Light Dressing",cal:85,p:2,c:7,f:5,cat:"Veggies"},
-  {name:"Chipotle Chicken Bowl (Rice/Beans)",cal:720,p:54,c:74,f:22,cat:"Meals"},
-  {name:"Turkey & Cheese Sandwich",cal:430,p:34,c:42,f:14,cat:"Meals"},
-  {name:"Protein Oatmeal Bowl (Oats + Whey)",cal:370,p:33,c:42,f:6,cat:"Meals"},
-  {name:"Beef & Rice Meal Prep Bowl",cal:610,p:44,c:62,f:18,cat:"Meals"}
+const __CHALKED_DEFAULT_STACK_TILES=[
+  {id:"creatine",ico:"💊",name:"Creatine",sub:"5g daily",kind:"check",col:"#7bed9f",hidden:!1,builtin:!0,remOn:!1,remTime:"08:00"},
+  {id:"electrolytes",ico:"🧂",name:"Electrolytes",sub:"Synced with Fast tab",kind:"check",col:"#90cdf4",hidden:!1,builtin:!0,remOn:!1,remTime:"11:00"},
+  {id:"vitamins",ico:"☀️",name:"Daily Vitamins",sub:"Multi · D3 · Omega-3",kind:"check",col:"#f6e05e",hidden:!1,builtin:!0,remOn:!1,remTime:"08:30"},
+  {id:"magnesium",ico:"🌙",name:"Magnesium",sub:"Nightly sleep & recovery",kind:"check",col:"#c9a7ff",hidden:!1,builtin:!0,remOn:!1,remTime:"21:30"}
 ];
 
-const __CHALKED_DEFAULT_GOTOS=[
-  {id:"gt-1",name:"Post-Workout Whey + Banana",cal:340,p:48,c:32,f:3},
-  {id:"gt-2",name:"Chicken, Jasmine Rice & Avocado",cal:640,p:54,c:64,f:17},
-  {id:"gt-3",name:"4 Whole Eggs + Oats & Berries",cal:560,p:32,c:48,f:24},
-  {id:"gt-4",name:"Greek Yogurt + Honey + Whey",cal:380,p:44,c:36,f:6},
-  {id:"gt-5",name:"93/7 Beef & Rice Prep Bowl",cal:580,p:44,c:64,f:14},
-  {id:"gt-6",name:"Fairlife Core Power 42g",cal:230,p:42,c:8,f:4}
-];
+function __chalkedFmt12(hhmm){
+  if(!hhmm||!/^\d{1,2}:\d{2}$/.test(hhmm))return "";
+  let[hStr,mStr]=hhmm.split(":");
+  let h=parseInt(hStr,10);
+  if(Number.isNaN(h))return "";
+  let ampm=h>=12?"PM":"AM";
+  let h12=(h%12)||12;
+  return `${h12}:${mStr} ${ampm}`;
+}
 
-function __chalkedCalcFuelPreset(bwLb,mode){
-  let bw=Math.max(95,Math.min(350,Number(bwLb)||180));
-  let mult=mode==="cut"?12.0:mode==="bulk"?16.2:14.2;
-  let cal=Math.round((bw*mult)/10)*10;
-  let p=Math.round(bw*(mode==="cut"?1.05:0.98));
-  let f=Math.round(bw*(mode==="cut"?0.33:mode==="bulk"?0.42:0.38));
-  let c=Math.max(40,Math.round((cal-p*4-f*9)/4));
-  return{mode,cal,p,c,f};
+function __chalkedParseHHMM(hhmm){
+  if(!hhmm||!/^\d{1,2}:\d{2}$/.test(hhmm))return null;
+  let[hStr,mStr]=hhmm.split(":");
+  let h=parseInt(hStr,10),m=parseInt(mStr,10);
+  if(Number.isNaN(h)||Number.isNaN(m)||h<0||h>23||m<0||m>59)return null;
+  return{hour:h,minute:m};
+}
+
+function __chalkedReadFuelStackCfg(){
+  let legacyGoals=Al("chalked_fuel_goals_v1",null);
+  let legacyWater=(legacyGoals&&Number(legacyGoals.waterGoalOz)>=16)?Math.round(Number(legacyGoals.waterGoalOz)):100;
+  let raw=Al("chalked_fuel_stack_v1",null);
+  let savedTiles=(raw&&Array.isArray(raw.tiles))?raw.tiles:[];
+  let byId={};
+  savedTiles.forEach(t=>{if(t&&t.id)byId[t.id]=t});
+  let mergedBuiltins=__CHALKED_DEFAULT_STACK_TILES.map(def=>{
+    let sv=byId[def.id];
+    return sv?{...def,hidden:!!sv.hidden,remOn:!!sv.remOn,remTime:sv.remTime||def.remTime}:{...def};
+  });
+  let customTiles=savedTiles.filter(t=>t&&t.id&&!t.builtin&&!__CHALKED_DEFAULT_STACK_TILES.some(d=>d.id===t.id)).map(t=>({
+    id:String(t.id),
+    ico:String(t.ico||"✨").slice(0,4),
+    name:String(t.name||"Habit").slice(0,32),
+    sub:String(t.sub||"Custom daily habit").slice(0,48),
+    kind:t.kind==="count"?"count":"check",
+    col:t.col||"#f6e05e",
+    hidden:!!t.hidden,
+    builtin:!1,
+    remOn:!!t.remOn,
+    remTime:t.remTime||"08:00"
+  }));
+  return{
+    waterGoalOz:Math.max(16,Math.min(300,Math.round(Number(raw&&raw.waterGoalOz)||legacyWater))),
+    waterRemOn:!!(raw&&raw.waterRemOn),
+    waterRemTime:(raw&&raw.waterRemTime)||"14:00",
+    scoopGrams:[25,30,40,50].includes(Number(raw&&raw.scoopGrams))?Number(raw.scoopGrams):30,
+    tiles:[...mergedBuiltins,...customTiles]
+  };
+}
+
+function __chalkedSaveFuelStackCfg(next,hc){
+  Pl("chalked_fuel_stack_v1",next);
+  window.dispatchEvent(new Event("chalked-fuel-updated"));
+  __chalkedSyncFuelReminders(hc);
+  return next;
 }
 
 function __chalkedReadFuelStore(){
   let raw=Al("chalked_fuel_logs_v1",{});
   return (raw&&typeof raw==="object"&&!Array.isArray(raw))?raw:{};
 }
-function __chalkedSaveFuelStore(store){
-  let keys=Object.keys(store).sort().slice(-30);
+function __chalkedSaveFuelStore(store,hc){
+  let keys=Object.keys(store).sort().slice(-35);
   let trimmed={};keys.forEach(k=>{trimmed[k]=store[k]});
   Pl("chalked_fuel_logs_v1",trimmed);
   window.dispatchEvent(new Event("chalked-fuel-updated"));
+  __chalkedSyncFuelReminders(hc);
   return trimmed;
+}
+function __chalkedNormalizeFuelDay(d){
+  let x=(d&&typeof d==="object")?d:{};
+  return{
+    waterOz:Math.max(0,Number(x.waterOz)||0),
+    caffeineMg:Math.max(0,Math.round(Number(x.caffeineMg)||0)),
+    shakes:Math.max(0,Math.round(Number(x.shakes)||0)),
+    creatine:!!x.creatine,
+    checks:(x.checks&&typeof x.checks==="object")?{...x.checks}:{},
+    counts:(x.counts&&typeof x.counts==="object")?{...x.counts}:{}
+  };
 }
 function __chalkedGetTodayFuel(){
   let iso=__chalkedLocalIso(new Date());
   let st=__chalkedReadFuelStore();
-  let d=st[iso]||{meals:[],waterOz:0,creatine:!1};
-  return{iso,day:{meals:Array.isArray(d.meals)?d.meals:[],waterOz:Number(d.waterOz)||0,creatine:!!d.creatine},store:st};
+  return{iso,day:__chalkedNormalizeFuelDay(st[iso]),store:st};
 }
-function __chalkedAddWaterOz(oz){
+function __chalkedAddWaterOz(oz,hc){
   let{iso,day,store}=__chalkedGetTodayFuel();
   let nextDay={...day,waterOz:Math.max(0,Math.round((day.waterOz+oz)*10)/10)};
-  __chalkedSaveFuelStore({...store,[iso]:nextDay});
-  try{window.ChalkedNative&&window.ChalkedNative.hcWriteHydration&&window.ChalkedNative.hcWriteHydration(oz)}catch{}
+  __chalkedSaveFuelStore({...store,[iso]:nextDay},hc);
+  if(oz>0){
+    try{window.ChalkedNative&&window.ChalkedNative.hcWriteHydration&&window.ChalkedNative.hcWriteHydration(oz)}catch{}
+  }
   return nextDay.waterOz;
 }
 function __chalkedGetFastState(){
@@ -6983,6 +6984,7 @@ function __chalkedSaveFastState(next){
   let trimmed={...next,history:(next.history||[]).slice(0,60)};
   Pl("chalked_fast_v1",trimmed);
   window.dispatchEvent(new Event("chalked-fast-updated"));
+  __chalkedSyncFuelReminders();
   return trimmed;
 }
 function __chalkedSyncFastAlarm(fs){
@@ -7001,439 +7003,572 @@ function __chalkedSyncFastAlarm(fs){
   }catch{}
 }
 
-function __ChalkedFuelTab({hc,latestBw,settings:K,onSet,toast,onOpenFast}){
+function __chalkedBuildFuelReminders(hc){
+  let cfg=__chalkedReadFuelStackCfg();
+  let{iso:todayIso,day:todayFuel}=__chalkedGetTodayFuel();
+  let fs=__chalkedGetFastState();
+  let mHc=hc||window.__chalkedLastHealthMetrics||null;
+  let waterNow=Math.max(todayFuel.waterOz,Number(mHc&&mHc.hcWaterOzToday)||0);
+  let items=[];
+  if(cfg.waterRemOn){
+    let tm=__chalkedParseHHMM(cfg.waterRemTime);
+    if(tm){
+      items.push({
+        id:"__water__",
+        title:"💧 Chalked · Hydration Check-In",
+        body:`Drink up! ${Math.round(waterNow)} / ${cfg.waterGoalOz} oz logged — tap to add water.`,
+        hour:tm.hour,
+        minute:tm.minute,
+        doneToday:waterNow>=cfg.waterGoalOz
+      });
+    }
+  }
+  cfg.tiles.filter(t=>!t.hidden&&t.remOn).forEach(t=>{
+    let tm=__chalkedParseHHMM(t.remTime);
+    if(!tm)return;
+    let doneToday=!1;
+    if(t.id==="creatine")doneToday=!!todayFuel.creatine;
+    else if(t.id==="electrolytes")doneToday=!!(fs.electrolytesByDay&&fs.electrolytesByDay[todayIso]);
+    else if(t.kind==="check")doneToday=!!(todayFuel.checks&&todayFuel.checks[t.id]);
+    else doneToday=(Number(todayFuel.counts&&todayFuel.counts[t.id])||0)>0;
+    items.push({
+      id:t.id,
+      title:`${t.ico} Chalked · ${t.name}`,
+      body:`Time for ${t.name}${t.sub?" ("+t.sub+")":""} — tap to check off!`,
+      hour:tm.hour,
+      minute:tm.minute,
+      doneToday
+    });
+  });
+  return items;
+}
+
+function __chalkedSyncFuelReminders(hc){
+  if(!window.ChalkedNative||!window.ChalkedNative.syncFuelReminders)return;
+  try{
+    let items=__chalkedBuildFuelReminders(hc);
+    window.ChalkedNative.syncFuelReminders(JSON.stringify(items));
+  }catch{}
+}
+
+function __chalkedCheckPwaFuelReminders(hc,toast){
+  if(window.ChalkedNative)return;
+  let items=__chalkedBuildFuelReminders(hc);
+  if(!items.length)return;
+  let now=new Date(),h=now.getHours(),m=now.getMinutes();
+  let todayIso=__chalkedLocalIso(now);
+  let fired=Al("chalked_fuel_rem_fired_v1",{});
+  let changed=!1;
+  items.forEach(it=>{
+    if(it.doneToday)return;
+    if(it.hour===h&&it.minute===m&&fired[it.id]!==todayIso){
+      fired[it.id]=todayIso;
+      changed=!0;
+      toast&&toast(`${it.title} — ${it.body}`);
+      try{
+        if("Notification"in window&&Notification.permission==="granted"){
+          new Notification(it.title,{body:it.body});
+        }
+      }catch{}
+    }
+  });
+  if(changed)Pl("chalked_fuel_rem_fired_v1",fired);
+}
+
+function __ChalkedFuelTab({hc,toast}){
   let isAndroid=!!(window.ChalkedNative);
   let[fuelTick,setFuelTick]=L(0);
-  let[gotos,setGotos]=L(()=>Al("chalked_fuel_gotos_v1",__CHALKED_DEFAULT_GOTOS));
-  let[goals,setGoals]=L(()=>{
-    let saved=Al("chalked_fuel_goals_v1",null);
-    if(saved&&saved.cal>0)return{waterGoalOz:100,...saved};
-    let pm=K.profileGoal==="Fat Loss"?"cut":K.profileGoal==="Hypertrophy"?"bulk":"recomp";
-    return{...__chalkedCalcFuelPreset(latestBw||K.profileWeight||180,pm),waterGoalOz:100};
-  });
-  let[editGoals,setEditGoals]=L(!1);
-  let[gDraft,setGDraft]=L(()=>({cal:String(goals.cal),p:String(goals.p),c:String(goals.c),f:String(goals.f),waterGoalOz:String(goals.waterGoalOz||100)}));
+  let[cfg,setCfg]=L(()=>__chalkedReadFuelStackCfg());
+  let[remOpen,setRemOpen]=L(!1);
+  let[goalOpen,setGoalOpen]=L(!1);
+  let[goalDraft,setGoalDraft]=L(()=>String(cfg.waterGoalOz||100));
+  let[editMode,setEditMode]=L(!1);
   let[addOpen,setAddOpen]=L(!1);
-  let[addMode,setAddMode]=L("gotos"); // gotos | staples | quick | barcode
-  let[slotPick,setSlotPick]=L("Dinner");
-  let[searchQ,setSearchQ]=L("");
-  let[servMult,setServMult]=L(1);
-  let[qName,setQName]=L("");let[qCal,setQCal]=L("");let[qP,setQP]=L("");let[qC,setQC]=L("");let[qF,setQF]=L("");let[qSaveGoto,setQSaveGoto]=L(!1);
-  let[bcInp,setBcInp]=L("");let[bcBusy,setBcBusy]=L(!1);let[bcErr,setBcErr]=L("");let[bcFound,setBcFound]=L(null);
-
-  // Android-only Snap-a-Meal state (completely omitted on iOS PWA)
-  let[snapOpen,setSnapOpen]=L(!1);
-  let[nanoSt,setNanoSt]=L({nanoStatus:"checking",label:"Checking Gemini Nano…"});
-  let[snapMode,setSnapMode]=L(()=>K.geminiMode||"auto"); // auto | nano | cloud
-  let[snapScanning,setSnapScanning]=L(!1);
-  let[snapRes,setSnapRes]=L(null);
-  let[snapDraft,setSnapDraft]=L({name:"",cal:"",p:"",c:"",f:"",slot:"Dinner"});
-  let[showKeyBox,setShowKeyBox]=L(!1);
-  let[keyInp,setKeyInp]=L(()=>K.geminiApiKey||"");
+  let[newIco,setNewIco]=L("🌿");
+  let[newName,setNewName]=L("");
+  let[newSub,setNewSub]=L("");
+  let[newKind,setNewKind]=L("check");
+  let[newRemOn,setNewRemOn]=L(!1);
+  let[newRemTime,setNewRemTime]=L("08:00");
+  let[previewNotif,setPreviewNotif]=L(null);
 
   ht(()=>{
-    let onFuel=()=>setFuelTick(x=>x+1);
-    window.addEventListener("chalked-fuel-updated",onFuel);
-    return()=>window.removeEventListener("chalked-fuel-updated",onFuel);
+    let onUpd=()=>{setCfg(__chalkedReadFuelStackCfg());setFuelTick(x=>x+1)};
+    window.addEventListener("chalked-fuel-updated",onUpd);
+    window.addEventListener("chalked-fast-updated",onUpd);
+    return()=>{
+      window.removeEventListener("chalked-fuel-updated",onUpd);
+      window.removeEventListener("chalked-fast-updated",onUpd);
+    };
   },[]);
 
-  ht(()=>{
-    if(!isAndroid)return;
-    let onSt=ev=>{if(ev&&ev.detail)setNanoSt(ev.detail)};
-    let onSc=()=>{setSnapScanning(!0);setSnapOpen(!0)};
-    let onRes=ev=>{
-      setSnapScanning(!1);
-      let d=ev&&ev.detail;if(!d||d.cancelled)return;
-      setSnapOpen(!0);
-      setSnapRes(d);
-      if(d.ok){
-        setSnapDraft(prev=>({...prev,name:d.name||"Scanned Meal",cal:String(d.cal||0),p:String(d.p||0),c:String(d.c||0),f:String(d.f||0)}));
-      }
-    };
-    window.addEventListener("chalked-snapmeal-status",onSt);
-    window.addEventListener("chalked-snapmeal-scanning",onSc);
-    window.addEventListener("chalked-snapmeal-result",onRes);
-    try{window.ChalkedNative.snapMealStatus&&window.ChalkedNative.snapMealStatus()}catch{}
-    return()=>{
-      window.removeEventListener("chalked-snapmeal-status",onSt);
-      window.removeEventListener("chalked-snapmeal-scanning",onSc);
-      window.removeEventListener("chalked-snapmeal-result",onRes);
-    };
-  },[isAndroid]);
-
   let{iso:todayIso,day:todayFuel,store:fuelStore}=__chalkedGetTodayFuel();
-  let hcExtMeals=(hc&&hc.hcNutritionToday&&Array.isArray(hc.hcNutritionToday.items))?hc.hcNutritionToday.items:[];
-  let allMeals=[...todayFuel.meals,...hcExtMeals];
-  let tot=allMeals.reduce((a,m)=>({cal:a.cal+(Number(m.cal)||0),p:a.p+(Number(m.p)||0),c:a.c+(Number(m.c)||0),f:a.f+(Number(m.f)||0)}),{cal:0,p:0,c:0,f:0});
-  let calGoal=Math.max(800,Number(goals.cal)||2400);
-  let pGoal=Math.max(40,Number(goals.p)||180);
-  let cGoal=Math.max(20,Number(goals.c)||240);
-  let fGoal=Math.max(20,Number(goals.f)||70);
-  let waterGoal=Math.max(32,Number(goals.waterGoalOz)||100);
+  let fs=__chalkedGetFastState();
+  let elecToday=!!(fs.electrolytesByDay&&fs.electrolytesByDay[todayIso]);
+  let waterGoal=Math.max(16,Number(cfg.waterGoalOz)||100);
   let waterNow=Math.max(todayFuel.waterOz,Number(hc&&hc.hcWaterOzToday)||0);
-  let remCal=Math.round(calGoal-tot.cal);
-  let pctCal=Math.min(1,tot.cal/calGoal);
-  let hcBurned=Number(hc&&hc.totalCalToday)||0;
+  let waterPct=Math.min(100,Math.round((waterNow/waterGoal)*100));
 
-  let logMeal=(item,slotOverride)=>{
-    let sl=slotOverride||slotPick||"Dinner";
-    let entry={
-      id:`m-${Date.now()}-${Math.floor(Math.random()*999)}`,
-      slot:sl,
-      name:String(item.name||"Meal").trim().slice(0,64),
-      cal:Math.max(0,Math.round(Number(item.cal)||0)),
-      p:Math.max(0,Math.round(Number(item.p)||0)),
-      c:Math.max(0,Math.round(Number(item.c)||0)),
-      f:Math.max(0,Math.round(Number(item.f)||0)),
-      at:Date.now(),
-      src:"Chalked"
-    };
-    if(entry.cal===0&&(entry.p||entry.c||entry.f))entry.cal=entry.p*4+entry.c*4+entry.f*9;
+  let saveCfg=next=>{
+    setCfg(next);
+    __chalkedSaveFuelStackCfg(next,hc);
+  };
+  let updateDay=mutator=>{
     let{iso,day,store}=__chalkedGetTodayFuel();
-    __chalkedSaveFuelStore({...store,[iso]:{...day,meals:[...day.meals,entry]}});
-    try{window.ChalkedNative&&window.ChalkedNative.hcWriteNutrition&&window.ChalkedNative.hcWriteNutrition(JSON.stringify(entry))}catch{}
-    toast&&toast(`Logged ${entry.name} (+${entry.p}g P)`);
+    let nextDay=mutator(day);
+    __chalkedSaveFuelStore({...store,[iso]:nextDay},hc);
+    return nextDay;
   };
 
-  let deleteMeal=id=>{
-    let{iso,day,store}=__chalkedGetTodayFuel();
-    __chalkedSaveFuelStore({...store,[iso]:{...day,meals:day.meals.filter(m=>m.id!==id)}});
+  let addWater=delta=>{
+    let w=__chalkedAddWaterOz(delta,hc);
+    toast&&toast(delta>0?`+${delta} oz water (${Math.round(w)} oz today)`:`Adjusted water to ${Math.round(w)} oz`);
   };
 
-  let saveAsGoto=item=>{
-    let nm=String(item.name||"").trim();if(!nm)return;
-    let next=[{id:`gt-${Date.now()}`,name:nm,cal:Math.round(Number(item.cal)||0),p:Math.round(Number(item.p)||0),c:Math.round(Number(item.c)||0),f:Math.round(Number(item.f)||0)},...gotos.filter(g=>g.name.toLowerCase()!==nm.toLowerCase())].slice(0,24);
-    setGotos(next);Pl("chalked_fuel_gotos_v1",next);
-    toast&&toast(`Saved "${nm}" to ★ Go-Tos`);
-  };
-
-  let removeGoto=id=>{
-    let next=gotos.filter(g=>g.id!==id);
-    setGotos(next);Pl("chalked_fuel_gotos_v1",next);
-  };
-
-  let copyYesterday=()=>{
-    let yIso=__chalkedLocalIso(new Date(Date.now()-864e5));
-    let yDay=fuelStore[yIso];
-    if(!yDay||!Array.isArray(yDay.meals)||!yDay.meals.length){
-      toast&&toast("No meals logged yesterday yet");return;
-    }
-    let{iso,day,store}=__chalkedGetTodayFuel();
-    let cloned=yDay.meals.map((m,i)=>({...m,id:`m-${Date.now()}-${i}`,at:Date.now()}));
-    __chalkedSaveFuelStore({...store,[iso]:{...day,meals:[...day.meals,...cloned]}});
-    toast&&toast(`Copied ${cloned.length} meal${cloned.length===1?"":"s"} from yesterday!`);
-  };
-
-  let toggleCreatine=()=>{
-    let{iso,day,store}=__chalkedGetTodayFuel();
-    let nv=!day.creatine;
-    __chalkedSaveFuelStore({...store,[iso]:{...day,creatine:nv}});
-    toast&&toast(nv?"5g Creatine checked off ✓":"Creatine unchecked");
-  };
-
-  let applyGoalPreset=mode=>{
-    let pr=__chalkedCalcFuelPreset(latestBw||K.profileWeight||180,mode);
-    let next={...goals,...pr};
-    setGoals(next);Pl("chalked_fuel_goals_v1",next);
-    setGDraft({cal:String(next.cal),p:String(next.p),c:String(next.c),f:String(next.f),waterGoalOz:String(next.waterGoalOz||100)});
-    toast&&toast(`Set ${mode==="cut"?"Cut":mode==="bulk"?"Lean Bulk":"Recomp"} targets (${next.cal} kcal)`);
-  };
-
-  let saveCustomGoals=ev=>{
-    ev.preventDefault();
-    let cal=Math.max(800,Math.min(8000,Math.round(Number(gDraft.cal)||calGoal)));
-    let p=Math.max(30,Math.min(500,Math.round(Number(gDraft.p)||pGoal)));
-    let cb=Math.max(0,Math.min(1000,Math.round(Number(gDraft.c)||cGoal)));
-    let f=Math.max(15,Math.min(300,Math.round(Number(gDraft.f)||fGoal)));
-    let wz=Math.max(32,Math.min(300,Math.round(Number(gDraft.waterGoalOz)||100)));
-    let next={mode:"custom",cal,p,c:cb,f,waterGoalOz:wz};
-    setGoals(next);Pl("chalked_fuel_goals_v1",next);
-    setEditGoals(!1);
-    toast&&toast(`Saved daily target: ${cal.toLocaleString()} kcal`);
-  };
-
-  let lookupBarcode=async ev=>{
+  let saveWaterGoal=ev=>{
     ev&&ev.preventDefault();
-    let code=bcInp.replace(/\D/g,"").trim();
-    if(code.length<6){setBcErr("Enter a valid barcode (6+ digits)");return}
-    setBcBusy(!0);setBcErr("");setBcFound(null);
-    try{
-      let r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
-      let j=await r.json();
-      if(!j||j.status!==1||!j.product){setBcErr("Barcode not found in Open Food Facts — try Quick Macros.");setBcBusy(!1);return}
-      let pr=j.product,nu=pr.nutriments||{};
-      let cal=Math.round(Number(nu["energy-kcal_serving"]||nu["energy-kcal_100g"]||0));
-      let p=Math.round(Number(nu.proteins_serving||nu.proteins_100g||0));
-      let cb=Math.round(Number(nu.carbohydrates_serving||nu.carbohydrates_100g||0));
-      let f=Math.round(Number(nu.fat_serving||nu.fat_100g||0));
-      let srv=pr.serving_size?` (${pr.serving_size})`:" (per 100g)";
-      setBcFound({name:`${(pr.product_name||"Packaged Food").slice(0,44)}${srv}`,cal:cal||(p*4+cb*4+f*9),p,c:cb,f});
-    }catch{
-      setBcErr("Offline or lookup failed — use Staples or Quick Macros.");
-    }
-    setBcBusy(!1);
+    let v=Math.max(16,Math.min(300,Math.round(Number(goalDraft)||100)));
+    saveCfg({...cfg,waterGoalOz:v});
+    setGoalDraft(String(v));
+    setGoalOpen(!1);
+    toast&&toast(`Hydration goal set to ${v} oz`);
   };
 
-  let filteredStaples=__CHALKED_FOOD_STAPLES.filter(x=>!searchQ.trim()||x.name.toLowerCase().includes(searchQ.trim().toLowerCase())||x.cat.toLowerCase().includes(searchQ.trim().toLowerCase())).slice(0,22);
-  let slots=["Breakfast","Lunch","Dinner","Post-Workout"];
-  let modeLabel=goals.mode==="cut"?"Cut":goals.mode==="bulk"?"Lean Bulk":goals.mode==="custom"?"Custom":"Recomp";
+  let addCaffeine=delta=>{
+    let d=updateDay(day=>({...day,caffeineMg:Math.max(0,day.caffeineMg+delta)}));
+    toast&&toast(`+${delta} mg caffeine (${d.caffeineMg} mg today)`);
+  };
+  let resetCaffeine=()=>{
+    updateDay(day=>({...day,caffeineMg:0}));
+    toast&&toast("Caffeine reset to 0 mg");
+  };
+
+  let addShake=delta=>{
+    let d=updateDay(day=>({...day,shakes:Math.max(0,day.shakes+delta)}));
+    if(delta>0)toast&&toast(`+1 shake (${d.shakes*cfg.scoopGrams}g protein today)`);
+  };
+  let cycleScoop=()=>{
+    let opts=[25,30,40,50];
+    let next=opts[(opts.indexOf(cfg.scoopGrams)+1)%opts.length];
+    saveCfg({...cfg,scoopGrams:next});
+    toast&&toast(`Protein shake scoop set to ${next}g`);
+  };
+
+  let getTileState=t=>{
+    if(t.id==="creatine")return{done:!!todayFuel.creatine,count:0};
+    if(t.id==="electrolytes")return{done:elecToday,count:0};
+    if(t.kind==="check")return{done:!!(todayFuel.checks&&todayFuel.checks[t.id]),count:0};
+    return{done:(Number(todayFuel.counts&&todayFuel.counts[t.id])||0)>0,count:Number(todayFuel.counts&&todayFuel.counts[t.id])||0};
+  };
+
+  let tapTile=t=>{
+    if(editMode)return;
+    if(t.id==="creatine"){
+      let d=updateDay(day=>({...day,creatine:!day.creatine}));
+      toast&&toast(d.creatine?"5g Creatine checked off ✓":"Creatine unchecked");
+      return;
+    }
+    if(t.id==="electrolytes"){
+      let cur=__chalkedGetFastState();
+      let nv=!(cur.electrolytesByDay&&cur.electrolytesByDay[todayIso]);
+      __chalkedSaveFastState({...cur,electrolytesByDay:{...(cur.electrolytesByDay||{}),[todayIso]:nv}});
+      toast&&toast(nv?"Electrolytes checked off ✓ (synced with Fast)":"Electrolytes unchecked");
+      return;
+    }
+    if(t.kind==="check"){
+      let d=updateDay(day=>{
+        let nv=!(day.checks&&day.checks[t.id]);
+        return{...day,checks:{...(day.checks||{}),[t.id]:nv}};
+      });
+      toast&&toast(d.checks[t.id]?`${t.ico} ${t.name} done ✓`:`${t.name} unchecked`);
+    }else{
+      let d=updateDay(day=>{
+        let cur=Number(day.counts&&day.counts[t.id])||0;
+        return{...day,counts:{...(day.counts||{}),[t.id]:cur+1}};
+      });
+      toast&&toast(`${t.ico} ${t.name}: ${d.counts[t.id]} logged`);
+    }
+  };
+
+  let decCounterTile=(ev,t)=>{
+    ev.stopPropagation();
+    updateDay(day=>{
+      let cur=Number(day.counts&&day.counts[t.id])||0;
+      return{...day,counts:{...(day.counts||{}),[t.id]:Math.max(0,cur-1)}};
+    });
+  };
+
+  let toggleHideOrDelete=(ev,t)=>{
+    ev.stopPropagation();
+    if(t.builtin){
+      let nextTiles=cfg.tiles.map(x=>x.id===t.id?{...x,hidden:!x.hidden}:x);
+      saveCfg({...cfg,tiles:nextTiles});
+    }else{
+      let nextTiles=cfg.tiles.filter(x=>x.id!==t.id);
+      saveCfg({...cfg,tiles:nextTiles});
+      toast&&toast(`Removed "${t.name}"`);
+    }
+  };
+
+  let createCustomTile=ev=>{
+    ev.preventDefault();
+    let nm=newName.trim();
+    if(!nm){toast&&toast("Enter a tile name first");return}
+    let ico=(newIco||"").trim()||"✨";
+    let sub=(newSub||"").trim()||(newKind==="count"?"Quick counter":"Custom daily habit");
+    let tile={
+      id:`c_${Date.now()}`,
+      ico:ico.slice(0,4),
+      name:nm.slice(0,32),
+      sub:sub.slice(0,48),
+      kind:newKind==="count"?"count":"check",
+      col:"#f6e05e",
+      hidden:!1,
+      builtin:!1,
+      remOn:!!newRemOn,
+      remTime:newRemTime||"08:00"
+    };
+    if(!isAndroid&&newRemOn&&"Notification"in window&&Notification.permission==="default"){
+      try{Notification.requestPermission()}catch{}
+    }
+    saveCfg({...cfg,tiles:[...cfg.tiles,tile]});
+    setNewName("");setNewSub("");setNewIco("🌿");setNewKind("check");setNewRemOn(!1);setNewRemTime("08:00");
+    setAddOpen(!1);
+    toast&&toast(`Added ${tile.ico} ${tile.name} to Daily Stack!`);
+  };
+
+  let toggleReminder=(id,on)=>{
+    if(!isAndroid&&on&&"Notification"in window&&Notification.permission==="default"){
+      try{Notification.requestPermission()}catch{}
+    }
+    if(id==="__water__"){
+      saveCfg({...cfg,waterRemOn:on});
+    }else{
+      saveCfg({...cfg,tiles:cfg.tiles.map(t=>t.id===id?{...t,remOn:on}:t)});
+    }
+  };
+  let setReminderTime=(id,timeVal)=>{
+    if(!timeVal)return;
+    if(id==="__water__"){
+      saveCfg({...cfg,waterRemTime:timeVal});
+    }else{
+      saveCfg({...cfg,tiles:cfg.tiles.map(t=>t.id===id?{...t,remTime:timeVal}:t)});
+    }
+  };
+
+  let fireTestAlert=()=>{
+    let activeRem=__chalkedBuildFuelReminders(hc)[0];
+    let title=activeRem?activeRem.title:"💊 Chalked · Creatine Reminder";
+    let body=activeRem?activeRem.body:"Time for your 5g Creatine — tap to check off in Fuel!";
+    if(isAndroid&&window.ChalkedNative.testFuelReminder){
+      try{window.ChalkedNative.testFuelReminder(title,body)}catch{}
+      toast&&toast("Sent test reminder notification 🔔");
+    }else{
+      setPreviewNotif({title,body});
+      toast&&toast("Previewing reminder alert 🔔");
+      try{if("Notification"in window&&Notification.permission==="granted")new Notification(title,{body})}catch{}
+      setTimeout(()=>setPreviewNotif(null),3800);
+    }
+  };
+
+  // Compute Creatine streak & 7-day consistency strip
+  let creatineStreak=0;
+  for(let off=0;off<35;off++){
+    let iso=__chalkedLocalIso(new Date(Date.now()-off*864e5));
+    let d=fuelStore[iso];
+    if(d&&d.creatine)creatineStreak++;
+    else if(off===0)continue;
+    else break;
+  }
+
+  let days7=[];
+  for(let off=6;off>=0;off--){
+    let dt=new Date(Date.now()-off*864e5);
+    let iso=__chalkedLocalIso(dt);
+    let d=__chalkedNormalizeFuelDay(fuelStore[iso]);
+    let wOz=off===0?waterNow:d.waterOz;
+    let wHit=wOz>=waterGoal;
+    let cHit=!!d.creatine;
+    days7.push({
+      iso,
+      lbl:off===0?"Today":dt.toLocaleDateString("en-US",{weekday:"narrow"}),
+      wHit,
+      cHit,
+      anyHit:wHit||cHit,
+      bothHit:wHit&&cHit,
+      isToday:off===0
+    });
+  }
+  let comboStreak=0;
+  for(let i=days7.length-1;i>=0;i--){
+    if(days7[i].anyHit)comboStreak++;
+    else if(i===days7.length-1)continue;
+    else break;
+  }
+
+  let visibleTiles=editMode?cfg.tiles:cfg.tiles.filter(t=>!t.hidden);
+  let activeVisible=cfg.tiles.filter(t=>!t.hidden);
+  let doneCount=activeVisible.filter(t=>getTileState(t).done).length;
+  let reminderItems=[
+    {id:"__water__",ico:"💧",name:"Hydration Check-In",on:!!cfg.waterRemOn,time:cfg.waterRemTime||"14:00"},
+    ...activeVisible.map(t=>({id:t.id,ico:t.ico,name:t.name,on:!!t.remOn,time:t.remTime||"08:00"}))
+  ];
+  let activeRemCnt=reminderItems.filter(x=>x.on).length;
+
+  let cafMg=todayFuel.caffeineMg;
+  let cafPct=Math.min(100,Math.round((cafMg/400)*100));
+  let cafOver=cafMg>400;
+  let cafWarn=cafMg>=300&&cafMg<=400;
+  let cafCol=cafOver?"#ff6b6b":cafWarn?"#f6ad55":"#f6e05e";
 
   return c.createElement("div",{className:"space-y-3.5"},
-    // 1. Calorie Ring + Editable P/C/F Macro Card
-    c.createElement("div",{className:"chalk-card rounded-2xl p-4 space-y-3",style:{borderColor:"rgb(var(--yellow-rgb) / .48)"}},
-      c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"14px"}},
-        c.createElement("div",{style:{position:"relative",width:"104px",height:"104px",flexShrink:0}},
-          c.createElement("svg",{viewBox:"0 0 110 110",width:"104",height:"104"},
-            c.createElement("circle",{cx:"55",cy:"55",r:"45",fill:"none",stroke:"rgb(var(--chalk-rgb) / .14)",strokeWidth:"9",strokeDasharray:"4 3"}),
-            c.createElement("circle",{cx:"55",cy:"55",r:"45",fill:"none",stroke:remCal<0?"var(--pink)":"var(--yellow)",strokeWidth:"9",strokeLinecap:"round",strokeDasharray:"283",strokeDashoffset:(283*(1-pctCal)).toFixed(1),transform:"rotate(-90 55 55)"})
-          ),
-          c.createElement("div",{style:{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center"}},
-            c.createElement("div",{className:"font-chalk-heading text-2xl leading-none",style:{color:remCal<0?"var(--pink)":"var(--yellow)"}},Math.abs(remCal).toLocaleString()),
-            c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65 mt-0.5"},remCal<0?"kcal over":"kcal left")
-          )
-        ),
-        c.createElement("div",{style:{flex:1,minWidth:0},className:"space-y-2"},
-          c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"6px",flexWrap:"wrap"}},
-            c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f3f4ef]"},`${Math.round(tot.cal).toLocaleString()} / ${calGoal.toLocaleString()} kcal`),
-            c.createElement("button",{type:"button",onClick:()=>{setGDraft({cal:String(calGoal),p:String(pGoal),c:String(cGoal),f:String(fGoal),waterGoalOz:String(waterGoal)});setEditGoals(v=>!v)},style:{padding:"2px 8px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",background:"rgb(var(--yellow-rgb) / .15)",border:"1px solid rgb(var(--yellow-rgb) / .5)",color:"var(--yellow)"},className:"font-chalk-body"},editGoals?"Close":"✎ Edit Goals")
-          ),
-          [
-            {lbl:"Protein",v:tot.p,g:pGoal,col:"#7bed9f"},
-            {lbl:"Carbs",v:tot.c,g:cGoal,col:"var(--blue)"},
-            {lbl:"Fat",v:tot.f,g:fGoal,col:"var(--pink)"}
-          ].map(m=>c.createElement("div",{key:m.lbl,className:"space-y-0.5"},
-            c.createElement("div",{style:{display:"flex",justifyContent:"space-between",fontSize:"11px"},className:"font-chalk-body"},
-              c.createElement("span",{style:{color:m.col,fontWeight:"700"}},m.lbl),
-              c.createElement("span",{className:"text-[#f3f4ef]"},`${Math.round(m.v)} / ${m.g}g`)
-            ),
-            c.createElement("div",{style:{height:"7px",borderRadius:"999px",background:"rgba(0,0,0,.38)",overflow:"hidden"}},
-              c.createElement("div",{style:{height:"100%",width:`${Math.min(100,Math.round((m.v/m.g)*100))}%`,background:m.col,borderRadius:"999px"}})
-            )
-          ))
-        )
+    // Top Strip: Subtitle + Reminders Toggle Button
+    c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
+      c.createElement("div",null,
+        c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f6e05e] leading-none"},"Hydration & Daily Stack"),
+        c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 mt-0.5"},"Zero food logging — fast daily taps")
       ),
-
-      // Editable Daily Calorie & Macro Goals Drawer
-      editGoals&&c.createElement("form",{onSubmit:saveCustomGoals,style:{padding:"10px",borderRadius:"12px",background:"rgba(0,0,0,.3)",border:"1px dashed rgb(var(--yellow-rgb) / .45)"},className:"space-y-2.5"},
-        c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"6px",flexWrap:"wrap"}},
-          c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},`Daily Targets (${modeLabel})`),
-          c.createElement("div",{style:{display:"flex",gap:"5px"}},
-            [{id:"cut",lbl:"Cut"},{id:"recomp",lbl:"Recomp"},{id:"bulk",lbl:"Lean Bulk"}].map(pr=>c.createElement("button",{key:pr.id,type:"button",onClick:()=>applyGoalPreset(pr.id),style:{padding:"2px 8px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",border:`1px solid ${goals.mode===pr.id?"var(--yellow)":"rgb(var(--chalk-rgb) / .24)"}`,background:goals.mode===pr.id?"rgb(var(--yellow-rgb) / .18)":"rgba(0,0,0,.25)",color:goals.mode===pr.id?"var(--yellow)":"var(--chalk)"},className:"font-chalk-body"},pr.lbl))
-          )
-        ),
-        c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:"6px"}},
-          [
-            {k:"cal",lbl:"Daily Calories (kcal)",col:"var(--yellow)"},
-            {k:"waterGoalOz",lbl:"Water Goal (oz)",col:"var(--blue)"},
-            {k:"p",lbl:"Protein (g)",col:"#7bed9f"},
-            {k:"c",lbl:"Carbs (g)",col:"var(--blue)"},
-            {k:"f",lbl:"Fat (g)",col:"var(--pink)"}
-          ].map(fld=>c.createElement("label",{key:fld.k,className:"block"},
-            c.createElement("span",{className:"font-chalk-body text-[11px]",style:{color:fld.col}},fld.lbl),
-            c.createElement("input",{type:"number",inputMode:"numeric",value:gDraft[fld.k],onChange:ev=>setGDraft(prev=>({...prev,[fld.k]:ev.target.value})),className:"chalk-input w-full rounded-lg px-2.5 py-1.5 font-chalk-body text-sm mt-0.5"})
-          ))
-        ),
-        c.createElement("button",{type:"submit",style:{width:"100%",padding:"8px",borderRadius:"10px",background:"var(--yellow)",color:"#142019",fontWeight:"800",fontSize:"13px"},className:"font-chalk-body"},"Save Daily Calorie & Macro Goals")
-      ),
-
-      // Health Connect Energy Balance Strip
-      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",paddingTop:"8px",borderTop:"1px dashed rgb(var(--chalk-rgb) / .14)",fontSize:"12px",flexWrap:"wrap"},className:"font-chalk-body"},
-        c.createElement("span",{className:"text-[#f3f4ef]/75"},hcBurned>0?`HC Burned: ${hcBurned.toLocaleString()} kcal`:"Tap ✎ Edit Goals to customize daily kcal"),
-        hcBurned>0&&c.createElement("span",{style:{fontWeight:"700",color:(tot.cal-hcBurned)<=0?"#7bed9f":"var(--yellow)"}},`Net ${(tot.cal-hcBurned)>=0?"+":"−"}${Math.abs(Math.round(tot.cal-hcBurned)).toLocaleString()} kcal`)
-      )
+      c.createElement("button",{
+        type:"button",
+        onClick:()=>setRemOpen(v=>!v),
+        style:{
+          padding:"5px 11px",
+          borderRadius:"999px",
+          fontSize:"11.5px",
+          fontWeight:"800",
+          background:activeRemCnt>0||remOpen?"rgb(var(--yellow-rgb) / .18)":"rgba(0,0,0,.28)",
+          border:`1.5px solid ${activeRemCnt>0||remOpen?"var(--yellow)":"rgb(var(--chalk-rgb) / .28)"}`,
+          color:activeRemCnt>0||remOpen?"var(--yellow)":"var(--chalk)",
+          flexShrink:0
+        },
+        className:"font-chalk-body"
+      },activeRemCnt>0?`🔔 ${activeRemCnt} Alert${activeRemCnt===1?"":"s"}`:"🔔 Reminders")
     ),
 
-    // 2. Hydration + Creatine Quick Bar
-    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1.65fr 1fr",gap:"8px"}},
-      c.createElement("div",{className:"chalk-card rounded-2xl p-3",style:{borderColor:"rgb(var(--blue-rgb) / .42)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
-        c.createElement("div",{style:{minWidth:0}},
-          c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#90cdf4]"},"💧 Water"),
-          c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},`${Math.round(waterNow)} / ${waterGoal} oz`)
-        ),
-        c.createElement("div",{style:{display:"flex",gap:"5px",flexShrink:0}},
-          c.createElement("button",{type:"button",onClick:()=>{let w=__chalkedAddWaterOz(8);toast&&toast(`+8 oz water (${Math.round(w)} oz today)`)},style:{padding:"5px 8px",borderRadius:"9px",border:"1px solid rgb(var(--blue-rgb) / .55)",background:"rgb(var(--blue-rgb) / .16)",color:"var(--blue)",fontSize:"12px",fontWeight:"700"},className:"font-chalk-body"},"+8oz"),
-          c.createElement("button",{type:"button",onClick:()=>{let w=__chalkedAddWaterOz(16);toast&&toast(`+16 oz water (${Math.round(w)} oz today)`)},style:{padding:"5px 9px",borderRadius:"9px",background:"var(--blue)",color:"#0b2316",fontSize:"12px",fontWeight:"800"},className:"font-chalk-body"},"+16oz")
-        )
-      ),
-      c.createElement("button",{type:"button",onClick:toggleCreatine,className:"chalk-card rounded-2xl p-3 text-left",style:{borderColor:todayFuel.creatine?"rgba(123,237,159,.65)":"rgb(var(--chalk-rgb) / .24)",background:todayFuel.creatine?"rgba(123,237,159,.12)":"rgba(0,0,0,.22)"}},
-        c.createElement("div",{className:"font-chalk-body text-xs font-bold",style:{color:todayFuel.creatine?"#7bed9f":"var(--chalk)"}},"💊 Creatine"),
-        c.createElement("div",{className:"font-chalk-heading text-lg leading-tight mt-0.5",style:{color:todayFuel.creatine?"#7bed9f":"rgb(var(--chalk-rgb) / .6)"}},todayFuel.creatine?"5g Done ✓":"Tap to log")
-      )
-    ),
-
-    // 3. Action Buttons (+ Log Food | Android-Only 📸 Snap-a-Meal | ↺ Yesterday)
-    c.createElement("div",{style:{display:"grid",gridTemplateColumns:isAndroid?"1.2fr 1.15fr .85fr":"1.6fr 1fr",gap:"7px"}},
-      c.createElement("button",{type:"button",onClick:()=>{setAddOpen(v=>!v);setSnapOpen(!1)},style:{padding:"10px 8px",borderRadius:"12px",background:"var(--yellow)",color:"#142019",fontWeight:"800",fontSize:"13px"},className:"font-chalk-body"},addOpen?"Close Logger":"+ Log Food"),
-      isAndroid&&c.createElement("button",{type:"button",onClick:()=>{setSnapOpen(v=>!v);setAddOpen(!1);try{window.ChalkedNative.snapMealStatus&&window.ChalkedNative.snapMealStatus()}catch{}},style:{padding:"10px 8px",borderRadius:"12px",border:"1.5px dashed rgba(123,237,159,.7)",background:"rgba(123,237,159,.14)",color:"#7bed9f",fontWeight:"800",fontSize:"13px"},className:"font-chalk-body"},"📸 Snap-a-Meal"),
-      c.createElement("button",{type:"button",onClick:copyYesterday,style:{padding:"10px 6px",borderRadius:"12px",border:"1px dashed rgb(var(--blue-rgb) / .55)",background:"rgba(0,0,0,.25)",color:"var(--blue)",fontWeight:"700",fontSize:"12px"},className:"font-chalk-body"},"↺ Yest.")
-    ),
-
-    // ANDROID-ONLY SNAP-A-MEAL PANEL (Never rendered on iOS PWA!)
-    isAndroid&&snapOpen&&c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-3",style:{border:"1.5px solid rgba(123,237,159,.65)",background:"rgba(123,237,159,.06)"}},
-      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",flexWrap:"wrap"}},
-        c.createElement("div",null,
-          c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f6e05e] leading-none"},"📸 Snap-a-Meal AI"),
-          c.createElement("div",{className:"font-chalk-body text-[11px] text-[#7bed9f] mt-0.5"},K.geminiApiKey&&snapMode!=="nano"?"☁️ Gemini 2.5 Flash (Free API Key)":(nanoSt.label||"⚡ On-Device Gemini Nano"))
-        ),
-        c.createElement("button",{type:"button",onClick:()=>setShowKeyBox(v=>!v),style:{padding:"3px 8px",borderRadius:"9px",border:"1px solid rgb(var(--blue-rgb) / .5)",color:"var(--blue)",fontSize:"11px",fontWeight:"700"},className:"font-chalk-body"},showKeyBox?"Hide Key":(K.geminiApiKey?"API Key ✓":"⚙ API Key"))
-      ),
-      c.createElement("div",{style:{display:"flex",gap:"5px",flexWrap:"wrap"}},
-        [{id:"auto",lbl:"Auto Hybrid"},{id:"nano",lbl:"⚡ Nano Offline"},{id:"cloud",lbl:"☁️ Flash Cloud"}].map(md=>c.createElement("button",{key:md.id,type:"button",onClick:()=>{setSnapMode(md.id);onSet("geminiMode",md.id)},style:{padding:"3px 9px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",border:`1px solid ${snapMode===md.id?"#7bed9f":"rgb(var(--chalk-rgb) / .24)"}`,background:snapMode===md.id?"rgba(123,237,159,.18)":"rgba(0,0,0,.24)",color:snapMode===md.id?"#7bed9f":"var(--chalk)"},className:"font-chalk-body"},md.lbl))
-      ),
-      showKeyBox&&c.createElement("div",{style:{padding:"9px",borderRadius:"11px",background:"rgba(0,0,0,.3)",border:"1px dashed rgb(var(--blue-rgb) / .4)"},className:"space-y-2"},
-        c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/80"},"Optional free Google AI Studio key (stored locally on this phone only) upgrades plate portion accuracy & works on any Android phone without AICore:"),
-        c.createElement("div",{style:{display:"flex",gap:"6px"}},
-          c.createElement("input",{type:"password",value:keyInp,onChange:ev=>setKeyInp(ev.target.value),placeholder:"AIza... (aistudio.google.com/apikey)",className:"chalk-input flex-1 rounded-lg px-2.5 py-1.5 font-chalk-body text-xs"}),
-          c.createElement("button",{type:"button",onClick:()=>{onSet("geminiApiKey",keyInp.trim());setShowKeyBox(!1);toast&&toast(keyInp.trim()?"Saved Gemini API key locally":"Cleared Gemini API key")},style:{padding:"0 12px",borderRadius:"8px",background:"var(--blue)",color:"#0b2316",fontSize:"12px",fontWeight:"800"},className:"font-chalk-body"},"Save")
-        )
-      ),
-      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}},
-        c.createElement("button",{type:"button",disabled:snapScanning,onClick:()=>{try{window.ChalkedNative.snapMealCapture("camera",K.geminiApiKey||"",snapMode)}catch{}},style:{padding:"10px",borderRadius:"11px",background:"#7bed9f",color:"#0b2316",fontWeight:"800",fontSize:"13px"},className:"font-chalk-body"},snapScanning?"Scanning…":"📷 Take Photo"),
-        c.createElement("button",{type:"button",disabled:snapScanning,onClick:()=>{try{window.ChalkedNative.snapMealCapture("gallery",K.geminiApiKey||"",snapMode)}catch{}},style:{padding:"10px",borderRadius:"11px",border:"1px solid rgb(var(--yellow-rgb) / .6)",background:"rgb(var(--yellow-rgb) / .14)",color:"var(--yellow)",fontWeight:"800",fontSize:"13px"},className:"font-chalk-body"},"🖼️ Gallery Photo")
-      ),
-      snapScanning&&c.createElement("div",{className:"font-chalk-body text-xs text-center text-[#7bed9f] py-2"},"Analyzing food photo… (first Gemini Nano scan may download model on-device)"),
-      snapRes&&!snapRes.ok&&snapRes.error&&c.createElement("div",{className:"rounded-xl p-2.5 font-chalk-body text-xs text-[#feb2b2]",style:{border:"1px dashed rgb(var(--pink-rgb) / .55)",background:"rgb(var(--pink-rgb) / .1)"}},snapRes.error),
-      snapRes&&snapRes.ok&&c.createElement("div",{style:{padding:"10px",borderRadius:"12px",background:"rgba(0,0,0,.32)",border:"1px solid rgb(var(--yellow-rgb) / .45)"},className:"space-y-2.5"},
-        c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"10px"}},
-          snapRes.thumb&&c.createElement("img",{src:snapRes.thumb,alt:"Meal preview",style:{width:"58px",height:"58px",borderRadius:"10px",objectFit:"cover",border:"1px solid rgb(var(--chalk-rgb) / .25)",flexShrink:0}}),
-          c.createElement("div",{style:{minWidth:0,flex:1}},
-            c.createElement("div",{className:"font-chalk-body text-[11px] font-bold text-[#7bed9f]"},snapRes.engineLabel||"AI Estimate"),
-            c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/75"},snapRes.note||"Tap any value to tweak before logging")
-          ),
-          snapRes.imgB64&&c.createElement("button",{type:"button",onClick:()=>{try{window.ChalkedNative.snapMealAnalyzeBase64(snapRes.imgB64,K.geminiApiKey||"",snapMode)}catch{}},style:{padding:"4px 8px",borderRadius:"8px",border:"1px solid rgb(var(--blue-rgb) / .5)",color:"var(--blue)",fontSize:"11px"},className:"font-chalk-body"},"↻ Re-Scan")
-        ),
-        c.createElement("input",{type:"text",value:snapDraft.name,onChange:ev=>setSnapDraft(p=>({...p,name:ev.target.value})),className:"chalk-input w-full rounded-lg px-2.5 py-1.5 font-chalk-body text-sm"}),
-        c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"6px"}},
-          [{k:"cal",l:"kcal",col:"var(--yellow)"},{k:"p",l:"P (g)",col:"#7bed9f"},{k:"c",l:"C (g)",col:"var(--blue)"},{k:"f",l:"F (g)",col:"var(--pink)"}].map(f=>c.createElement("label",{key:f.k,className:"block text-center"},
-            c.createElement("span",{className:"font-chalk-body text-[10px]",style:{color:f.col}},f.l),
-            c.createElement("input",{type:"number",inputMode:"numeric",value:snapDraft[f.k],onChange:ev=>setSnapDraft(p=>({...p,[f.k]:ev.target.value})),className:"chalk-input w-full rounded-lg px-1.5 py-1 text-center font-chalk-body text-sm"})
-          ))
-        ),
-        c.createElement("div",{style:{display:"flex",gap:"7px"}},
-          c.createElement("select",{value:snapDraft.slot,onChange:ev=>setSnapDraft(p=>({...p,slot:ev.target.value})),className:"chalk-input rounded-lg px-2 py-1.5 font-chalk-body text-xs"},
-            slots.map(sl=>c.createElement("option",{key:sl,value:sl},sl))
-          ),
-          c.createElement("button",{type:"button",onClick:()=>{logMeal(snapDraft,snapDraft.slot);setSnapRes(null);setSnapOpen(!1)},style:{flex:1,padding:"8px",borderRadius:"10px",background:"#7bed9f",color:"#0b2316",fontWeight:"800",fontSize:"13px"},className:"font-chalk-body"},"+ Add to Fuel & HC")
-        )
-      )
-    ),
-
-    // 4. Add Food Drawer (★ Go-Tos | 🥩 Staples | ⚡ Quick | 📷 Barcode)
-    addOpen&&c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-3",style:{border:"1.5px solid rgb(var(--yellow-rgb) / .6)"}},
+    // Collapsible Daily Time-of-Day Reminders Panel
+    remOpen&&c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-2.5",style:{borderColor:"rgb(var(--yellow-rgb) / .6)",background:"rgba(10,20,14,.86)"}},
       c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
-        c.createElement("span",{className:"font-chalk-heading text-2xl text-[#f6e05e] leading-none"},"Log Food"),
-        c.createElement("select",{value:slotPick,onChange:ev=>setSlotPick(ev.target.value),className:"chalk-input rounded-lg px-2.5 py-1 font-chalk-body text-xs"},
-          slots.map(sl=>c.createElement("option",{key:sl,value:sl},sl))
-        )
+        c.createElement("div",null,
+          c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f6e05e] leading-none"},"🔔 Daily Reminders"),
+          c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65 mt-0.5"},isAndroid?"Native Android alarms · auto-skips if already done today":"In-app & browser alerts · auto-skips if already done")
+        ),
+        c.createElement("button",{type:"button",onClick:()=>setRemOpen(!1),"aria-label":"Close reminders",style:{padding:"4px 8px",color:"rgb(var(--chalk-rgb) / .65)",fontSize:"14px"}},"✕")
       ),
-      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"5px"}},
-        [{id:"gotos",lbl:"★ Go-Tos"},{id:"staples",lbl:"🥩 Staples"},{id:"quick",lbl:"⚡ Quick"},{id:"barcode",lbl:"📷 Code"}].map(m=>c.createElement("button",{key:m.id,type:"button",onClick:()=>setAddMode(m.id),style:{padding:"6px 2px",borderRadius:"9px",fontSize:"11px",fontWeight:"700",border:`1.5px solid ${addMode===m.id?"var(--yellow)":"rgb(var(--chalk-rgb) / .22)"}`,background:addMode===m.id?"rgb(var(--yellow-rgb) / .16)":"rgba(0,0,0,.24)",color:addMode===m.id?"var(--yellow)":"var(--chalk)"},className:"font-chalk-body"},m.lbl))
-      ),
-
-      addMode==="gotos"&&c.createElement("div",{className:"space-y-1.5"},
-        gotos.map(it=>c.createElement("div",{key:it.id,style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"8px 10px",borderRadius:"11px",background:"rgba(0,0,0,.28)",border:"1px solid rgb(var(--chalk-rgb) / .14)"}},
-          c.createElement("div",{style:{minWidth:0,flex:1}},
-            c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f3f4ef] truncate"},it.name),
-            c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65"},`${it.cal} kcal • ${it.p}P • ${it.c}C • ${it.f}F`)
+      c.createElement("div",{className:"space-y-1.5"},
+        reminderItems.map(it=>c.createElement("div",{key:it.id,style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"7px 10px",borderRadius:"11px",background:"rgba(0,0,0,.32)",border:`1px solid ${it.on?"rgb(var(--yellow-rgb) / .35)":"rgb(var(--chalk-rgb) / .12)"}`}},
+          c.createElement("label",{style:{display:"flex",alignItems:"center",gap:"8px",minWidth:0,flex:1,cursor:"pointer"}},
+            c.createElement("input",{type:"checkbox",checked:it.on,onChange:ev=>toggleReminder(it.id,ev.target.checked),style:{accentColor:"var(--yellow)",width:"16px",height:"16px",flexShrink:0}}),
+            c.createElement("span",{className:"font-chalk-body text-xs font-bold truncate",style:{color:it.on?"var(--chalk)":"rgb(var(--chalk-rgb) / .55)"}},`${it.ico} ${it.name}`)
           ),
-          c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"5px",flexShrink:0}},
-            c.createElement("button",{type:"button",onClick:()=>{logMeal(it);setAddOpen(!1)},style:{padding:"4px 10px",borderRadius:"8px",background:"rgb(var(--yellow-rgb) / .18)",border:"1px solid rgb(var(--yellow-rgb) / .5)",color:"var(--yellow)",fontSize:"11px",fontWeight:"800"},className:"font-chalk-body"},"+ Add"),
-            c.createElement("button",{type:"button",onClick:()=>removeGoto(it.id),style:{padding:"4px 6px",color:"rgb(var(--pink-rgb) / .7)",fontSize:"12px"}},"✕")
-          )
+          c.createElement("input",{
+            type:"time",
+            value:it.time,
+            disabled:!it.on,
+            onChange:ev=>setReminderTime(it.id,ev.target.value),
+            style:{
+              padding:"3px 7px",
+              borderRadius:"8px",
+              background:"rgba(0,0,0,.45)",
+              border:`1px solid ${it.on?"rgb(var(--yellow-rgb) / .55)":"rgb(var(--chalk-rgb) / .14)"}`,
+              color:it.on?"var(--yellow)":"rgb(var(--chalk-rgb) / .35)",
+              fontSize:"11.5px",
+              fontWeight:"700",
+              colorScheme:"dark"
+            }
+          })
         ))
       ),
-
-      addMode==="staples"&&c.createElement("div",{className:"space-y-2"},
-        c.createElement("div",{style:{display:"flex",gap:"6px",alignItems:"center"}},
-          c.createElement("input",{type:"text",value:searchQ,onChange:ev=>setSearchQ(ev.target.value),placeholder:"Search chicken, rice, eggs, whey…",className:"chalk-input flex-1 rounded-lg px-2.5 py-1.5 font-chalk-body text-xs"}),
-          c.createElement("div",{style:{display:"flex",gap:"3px",flexShrink:0}},
-            [0.5,1,1.5,2].map(x=>c.createElement("button",{key:x,type:"button",onClick:()=>setServMult(x),style:{padding:"4px 6px",borderRadius:"7px",fontSize:"10px",fontWeight:"700",border:`1px solid ${servMult===x?"var(--blue)":"rgb(var(--chalk-rgb) / .2)"}`,background:servMult===x?"rgb(var(--blue-rgb) / .18)":"rgba(0,0,0,.24)",color:servMult===x?"var(--blue)":"var(--chalk)"},className:"font-chalk-body"},`${x}×`))
-          )
+      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",paddingTop:"8px",borderTop:"1px dashed rgb(var(--chalk-rgb) / .15)"}},
+        c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65"},isAndroid?"Test Android notification now:":"Preview reminder alert:"),
+        c.createElement("button",{type:"button",onClick:fireTestAlert,style:{padding:"4px 11px",borderRadius:"9px",background:"rgb(var(--blue-rgb) / .18)",border:"1px solid rgb(var(--blue-rgb) / .55)",color:"var(--blue)",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},"Test Alert")
+      ),
+      previewNotif&&c.createElement("div",{style:{padding:"9px 11px",borderRadius:"12px",background:"rgba(8,14,11,.96)",border:"1px solid rgb(var(--yellow-rgb) / .65)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
+        c.createElement("div",{style:{minWidth:0,flex:1}},
+          c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f6e05e] truncate"},previewNotif.title),
+          c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/80 truncate"},previewNotif.body)
         ),
-        c.createElement("div",{className:"space-y-1.5",style:{maxHeight:"240px",overflowY:"auto"}},
-          filteredStaples.map((it,idx)=>{
-            let sc={name:servMult===1?it.name:`${it.name} (${servMult}×)`,cal:Math.round(it.cal*servMult),p:Math.round(it.p*servMult),c:Math.round(it.c*servMult),f:Math.round(it.f*servMult)};
-            return c.createElement("div",{key:idx,style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"7px 9px",borderRadius:"10px",background:"rgba(0,0,0,.28)",border:"1px solid rgb(var(--chalk-rgb) / .12)"}},
-              c.createElement("div",{style:{minWidth:0,flex:1}},
-                c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f3f4ef] truncate"},sc.name),
-                c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65"},`${sc.cal} kcal • ${sc.p}P • ${sc.c}C • ${sc.f}F`)
-              ),
-              c.createElement("button",{type:"button",onClick:()=>{logMeal(sc);setAddOpen(!1)},style:{padding:"4px 10px",borderRadius:"8px",background:"rgb(var(--yellow-rgb) / .18)",border:"1px solid rgb(var(--yellow-rgb) / .5)",color:"var(--yellow)",fontSize:"11px",fontWeight:"800",flexShrink:0},className:"font-chalk-body"},"+ Add")
-            );
-          })
+        c.createElement("span",{className:"font-chalk-body text-[10px] text-[#f3f4ef]/50"},"now")
+      )
+    ),
+
+    // 1. HYDRATION HERO CARD
+    c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-2.5",style:{borderColor:"rgb(var(--blue-rgb) / .5)"}},
+      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",flexWrap:"wrap"}},
+        c.createElement("div",{style:{display:"flex",alignItems:"baseline",gap:"8px"}},
+          c.createElement("span",{className:"font-chalk-heading text-2xl text-[#90cdf4] leading-none"},"💧 Hydration"),
+          c.createElement("span",{className:"font-chalk-body text-sm font-bold text-[#f3f4ef]"},`${Math.round(waterNow)} / ${waterGoal} oz`)
+        ),
+        c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"5px"}},
+          cfg.waterRemOn&&c.createElement("button",{type:"button",onClick:()=>setRemOpen(!0),style:{padding:"2px 7px",borderRadius:"999px",fontSize:"10.5px",fontWeight:"700",background:"rgb(var(--yellow-rgb) / .14)",border:"1px solid rgb(var(--yellow-rgb) / .42)",color:"var(--yellow)"},className:"font-chalk-body"},`🔔 ${__chalkedFmt12(cfg.waterRemTime)}`),
+          c.createElement("button",{type:"button",onClick:()=>{setGoalDraft(String(waterGoal));setGoalOpen(v=>!v)},style:{padding:"2px 8px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",border:"1px dashed rgb(var(--blue-rgb) / .55)",color:"var(--blue)",background:"rgba(0,0,0,.24)"},className:"font-chalk-body"},goalOpen?"Close":"✎ Goal")
         )
       ),
-
-      addMode==="quick"&&c.createElement("form",{onSubmit:ev=>{
-        ev.preventDefault();
-        let p=Math.round(Number(qP)||0),cb=Math.round(Number(qC)||0),f=Math.round(Number(qF)||0);
-        let cal=Math.round(Number(qCal)||0)||(p*4+cb*4+f*9);
-        if(cal<=0&&p<=0&&cb<=0&&f<=0)return;
-        let obj={name:qName.trim()||`${slotPick} Meal`,cal,p,c:cb,f};
-        logMeal(obj);
-        if(qSaveGoto)saveAsGoto(obj);
-        setQName("");setQCal("");setQP("");setQC("");setQF("");setAddOpen(!1);
-      },className:"space-y-2"},
-        c.createElement("input",{type:"text",value:qName,onChange:ev=>setQName(ev.target.value),placeholder:"Meal name (e.g. Steak & Sweet Potato)",className:"chalk-input w-full rounded-lg px-2.5 py-1.5 font-chalk-body text-xs"}),
-        c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"6px"}},
-          c.createElement("input",{type:"number",inputMode:"numeric",value:qCal,onChange:ev=>setQCal(ev.target.value),placeholder:"kcal",className:"chalk-input rounded-lg px-2 py-1.5 text-center font-chalk-body text-xs"}),
-          c.createElement("input",{type:"number",inputMode:"numeric",value:qP,onChange:ev=>setQP(ev.target.value),placeholder:"P (g)",className:"chalk-input rounded-lg px-2 py-1.5 text-center font-chalk-body text-xs"}),
-          c.createElement("input",{type:"number",inputMode:"numeric",value:qC,onChange:ev=>setQC(ev.target.value),placeholder:"C (g)",className:"chalk-input rounded-lg px-2 py-1.5 text-center font-chalk-body text-xs"}),
-          c.createElement("input",{type:"number",inputMode:"numeric",value:qF,onChange:ev=>setQF(ev.target.value),placeholder:"F (g)",className:"chalk-input rounded-lg px-2 py-1.5 text-center font-chalk-body text-xs"})
-        ),
-        c.createElement("label",{className:"flex items-center gap-2 font-chalk-body text-xs text-[#f3f4ef]/80"},
-          c.createElement("input",{type:"checkbox",checked:qSaveGoto,onChange:ev=>setQSaveGoto(ev.target.checked)}),
-          "Also save to ★ Go-Tos"
-        ),
-        c.createElement("button",{type:"submit",style:{width:"100%",padding:"9px",borderRadius:"10px",background:"#7bed9f",color:"#0b2316",fontWeight:"800",fontSize:"13px"},className:"font-chalk-body"},"Save Quick Macros")
+      goalOpen&&c.createElement("form",{onSubmit:saveWaterGoal,style:{display:"flex",alignItems:"center",gap:"8px",paddingTop:"2px"}},
+        c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},"Daily oz target:"),
+        c.createElement("input",{type:"number",inputMode:"numeric",min:16,max:300,step:8,value:goalDraft,onChange:ev=>setGoalDraft(ev.target.value),className:"chalk-input w-20 rounded-lg px-2 py-1 text-center font-chalk-body text-xs font-bold"}),
+        c.createElement("button",{type:"submit",style:{padding:"5px 11px",borderRadius:"8px",background:"var(--blue)",color:"#0b2316",fontSize:"12px",fontWeight:"800"},className:"font-chalk-body"},"Save")
       ),
+      c.createElement("div",{style:{height:"11px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .12)",overflow:"hidden"}},
+        c.createElement("div",{style:{height:"100%",width:`${waterPct}%`,borderRadius:"999px",background:"linear-gradient(90deg,#60a5fa,#90cdf4,#7bed9f)",transition:"width .25s ease"}})
+      ),
+      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"6px"}},
+        c.createElement("button",{type:"button",onClick:()=>addWater(8),style:{padding:"8px 4px",borderRadius:"11px",background:"rgb(var(--blue-rgb) / .16)",border:"1.5px solid rgb(var(--blue-rgb) / .55)",color:"var(--blue)",fontSize:"12.5px",fontWeight:"800"},className:"font-chalk-body"},"+8 oz"),
+        c.createElement("button",{type:"button",onClick:()=>addWater(16),style:{padding:"8px 4px",borderRadius:"11px",background:"rgb(var(--blue-rgb) / .24)",border:"1.5px solid var(--blue)",color:"var(--chalk)",fontSize:"12.5px",fontWeight:"800"},className:"font-chalk-body"},"+16 oz"),
+        c.createElement("button",{type:"button",onClick:()=>addWater(32),style:{padding:"8px 4px",borderRadius:"11px",background:"rgba(123,237,159,.16)",border:"1.5px solid rgba(123,237,159,.6)",color:"#7bed9f",fontSize:"12.5px",fontWeight:"800"},className:"font-chalk-body"},"+32 oz"),
+        c.createElement("button",{type:"button",onClick:()=>addWater(-8),style:{padding:"8px 4px",borderRadius:"11px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--pink-rgb) / .5)",color:"var(--pink)",fontSize:"12.5px",fontWeight:"700"},className:"font-chalk-body"},"−8")
+      ),
+      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"6px",fontSize:"11px"},className:"font-chalk-body"},
+        c.createElement("span",{style:{color:waterPct>=100?"#7bed9f":"rgb(var(--chalk-rgb) / .65)",fontWeight:waterPct>=100?"700":"400"}},waterPct>=100?"✓ Daily hydration goal hit!":`${waterPct}% of daily goal`),
+        c.createElement("span",{className:"text-[#f3f4ef]/55"},isAndroid?"Syncs 2-way with Health Connect & Fast":"Synced live with Fast tab")
+      )
+    ),
 
-      addMode==="barcode"&&c.createElement("div",{className:"space-y-2"},
-        c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/75"},"Free Open Food Facts lookup (zero API key/paywall) — enter any packaged barcode number:"),
-        c.createElement("form",{onSubmit:lookupBarcode,style:{display:"flex",gap:"6px"}},
-          c.createElement("input",{type:"text",inputMode:"numeric",value:bcInp,onChange:ev=>setBcInp(ev.target.value),placeholder:"e.g. 0811620021982",className:"chalk-input flex-1 rounded-lg px-2.5 py-1.5 font-chalk-body text-xs"}),
-          c.createElement("button",{type:"submit",disabled:bcBusy,style:{padding:"0 12px",borderRadius:"8px",background:"var(--blue)",color:"#0b2316",fontWeight:"800",fontSize:"12px"},className:"font-chalk-body"},bcBusy?"…":"Lookup")
+    // 2. QUICK COUNTERS ROW: CAFFEINE & PROTEIN SHAKE
+    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"9px"}},
+      // Caffeine Card
+      c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-2",style:{borderColor:cafOver?"rgba(255,107,107,.75)":"rgb(var(--chalk-rgb) / .24)"}},
+        c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between"}},
+          c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},"⚡ Caffeine"),
+          c.createElement("button",{type:"button",onClick:resetCaffeine,"aria-label":"Reset caffeine",style:{fontSize:"12px",color:"rgb(var(--chalk-rgb) / .5)",padding:"0 4px"}},"↺")
         ),
-        bcErr&&c.createElement("div",{className:"font-chalk-body text-xs text-[#feb2b2]"},bcErr),
-        bcFound&&c.createElement("div",{style:{padding:"9px 10px",borderRadius:"10px",background:"rgba(123,237,159,.1)",border:"1px solid rgba(123,237,159,.5)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
-          c.createElement("div",{style:{minWidth:0,flex:1}},
-            c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f3f4ef] truncate"},bcFound.name),
-            c.createElement("div",{className:"font-chalk-body text-[11px] text-[#7bed9f]"},`${bcFound.cal} kcal • ${bcFound.p}P • ${bcFound.c}C • ${bcFound.f}F`)
+        c.createElement("div",null,
+          c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-none"},
+            `${cafMg} `,
+            c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},"/ 400 mg")
           ),
-          c.createElement("button",{type:"button",onClick:()=>{logMeal(bcFound);setBcFound(null);setBcInp("");setAddOpen(!1)},style:{padding:"5px 10px",borderRadius:"8px",background:"#7bed9f",color:"#0b2316",fontWeight:"800",fontSize:"12px",flexShrink:0},className:"font-chalk-body"},"+ Add")
+          c.createElement("div",{style:{height:"6px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .12)",overflow:"hidden",marginTop:"6px"}},
+            c.createElement("div",{style:{height:"100%",width:`${cafPct}%`,borderRadius:"999px",background:cafCol,transition:"width .25s ease"}})
+          ),
+          c.createElement("div",{className:"font-chalk-body text-[10.5px] mt-1",style:{color:cafOver?"#feb2b2":"rgb(var(--chalk-rgb) / .58)"}},cafOver?"⚠ Over 400mg cap — watch sleep!":cafWarn?"Approaching daily cap":"Under 400mg daily cap")
+        ),
+        c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"6px"}},
+          c.createElement("button",{type:"button",onClick:()=>addCaffeine(100),style:{padding:"6px 4px",borderRadius:"9px",background:"rgb(var(--yellow-rgb) / .14)",border:"1px solid rgb(var(--yellow-rgb) / .52)",color:"var(--yellow)",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},"+100"),
+          c.createElement("button",{type:"button",onClick:()=>addCaffeine(200),style:{padding:"6px 4px",borderRadius:"9px",background:"rgb(var(--yellow-rgb) / .24)",border:"1px solid var(--yellow)",color:"var(--chalk)",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},"+200")
+        )
+      ),
+      // Protein Shake Card
+      c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-2"},
+        c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"4px"}},
+          c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#7bed9f] truncate"},"🥤 Protein Shake"),
+          c.createElement("button",{type:"button",onClick:cycleScoop,title:"Tap to cycle scoop size",style:{padding:"1px 6px",borderRadius:"6px",background:"rgba(123,237,159,.14)",border:"1px solid rgba(123,237,159,.4)",color:"#7bed9f",fontSize:"10.5px",fontWeight:"800",flexShrink:0},className:"font-chalk-body"},`${cfg.scoopGrams}g`)
+        ),
+        c.createElement("div",null,
+          c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-none"},
+            `${todayFuel.shakes} `,
+            c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/60"},`${todayFuel.shakes===1?"shake":"shakes"} · ${todayFuel.shakes*cfg.scoopGrams}g`)
+          ),
+          c.createElement("div",{className:"font-chalk-body text-[10.5px] text-[#f3f4ef]/55 mt-2"},"Tap scoop pill to edit size")
+        ),
+        c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1.45fr .75fr",gap:"6px",paddingTop:"2px"}},
+          c.createElement("button",{type:"button",onClick:()=>addShake(1),style:{padding:"6px 4px",borderRadius:"9px",background:"rgba(123,237,159,.2)",border:"1px solid #7bed9f",color:"#7bed9f",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},"+1 Shake"),
+          c.createElement("button",{type:"button",onClick:()=>addShake(-1),style:{padding:"6px 4px",borderRadius:"9px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--chalk-rgb) / .3)",color:"rgb(var(--chalk-rgb) / .75)",fontSize:"11.5px",fontWeight:"700"},className:"font-chalk-body"},"−1")
         )
       )
     ),
 
-    // 5. Today's Meal Slots
-    slots.map(sl=>{
-      let items=allMeals.filter(m=>m.slot===sl);
-      let sCal=items.reduce((a,x)=>a+(Number(x.cal)||0),0);
-      let sP=items.reduce((a,x)=>a+(Number(x.p)||0),0);
-      return c.createElement("div",{key:sl,className:"chalk-card rounded-2xl p-3 space-y-2"},
-        c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
-          c.createElement("span",{className:"font-chalk-heading text-xl text-[#f6e05e] leading-none"},sl),
-          c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"8px"}},
-            c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},`${Math.round(sCal)} kcal • ${Math.round(sP)}g P`),
-            c.createElement("button",{type:"button",onClick:()=>{setSlotPick(sl);setAddOpen(!0);setSnapOpen(!1)},style:{padding:"2px 8px",borderRadius:"8px",background:"rgb(var(--yellow-rgb) / .14)",border:"1px solid rgb(var(--yellow-rgb) / .5)",color:"var(--yellow)",fontWeight:"800",fontSize:"13px"},className:"font-chalk-body"},"+")
-          )
+    // 3. DAILY STACK HEADER + CUSTOMIZE + ADD TILE
+    c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",paddingTop:"2px",flexWrap:"wrap"}},
+      c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"7px"}},
+        c.createElement("span",{className:"font-chalk-heading text-2xl text-[#f6e05e] leading-none"},"Daily Stack"),
+        c.createElement("span",{style:{padding:"2px 8px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .1)",color:"#7bed9f",fontSize:"11px",fontWeight:"700"},className:"font-chalk-body"},`${doneCount} / ${activeVisible.length} Done`)
+      ),
+      c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px"}},
+        c.createElement("button",{type:"button",onClick:()=>setEditMode(v=>!v),style:{padding:"4px 10px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",border:`1px dashed ${editMode?"#7bed9f":"rgb(var(--chalk-rgb) / .35)"}`,color:editMode?"#7bed9f":"rgb(var(--chalk-rgb) / .82)",background:"rgba(0,0,0,.24)"},className:"font-chalk-body"},editMode?"✓ Done":"✎ Customize"),
+        c.createElement("button",{type:"button",onClick:()=>setAddOpen(v=>!v),style:{padding:"4px 10px",borderRadius:"999px",fontSize:"11px",fontWeight:"800",border:"1px solid rgb(var(--yellow-rgb) / .65)",color:"var(--yellow)",background:"rgb(var(--yellow-rgb) / .14)"},className:"font-chalk-body"},addOpen?"Close":"+ Add Tile")
+      )
+    ),
+
+    // Inline "+ Add Tile" Form
+    addOpen&&c.createElement("form",{onSubmit:createCustomTile,className:"chalk-card rounded-2xl p-3 space-y-2.5",style:{borderColor:"rgb(var(--yellow-rgb) / .6)"}},
+      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between"}},
+        c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},"New Quick-Tap Tile"),
+        c.createElement("button",{type:"button",onClick:()=>setAddOpen(!1),style:{color:"rgb(var(--chalk-rgb) / .6)",fontSize:"13px"}},"✕")
+      ),
+      c.createElement("div",{style:{display:"flex",gap:"7px"}},
+        c.createElement("input",{type:"text",value:newIco,maxLength:4,onChange:ev=>setNewIco(ev.target.value),className:"chalk-input w-12 rounded-xl py-1.5 text-center text-base"}),
+        c.createElement("input",{type:"text",value:newName,onChange:ev=>setNewName(ev.target.value),placeholder:"e.g., Collagen, Fiber, Meds…",className:"chalk-input flex-1 rounded-xl px-3 py-1.5 font-chalk-body text-xs"})
+      ),
+      c.createElement("div",{style:{display:"flex",gap:"7px"}},
+        c.createElement("input",{type:"text",value:newSub,onChange:ev=>setNewSub(ev.target.value),placeholder:"Subtitle (e.g., 10g scoop)",className:"chalk-input flex-1 rounded-xl px-3 py-1.5 font-chalk-body text-xs"}),
+        c.createElement("select",{value:newKind,onChange:ev=>setNewKind(ev.target.value),className:"chalk-input rounded-xl px-2 py-1.5 font-chalk-body text-xs font-bold"},
+          c.createElement("option",{value:"check"},"1-Tap Check"),
+          c.createElement("option",{value:"count"},"Counter (+1)")
+        )
+      ),
+      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
+        c.createElement("label",{style:{display:"flex",alignItems:"center",gap:"6px",cursor:"pointer"},className:"font-chalk-body text-xs text-[#f3f4ef]/80"},
+          c.createElement("input",{type:"checkbox",checked:newRemOn,onChange:ev=>setNewRemOn(ev.target.checked),style:{accentColor:"var(--yellow)"}}),
+          c.createElement("span",null,"🔔 Daily reminder at")
         ),
-        items.length===0
-          ? c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/45"},"Nothing logged yet — tap + to add")
-          : c.createElement("div",{className:"space-y-1.5"},
-              items.map(it=>c.createElement("div",{key:it.id,style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"6px 9px",borderRadius:"10px",background:"rgba(0,0,0,.24)"}},
-                c.createElement("div",{style:{minWidth:0,flex:1}},
-                  c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f3f4ef] truncate"},it.name),
-                  c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65"},`${it.cal} kcal • ${it.p}P • ${it.c}C • ${it.f}F${it.src&&it.src!=="Chalked"?" • "+it.src:""}`)
-                ),
-                c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"5px",flexShrink:0}},
-                  c.createElement("button",{type:"button",title:"Save to Go-Tos",onClick:()=>saveAsGoto(it),style:{padding:"2px 5px",color:"var(--yellow)",fontSize:"12px"}},"★"),
-                  (!it.src||it.src==="Chalked")&&c.createElement("button",{type:"button",onClick:()=>deleteMeal(it.id),style:{padding:"2px 5px",color:"rgb(var(--pink-rgb) / .75)",fontSize:"12px"}},"✕")
-                )
-              ))
+        c.createElement("input",{type:"time",value:newRemTime,onChange:ev=>setNewRemTime(ev.target.value),style:{padding:"3px 8px",borderRadius:"8px",background:"rgba(0,0,0,.45)",border:"1px solid rgb(var(--chalk-rgb) / .24)",color:"var(--chalk)",fontSize:"11.5px",fontWeight:"700",colorScheme:"dark"}})
+      ),
+      c.createElement("button",{type:"submit",style:{width:"100%",padding:"9px",borderRadius:"11px",background:"var(--yellow)",color:"#0b2316",fontSize:"12.5px",fontWeight:"800"},className:"font-chalk-body"},"+ Add to My Daily Stack")
+    ),
+
+    // 4. CLEAN 4-TILE CORE DAILY STACK GRID (+ Custom Tiles)
+    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"9px"}},
+      visibleTiles.map(t=>{
+        let st=getTileState(t);
+        let active=st.done&&!t.hidden;
+        let subTxt=t.id==="creatine"&&creatineStreak>0?`5g daily · 🔥 ${creatineStreak}d streak`:t.sub;
+        let statusTxt=t.kind==="check"?(st.done?"Done ✓":"Tap to log"):`${st.count} logged (+1)`;
+        return c.createElement("div",{key:t.id,style:{position:"relative"}},
+          c.createElement("button",{
+            type:"button",
+            onClick:()=>tapTile(t),
+            className:"chalk-card rounded-2xl p-3 text-left w-full",
+            style:{
+              opacity:t.hidden?0.42:1,
+              borderColor:active?t.col:"rgb(var(--chalk-rgb) / .22)",
+              background:active?`${t.col}1f`:"rgba(0,0,0,.24)",
+              transition:"all .15s ease"
+            }
+          },
+            c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"4px"}},
+              c.createElement("span",{className:"font-chalk-body text-xs font-bold truncate",style:{color:active?t.col:"var(--chalk)"}},`${t.ico} ${t.name}`),
+              !editMode&&c.createElement("span",{style:{fontSize:"11px",fontWeight:"800",color:active?t.col:"rgb(var(--chalk-rgb) / .42)",flexShrink:0}},t.kind==="check"?(st.done?"✓":"○"):`+${st.count}`)
+            ),
+            c.createElement("div",{className:"font-chalk-heading text-xl leading-tight mt-1",style:{color:active?t.col:"rgb(var(--chalk-rgb) / .72)"}},statusTxt),
+            c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"4px",marginTop:"3px"}},
+              c.createElement("span",{className:"font-chalk-body text-[10.5px] text-[#f3f4ef]/55 truncate"},subTxt),
+              t.remOn&&!t.hidden&&c.createElement("span",{className:"font-chalk-body text-[9.5px] font-bold text-[#f6e05e]",style:{flexShrink:0}},`🔔 ${__chalkedFmt12(t.remTime)}`)
             )
-      );
-    })
+          ),
+          !editMode&&t.kind==="count"&&st.count>0&&c.createElement("button",{
+            type:"button",
+            onClick:ev=>decCounterTile(ev,t),
+            "aria-label":`Decrease ${t.name}`,
+            style:{position:"absolute",top:"-6px",right:"-6px",width:"22px",height:"22px",borderRadius:"999px",background:"#142019",border:"1px solid rgb(var(--pink-rgb) / .65)",color:"var(--pink)",fontSize:"12px",fontWeight:"800",display:"flex",alignItems:"center",justifyContent:"center"}
+          },"−"),
+          editMode&&c.createElement("button",{
+            type:"button",
+            onClick:ev=>toggleHideOrDelete(ev,t),
+            style:{position:"absolute",top:"-6px",right:"-6px",padding:"2px 8px",borderRadius:"999px",fontSize:"10px",fontWeight:"800",background:t.hidden?"#7bed9f":"#ef4444",color:t.hidden?"#0b2316":"#fff",boxShadow:"0 4px 10px rgba(0,0,0,.45)"},
+            className:"font-chalk-body"
+          },t.builtin?(t.hidden?"Show":"Hide"):"✕")
+        );
+      })
+    ),
+
+    // 5. 7-DAY HYDRATION & CREATINE CONSISTENCY STRIP
+    c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-2"},
+      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
+        c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},"7-Day Hydration & Creatine"),
+        c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},comboStreak>0?`🔥 ${comboStreak} Day${comboStreak===1?"":"s"}`:"Log water or creatine today")
+      ),
+      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:"5px",textAlign:"center"}},
+        days7.map(d=>{
+          let bg=d.bothHit?"rgba(123,237,159,.22)":d.anyHit?"rgba(123,237,159,.12)":d.isToday?"rgb(var(--yellow-rgb) / .14)":"rgba(0,0,0,.24)";
+          let bd=d.isToday?(d.bothHit?"#7bed9f":"var(--yellow)"):d.anyHit?"rgba(123,237,159,.5)":"rgb(var(--chalk-rgb) / .14)";
+          let tx=d.bothHit?"#7bed9f":d.anyHit?"#7bed9f":d.isToday?"var(--yellow)":"rgb(var(--chalk-rgb) / .45)";
+          let mark=d.bothHit?"✓":d.cHit?"💊":d.wHit?"💧":"·";
+          return c.createElement("div",{key:d.iso,style:{padding:"5px 2px",borderRadius:"9px",background:bg,border:`1px solid ${bd}`},className:"font-chalk-body"},
+            c.createElement("div",{style:{fontSize:"9.5px",color:d.isToday?"var(--yellow)":"rgb(var(--chalk-rgb) / .58)",fontWeight:"700"}},d.lbl),
+            c.createElement("div",{style:{fontSize:"11.5px",fontWeight:"800",color:tx,marginTop:"1px"}},mark)
+          );
+        })
+      )
+    )
   );
 }
 
@@ -7463,8 +7598,14 @@ function __ChalkedFastTab({hc,toast,onGoFuel}){
   ht(()=>{
     let iv=setInterval(()=>setTick(x=>x+1),1000);
     let onUpd=()=>setFs(__chalkedGetFastState());
+    let onFuel=()=>setTick(x=>x+1);
     window.addEventListener("chalked-fast-updated",onUpd);
-    return()=>{clearInterval(iv);window.removeEventListener("chalked-fast-updated",onUpd)};
+    window.addEventListener("chalked-fuel-updated",onFuel);
+    return()=>{
+      clearInterval(iv);
+      window.removeEventListener("chalked-fast-updated",onUpd);
+      window.removeEventListener("chalked-fuel-updated",onFuel);
+    };
   },[]);
 
   let now=Date.now();
@@ -7479,8 +7620,8 @@ function __ChalkedFastTab({hc,toast,onGoFuel}){
     if(hitGoal&&fs.notify!==!1&&fs.startAt&&pwaAlertedRef.current!==fs.startAt){
       pwaAlertedRef.current=fs.startAt;
       if(!window.ChalkedNative){
-        toast&&toast(`🍽️ ${fs.proto||goalHrs+"h"} Fast Goal Complete! Ready to eat.`);
-        try{if("Notification"in window&&Notification.permission==="granted")new Notification("🍽️ Fasting Goal Complete!",{body:`Your ${fs.proto||goalHrs+"h"} fast hit its target — ready to log your meal in Fuel.`})}catch{}
+        toast&&toast(`⏱️ ${fs.proto||goalHrs+"h"} Fast Goal Complete! Eating window open.`);
+        try{if("Notification"in window&&Notification.permission==="granted")new Notification("⏱️ Fasting Goal Complete!",{body:`Your ${fs.proto||goalHrs+"h"} fast hit its target — tap to end fast & hydrate in Fuel.`})}catch{}
       }
     }
   },[hitGoal,fs.startAt,fs.notify]);
@@ -7513,17 +7654,6 @@ function __ChalkedFastTab({hc,toast,onGoFuel}){
     toast&&toast(`Started ${fs.proto||goalHrs+"h"} fast!${fs.notify!==!1?" Alert set 🔔":""}`);
   };
 
-  let startFromLastMeal=()=>{
-    let st=__chalkedReadFuelStore(),latestAt=0;
-    Object.values(st).forEach(d=>(d&&d.meals||[]).forEach(m=>{if(m&&m.at>latestAt)latestAt=m.at}));
-    if(latestAt>0&&(Date.now()-latestAt)<48*3600000){
-      startFast(latestAt);
-    }else{
-      startFast(Date.now());
-      toast&&toast("No recent meal logged — started fast now!");
-    }
-  };
-
   let endFast=jumpFuel=>{
     let hrs=Math.round((elapsedHrs)*10)/10;
     let entry=hrs>=0.5?[{startAt:fs.startAt,endAt:Date.now(),hrs,goalHrs,proto:fs.proto||`${goalHrs}h`,hit:hrs>=goalHrs}]:[];
@@ -7544,7 +7674,7 @@ function __ChalkedFastTab({hc,toast,onGoFuel}){
   let toggleElec=()=>{
     let map={...(fs.electrolytesByDay||{}),[todayIso]:!elecToday};
     updateFs({electrolytesByDay:map});
-    toast&&toast(!elecToday?"Electrolytes logged ✓ (0 kcal)":"Electrolytes unchecked");
+    toast&&toast(!elecToday?"Electrolytes logged ✓ (synced with Fuel)":"Electrolytes unchecked");
   };
   let{day:todayFuel}=__chalkedGetTodayFuel();
   let waterNow=Math.max(todayFuel.waterOz,Number(hc&&hc.hcWaterOzToday)||0);
@@ -7618,7 +7748,7 @@ function __ChalkedFastTab({hc,toast,onGoFuel}){
       fs.active
         ? c.createElement("div",{className:"space-y-2"},
             c.createElement("div",{style:{display:"flex",gap:"6px"}},
-              c.createElement("button",{type:"button",onClick:()=>endFast(!0),style:{flex:1,padding:"10px",borderRadius:"11px",background:"var(--yellow)",color:"#142019",fontWeight:"800",fontSize:"14px"},className:"font-chalk-body"},"End Fast & Log Meal"),
+              c.createElement("button",{type:"button",onClick:()=>endFast(!0),style:{flex:1,padding:"10px",borderRadius:"11px",background:"var(--yellow)",color:"#142019",fontWeight:"800",fontSize:"14px"},className:"font-chalk-body"},"End Fast & Hydrate"),
               c.createElement("button",{type:"button",onClick:()=>endFast(!1),style:{padding:"10px 12px",borderRadius:"11px",border:"1px solid rgb(var(--chalk-rgb) / .3)",color:"var(--chalk)",fontSize:"12px",fontWeight:"700"},className:"font-chalk-body"},"End")
             ),
             c.createElement("div",{style:{display:"flex",gap:"6px",justifyContent:"center"}},
@@ -7627,8 +7757,7 @@ function __ChalkedFastTab({hc,toast,onGoFuel}){
             )
           )
         : c.createElement("div",{style:{display:"flex",gap:"7px"}},
-            c.createElement("button",{type:"button",onClick:()=>startFast(),style:{flex:1,padding:"11px",borderRadius:"11px",background:"#7bed9f",color:"#0b2316",fontWeight:"800",fontSize:"15px"},className:"font-chalk-body"},`Start ${fs.proto||goalHrs+"h"} Fast`),
-            c.createElement("button",{type:"button",onClick:startFromLastMeal,style:{padding:"11px 10px",borderRadius:"11px",border:"1px dashed rgb(var(--blue-rgb) / .55)",color:"var(--blue)",fontWeight:"700",fontSize:"12px"},className:"font-chalk-body"},"From Last Meal")
+            c.createElement("button",{type:"button",onClick:()=>startFast(),style:{flex:1,padding:"11px",borderRadius:"11px",background:"#7bed9f",color:"#0b2316",fontWeight:"800",fontSize:"15px"},className:"font-chalk-body"},`Start ${fs.proto||goalHrs+"h"} Fast`)
           ),
       c.createElement("div",{style:{paddingTop:"6px",borderTop:"1px dashed rgb(var(--chalk-rgb) / .14)"}},
         c.createElement(Qi,{on:fs.notify!==!1,onChange:v=>updateFs({notify:v}),label:"🔔 Notify when fast ends",hint:"Fires a one-shot alert right when your eating window opens"})
@@ -7639,12 +7768,12 @@ function __ChalkedFastTab({hc,toast,onGoFuel}){
     c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-2.5",style:{borderColor:fs.active?phase.col:"rgb(var(--blue-rgb) / .45)"}},
       c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
         c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"7px"}},
-          c.createElement("span",{className:"text-base leading-none"},fs.active?phase.icon:"🥗"),
+          c.createElement("span",{className:"text-base leading-none"},fs.active?phase.icon:"💧"),
           c.createElement("span",{className:"font-chalk-heading text-xl leading-none",style:{color:fs.active?phase.col:"var(--blue)"}},fs.active?phase.name:"Fed / Recovery Window")
         ),
-        c.createElement("span",{style:{padding:"2px 8px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",background:"rgba(0,0,0,.3)",border:`1px solid ${fs.active?phase.col:"var(--blue)"}`,color:fs.active?phase.col:"var(--blue)"},className:"font-chalk-body"},fs.active?phase.range:"Fuel up!")
+        c.createElement("span",{style:{padding:"2px 8px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",background:"rgba(0,0,0,.3)",border:`1px solid ${fs.active?phase.col:"var(--blue)"}`,color:fs.active?phase.col:"var(--blue)"},className:"font-chalk-body"},fs.active?phase.range:"Hydrate & Stack!")
       ),
-      c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/80 leading-snug"},fs.active?phase.desc:"Hit your daily protein & carb goals in the Fuel tab before kicking off your next fast."),
+      c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/80 leading-snug"},fs.active?phase.desc:"Hydrate, log shakes, and check off your Daily Stack in the Fuel tab before kicking off your next fast."),
       c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:"5px"}},
         __CHALKED_FAST_PHASES.map(st=>{
           let reached=fs.active&&elapsedHrs>=st.min,act=fs.active&&st===phase;
@@ -7655,7 +7784,7 @@ function __ChalkedFastTab({hc,toast,onGoFuel}){
 
     // 4. Shared Water + Zero-Cal Electrolytes Support Strip
     c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}},
-      c.createElement("button",{type:"button",onClick:()=>{let w=__chalkedAddWaterOz(16);toast&&toast(`+16 oz water (${Math.round(w)} oz today)`)},className:"chalk-card rounded-2xl p-3 text-left flex items-center justify-between gap-2",style:{borderColor:"rgb(var(--blue-rgb) / .45)"}},
+      c.createElement("button",{type:"button",onClick:()=>{let w=__chalkedAddWaterOz(16,hc);toast&&toast(`+16 oz water (${Math.round(w)} oz today)`)},className:"chalk-card rounded-2xl p-3 text-left flex items-center justify-between gap-2",style:{borderColor:"rgb(var(--blue-rgb) / .45)"}},
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#90cdf4]"},"💧 Fast Water"),
           c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},`${Math.round(waterNow)} oz`)
@@ -7714,7 +7843,7 @@ function __ChalkedHealthHubModal({history:st,settings:K,onSet,toast,liveStats}){
       try{window.ChalkedNative&&window.ChalkedNative.hcGetStatus&&window.ChalkedNative.hcGetStatus();window.ChalkedNative&&window.ChalkedNative.hcReadMetrics&&window.ChalkedNative.hcReadMetrics()}catch{}
     };
     let onClose=()=>setOpen(!1);
-    let onM=ev=>{ev&&ev.detail&&setHc(ev.detail)};
+    let onM=ev=>{if(ev&&ev.detail){setHc(ev.detail);__chalkedSyncFuelReminders(ev.detail)}};
     let onS=ev=>{ev&&ev.detail&&setHcSt(ev.detail)};
     let onSync=()=>setSyncing(!1);
     let onBw=()=>setLocalBw(Al("chalked_bodyweight_v1",[]));
@@ -7725,7 +7854,10 @@ function __ChalkedHealthHubModal({history:st,settings:K,onSet,toast,liveStats}){
     window.addEventListener("chalked-hc-status",onS);
     window.addEventListener("chalked-hc-sync",onSync);
     window.addEventListener("chalked-bw-updated",onBw);
+    __chalkedSyncFuelReminders(window.__chalkedLastHealthMetrics||null);
+    let remIv=!window.ChalkedNative?setInterval(()=>__chalkedCheckPwaFuelReminders(window.__chalkedLastHealthMetrics||null,toast),3e4):0;
     return()=>{
+      if(remIv)clearInterval(remIv);
       window.removeEventListener("chalked-open-health",onOpen);
       window.removeEventListener("chalked-open-muscles",onOpenMuscles);
       window.removeEventListener("chalked-close-health",onClose);
@@ -7899,7 +8031,7 @@ function __ChalkedHealthHubModal({history:st,settings:K,onSet,toast,liveStats}){
 
       // 6 Tabs: Recovery | Muscles | Activity | Body | Fuel | Fast
       c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"6px"}},
-        [{id:"recovery",lbl:"Recovery"},{id:"muscles",lbl:"Muscles"},{id:"activity",lbl:"Activity"},{id:"body",lbl:"Body"},{id:"fuel",lbl:"🥗 Fuel"},{id:"fast",lbl:"⏱ Fast"}].map(t=>c.createElement("button",{key:t.id,type:"button",onClick:()=>setTab(t.id),style:{padding:"7px 4px",borderRadius:"11px",border:`1.5px solid ${tab===t.id?"#7bed9f":"rgb(var(--chalk-rgb) / .32)"}`,background:tab===t.id?"rgba(123,237,159,.14)":"rgba(0,0,0,.18)",color:tab===t.id?"#7bed9f":"var(--chalk)",fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"12.5px",whiteSpace:"nowrap"}},t.lbl))
+        [{id:"recovery",lbl:"Recovery"},{id:"muscles",lbl:"Muscles"},{id:"activity",lbl:"Activity"},{id:"body",lbl:"Body"},{id:"fuel",lbl:"💧 Fuel"},{id:"fast",lbl:"⏱ Fast"}].map(t=>c.createElement("button",{key:t.id,type:"button",onClick:()=>setTab(t.id),style:{padding:"7px 4px",borderRadius:"11px",border:`1.5px solid ${tab===t.id?"#7bed9f":"rgb(var(--chalk-rgb) / .32)"}`,background:tab===t.id?"rgba(123,237,159,.14)":"rgba(0,0,0,.18)",color:tab===t.id?"#7bed9f":"var(--chalk)",fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"12.5px",whiteSpace:"nowrap"}},t.lbl))
       ),
 
       // TAB: MUSCLES (Weekly Muscle Map & Readiness Coach inside Health Hub)
@@ -8423,8 +8555,8 @@ function __ChalkedHealthHubModal({history:st,settings:K,onSet,toast,liveStats}){
         );
       })(),
 
-      // TAB 4: FUEL & NUTRITION
-      tab==="fuel"&&c.createElement(__ChalkedFuelTab,{hc,latestBw,settings:K,onSet,toast,onOpenFast:()=>setTab("fast")}),
+      // TAB 4: HYDRATION & DAILY STACK
+      tab==="fuel"&&c.createElement(__ChalkedFuelTab,{hc,toast}),
 
       // TAB 5: INTERMITTENT FASTING
       tab==="fast"&&c.createElement(__ChalkedFastTab,{hc,toast,onGoFuel:()=>setTab("fuel")}),
@@ -9831,7 +9963,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       c.createElement("div",{className:"flex items-center justify-between mb-3"},
         c.createElement("div",{style:{display:"flex",alignItems:"baseline",gap:"8px"}},
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings"),
-          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/50"},"v4.4.0")
+          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/50"},"v4.5.0")
         ),
         c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Close menu",className:"text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-6 h-6"}))
       ),
@@ -10089,7 +10221,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#90cdf4]"},"Check for Updates"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.4.0 • GitHub Auto-Updater")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.5.0 • GitHub Auto-Updater")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#90cdf4]"},"Check ›")
       ),
