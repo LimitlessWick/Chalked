@@ -14,6 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 
 
+
 <script>try{var __s=JSON.parse(localStorage.getItem("chalked_settings_v1")||"{}");var __ht=function(){var d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,dy=d.getDate();if((m===6&&dy>=27)||(m===7&&dy<=4))return"july4";if(m===10&&dy>=24&&dy<=31)return"halloween";if(m===11){var f1=new Date(y,10,1).getDay(),tg=1+((4-f1+7)%7)+21;if(dy>=tg-7&&dy<=tg)return"autumn"}if(m===12&&dy>=18&&dy<=25)return"christmas";if((m===12&&dy>=26)||(m===1&&dy===1))return"newyear";return null}();var __hids=["christmas","halloween","july4","autumn","newyear"];var __eff=__hids.indexOf(__s.theme)>=0?__s.theme:(__s.autoHoliday!==false&&__ht?__ht:(__s.theme||"classic"));document.documentElement.setAttribute("data-theme",__eff);window.__chalkedEffectiveTheme=__eff;window.__chalkedFigureStyle=__s.figure||"classic"}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Schoolbell&display=swap" rel="stylesheet">
 <style>@font-face{font-family:'Caveat Brush';src:local('Caveat Brush'),url('CaveatBrush-Regular.ttf') format('truetype');font-display:swap}
@@ -3704,23 +3705,25 @@ function __ChalkedHistoryDetail({entry:s,history:st,confirmId:cid,setConfirmId:s
   );
 }
 function __chalkedCalcPlates(totalWeight,barWeight){
-  let w=parseFloat(totalWeight)||0,b=parseFloat(barWeight)||0;
-  if(w<=0||w<=b)return{plates:[],perSide:0,rem:0,barOnly:!0};
-  let perSide=(w-b)/2,halfLeft=Math.round(perSide*2),avail=[50,20,10,5],out=[];
-  for(let p of avail){while(halfLeft>=p){out.push(p/2);halfLeft-=p}}
-  return{plates:out,perSide:Math.round(perSide*10)/10,rem:halfLeft/2,barOnly:!1};
+  let use45s=Al("chalked_plate_use45_v1",!0)!==!1;
+  let use35s=Al("chalked_plate_use35_v1",!0)!==!1;
+  return __chalkedCalcPlatesFull(totalWeight,barWeight,use35s,use45s);
 }
 function __chalkedDefaultEquipMode(exName){
   let n=String(exName||"").toLowerCase();
-  if(/\b(kb|kettlebell)\b/.test(n))return"kettlebell";
-  if(/\b(db|dumbbell|hammer curl|lateral raise|goblet|flye|fly)\b/.test(n))return"dumbbell";
-  if(/\b(cable|machine|pulldown|leg press|hack squat|smith|pec deck|leg curl|leg ext|chest press|seated row|lat pull|tricep pushdown|pushdown)\b/.test(n))return"machine";
+  if(/\b(kb|kettlebells?)\b/.test(n))return"kettlebell";
+  if(/\b(db|dumbbells?|hammer curls?|lateral raises?|goblet|flyes?|flies)\b/.test(n))return"dumbbell";
+  if(/\b(cables?|machines?|pulldowns?|leg press|hack squats?|smith|pec deck|leg curls?|leg ext(?:ension)?s?|chest press|seated rows?|lat pulls?|tricep pushdowns?|pushdowns?|calf raises?|hip thrusts? machine|abductor|adductor)\b/.test(n))return"machine";
   return"barbell";
 }
-function __chalkedCalcPlatesFull(totalWeight,baseWeight,use35s){
+function __chalkedCalcPlatesFull(totalWeight,baseWeight,use35s,use45s){
   let w=parseFloat(totalWeight)||0,b=parseFloat(baseWeight)||0;
   if(w<=0||w<=b)return{plates:[],perSide:0,rem:0,barOnly:!0};
-  let perSide=(w-b)/2,rem=perSide,avail=use35s===!1?[45,25,10,5,2.5]:[45,35,25,10,5,2.5],out=[];
+  let perSide=(w-b)/2,rem=perSide,avail=[];
+  if(use45s!==!1)avail.push(45);
+  if(use35s!==!1)avail.push(35);
+  avail.push(25,10,5,2.5);
+  let out=[];
   for(let p of avail){while(rem+0.001>=p){out.push(p);rem-=p}}
   return{plates:out,perSide:Math.round(perSide*10)/10,rem:Math.round(rem*10)/10,barOnly:!1};
 }
@@ -3733,16 +3736,17 @@ const __CHALKED_PLATE_STYLE={
   2.5:{col:"#c9a7ff",h:22,w:7}
 };
 function __ChalkedBarbellSvg({plates,barW,label}){
-  let shown=(plates||[]).slice(0,7),lx=114,rx=206,rects=[];
+  let shown=(plates||[]).slice(0,9),gap=shown.length>6?1.6:2.5,scaleW=shown.length>7?0.78:1;
+  let lx=114,rx=206,rects=[];
   shown.forEach((p,k)=>{
     let st=__CHALKED_PLATE_STYLE[p]||{col:"#f3f4ef",h:32,w:8};
-    let y=46-st.h/2;
-    lx-=st.w+2.5;
+    let pw=+(st.w*scaleW).toFixed(1),y=46-st.h/2;
+    lx-=pw+gap;
     rects.push(
-      c.createElement("rect",{key:"l"+k,x:+lx.toFixed(1),y:+y.toFixed(1),width:st.w,height:st.h,rx:"2.5",fill:`${st.col}33`,stroke:st.col,strokeWidth:"1.8"}),
-      c.createElement("rect",{key:"r"+k,x:+rx.toFixed(1),y:+y.toFixed(1),width:st.w,height:st.h,rx:"2.5",fill:`${st.col}33`,stroke:st.col,strokeWidth:"1.8"})
+      c.createElement("rect",{key:"l"+k,x:+lx.toFixed(1),y:+y.toFixed(1),width:pw,height:st.h,rx:"2.2",fill:`${st.col}33`,stroke:st.col,strokeWidth:"1.8"}),
+      c.createElement("rect",{key:"r"+k,x:+rx.toFixed(1),y:+y.toFixed(1),width:pw,height:st.h,rx:"2.2",fill:`${st.col}33`,stroke:st.col,strokeWidth:"1.8"})
     );
-    rx+=st.w+2.5;
+    rx+=pw+gap;
   });
   return c.createElement("svg",{viewBox:"0 0 320 90",className:"w-full block",style:{height:"82px"}},
     c.createElement("line",{x1:"16",y1:"46",x2:"304",y2:"46",stroke:"rgb(var(--chalk-rgb) / .78)",strokeWidth:"5.5",strokeLinecap:"round"}),
@@ -3802,55 +3806,42 @@ function __ChalkedPinStackSvg({weight,inc}){
     add>0&&c.createElement("text",{x:"225",y:"82",fill:"#7bed9f",fontSize:"10",fontWeight:"700"},`+${add} lb add-on`)
   );
 }
-function __ChalkedWarmupRamp({workWeight,barWeight,use35s,onLoad}){
-  let bar=Math.max(0,parseFloat(barWeight)||45);
-  let work=Math.max(bar,parseFloat(workWeight)||0);
-  let round5=n=>Math.max(bar,Math.round(n/5)*5);
-  let raw=work<=bar
-    ? [{pct:"Bar",w:bar,reps:"10 reps",note:"Groove form & range of motion"}]
-    : [
-        {pct:"Bar",w:bar,reps:"10 reps",note:"Groove bar path"},
-        {pct:"50%",w:round5(work*0.5),reps:"6 reps",note:"Crisp bar speed"},
-        {pct:"75%",w:round5(work*0.75),reps:"3 reps",note:"Dial in brace"},
-        {pct:"90%",w:round5(work*0.9),reps:"1 rep",note:"Potentiation single"}
-      ];
-  let sets=raw.filter((s,i,arr)=>i===0||s.w>arr[i-1].w);
-  return c.createElement("div",{className:"space-y-2"},
-    c.createElement("div",{className:"flex items-center justify-between px-0.5"},
-      c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},`Ramp to `,c.createElement("strong",{className:"text-[#f6e05e]"},`${work} lb`),` working set`),
-      c.createElement("span",{className:"font-chalk-body text-[11px] font-bold",style:{color:"#7bed9f"}},"Tap to load bar")
-    ),
-    sets.map((s,idx)=>{
-      let info=__chalkedCalcPlatesFull(s.w,bar,use35s);
-      let loadTxt=info.barOnly?(bar>0?`Empty ${bar} lb bar`:`${s.w} lbs`):`${info.plates.join(" + ")}${info.rem>0?` (+${info.rem})`:""} / side`;
-      return c.createElement("button",{
-        key:idx,type:"button",onClick:()=>onLoad&&onLoad(s.w),
-        style:{width:"100%",textAlign:"left",padding:"10px 12px",borderRadius:"13px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--chalk-rgb) / .22)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",cursor:"pointer"}
-      },
-        c.createElement("div",{style:{minWidth:0}},
-          c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"7px"}},
-            c.createElement("span",{style:{fontSize:"10px",fontWeight:"800",padding:"2px 7px",borderRadius:"999px",background:"rgb(var(--yellow-rgb) / .16)",color:"var(--yellow)"}},s.pct),
-            c.createElement("span",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-none"},`${s.w} lb × ${s.reps}`)
-          ),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#90cdf4] mt-1"},loadTxt,c.createElement("span",{className:"text-[#f3f4ef]/50"},` · ${s.note}`))
-        ),
-        c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e] flex-shrink-0"},"Load →")
-      );
-    })
-  );
+function __chalkedPickActiveSet(ex,focusSetId){
+  if(!ex||!Array.isArray(ex.sets)||!ex.sets.length)return null;
+  if(focusSetId){
+    let exact=ex.sets.find(s=>s.id===focusSetId);
+    if(exact)return exact;
+  }
+  return ex.sets.find(s=>!s.completed&&!s.done&&!s.warmup&&parseFloat(s.weight)>0)
+    || ex.sets.find(s=>!s.completed&&!s.done&&!s.warmup)
+    || ex.sets.find(s=>!s.completed&&!s.done)
+    || ex.sets.slice().reverse().find(s=>parseFloat(s.weight)>0)
+    || ex.sets[0];
 }
-function __ChalkedWeightCalc({exName,weight,onWeightChange,use35s:use35Prop,onToggle35s,compact}){
+function __ChalkedWeightCalc({exName,weight,onWeightChange,use35s:use35Prop,onToggle35s,use45s:use45Prop,onToggle45s,compact}){
   let[cfgMap,setCfgMap]=L(()=>Al("chalked_equip_cfg_v1",{}));
   let[localUse35,setLocalUse35]=L(()=>Al("chalked_plate_use35_v1",!0)!==!1);
+  let[localUse45,setLocalUse45]=L(()=>Al("chalked_plate_use45_v1",!0)!==!1);
   let use35s=use35Prop!=null?use35Prop:localUse35;
+  let use45s=use45Prop!=null?use45Prop:localUse45;
   let toggle35=()=>{
     let next=!use35s;
     if(onToggle35s){onToggle35s(next);return}
     setLocalUse35(next);
     try{Pl("chalked_plate_use35_v1",next);window.dispatchEvent(new CustomEvent("chalked-plate-pref",{detail:{use35s:next}}))}catch{}
   };
+  let toggle45=()=>{
+    let next=!use45s;
+    if(onToggle45s){onToggle45s(next);return}
+    setLocalUse45(next);
+    try{Pl("chalked_plate_use45_v1",next);window.dispatchEvent(new CustomEvent("chalked-plate-pref",{detail:{use45s:next}}))}catch{}
+  };
   ht(()=>{
-    let onPref=ev=>{if(ev&&ev.detail&&typeof ev.detail.use35s==="boolean")setLocalUse35(ev.detail.use35s)};
+    let onPref=ev=>{
+      if(!ev||!ev.detail)return;
+      if(typeof ev.detail.use35s==="boolean")setLocalUse35(ev.detail.use35s);
+      if(typeof ev.detail.use45s==="boolean")setLocalUse45(ev.detail.use45s);
+    };
     window.addEventListener("chalked-plate-pref",onPref);
     return()=>window.removeEventListener("chalked-plate-pref",onPref);
   },[]);
@@ -3876,10 +3867,17 @@ function __ChalkedWeightCalc({exName,weight,onWeightChange,use35s:use35Prop,onTo
   let w=Math.max(0,parseFloat(weight)||0);
   let kbStd=[{kg:8,lb:18,col:"#ff8a8a"},{kg:12,lb:26,col:"#90cdf4"},{kg:16,lb:35,col:"#f6e05e"},{kg:20,lb:44,col:"#c9a7ff"},{kg:24,lb:53,col:"#7bed9f"},{kg:28,lb:62,col:"#f6ad55"},{kg:32,lb:70,col:"#ff6b6b"}];
   let pillBtn=(on,txt,fn,col)=>c.createElement("button",{key:txt,type:"button",onClick:fn,style:{padding:"3px 8px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",border:`1px solid ${on?(col||"var(--yellow)"):"rgb(var(--chalk-rgb) / .24)"}`,background:on?"rgb(var(--yellow-rgb) / .16)":"rgba(0,0,0,.22)",color:on?(col||"var(--yellow)"):"var(--chalk)",cursor:"pointer"}},txt);
+  let plateToggles=()=>c.createElement("div",{style:{display:"flex",gap:"5px",alignItems:"center"}},
+    c.createElement("button",{type:"button",onClick:toggle45,style:{padding:"3px 9px",borderRadius:"999px",fontSize:"11px",fontWeight:"800",border:use45s?"1px dashed rgb(var(--blue-rgb) / .5)":"1px solid #7bed9f",background:use45s?"rgba(0,0,0,.22)":"rgba(123,237,159,.16)",color:use45s?"rgb(var(--chalk-rgb) / .78)":"#7bed9f",cursor:"pointer"}},use45s?"45s: ON":"No 45s ✓"),
+    c.createElement("button",{type:"button",onClick:toggle35,style:{padding:"3px 9px",borderRadius:"999px",fontSize:"11px",fontWeight:"800",border:use35s?"1px dashed rgb(var(--yellow-rgb) / .45)":"1px solid #7bed9f",background:use35s?"rgba(0,0,0,.22)":"rgba(123,237,159,.16)",color:use35s?"rgb(var(--chalk-rgb) / .78)":"#7bed9f",cursor:"pointer"}},use35s?"35s: ON":"No 35s ✓")
+  );
 
   let plateRack=(baseW)=>{
     if(!onWeightChange)return null;
-    let avail=use35s?[45,35,25,10,5,2.5]:[45,25,10,5,2.5];
+    let avail=[];
+    if(use45s)avail.push(45);
+    if(use35s)avail.push(35);
+    avail.push(25,10,5,2.5);
     return c.createElement("div",{style:{marginTop:"8px",paddingTop:"8px",borderTop:"1px dashed rgb(var(--chalk-rgb) / .14)"}},
       c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"6px",padding:"0 2px"}},
         c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/60"},"Tap to add pair (+2×):"),
@@ -3896,7 +3894,7 @@ function __ChalkedWeightCalc({exName,weight,onWeightChange,use35s:use35Prop,onTo
 
   let bodyEl=null;
   if(mode==="barbell"){
-    let info=__chalkedCalcPlatesFull(w,bar,use35s);
+    let info=__chalkedCalcPlatesFull(w,bar,use35s,use45s);
     bodyEl=c.createElement("div",{className:"space-y-2.5"},
       c.createElement("div",{style:{padding:"9px 10px",borderRadius:"14px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--yellow-rgb) / .38)"}},
         c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"6px",marginBottom:"4px",padding:"0 2px"}},
@@ -3911,7 +3909,7 @@ function __ChalkedWeightCalc({exName,weight,onWeightChange,use35s:use35Prop,onTo
           c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/60 mr-0.5"},"Bar:"),
           [45,35,25,20,15].map(b=>pillBtn(bar===b,`${b}lb`,()=>patchCfg({bar:b})))
         ),
-        c.createElement("button",{type:"button",onClick:toggle35,style:{padding:"3px 9px",borderRadius:"999px",fontSize:"11px",fontWeight:"800",border:use35s?"1px dashed rgb(var(--yellow-rgb) / .45)":"1px solid #7bed9f",background:use35s?"rgba(0,0,0,.22)":"rgba(123,237,159,.16)",color:use35s?"rgb(var(--chalk-rgb) / .78)":"#7bed9f",cursor:"pointer"}},use35s?"35s: ON":"No 35s ✓")
+        plateToggles()
       )
     );
   }else if(mode==="dumbbell"){
@@ -3974,7 +3972,7 @@ function __ChalkedWeightCalc({exName,weight,onWeightChange,use35s:use35Prop,onTo
         )
       );
     }else{
-      let info=__chalkedCalcPlatesFull(w,machSled,use35s);
+      let info=__chalkedCalcPlatesFull(w,machSled,use35s,use45s);
       bodyEl=c.createElement("div",{className:"space-y-2.5"},
         c.createElement("div",{style:{padding:"9px 10px",borderRadius:"14px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--blue-rgb) / .48)"}},
           c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"6px",marginBottom:"4px",padding:"0 2px"}},
@@ -3993,7 +3991,8 @@ function __ChalkedWeightCalc({exName,weight,onWeightChange,use35s:use35Prop,onTo
             c.createElement("span",{className:"font-chalk-body text-[10px] text-[#f3f4ef]/60"},"Sled:"),
             [0,25,45,75,118].map(sl=>pillBtn(machSled===sl,`${sl}lb`,()=>patchCfg({machSled:sl})))
           )
-        )
+        ),
+        c.createElement("div",{style:{display:"flex",justifyContent:"flex-end"}},plateToggles())
       );
     }
   }
@@ -4009,32 +4008,47 @@ function __ChalkedWeightCalc({exName,weight,onWeightChange,use35s:use35Prop,onTo
 function __ChalkedRightCalcDrawer({exercises:t,onApplyWeight,toast,hidden}){
   let[open,setOpen]=L(!1);
   let[focusId,setFocusId]=L(null);
-  let[wVal,setWVal]=L(135);
-  let[tab,setTab]=L("plates");
+  let[focusSetId,setFocusSetId]=L(null);
+  let[wVal,setWVal]=L(0);
   let[use35s,setUse35s]=L(()=>Al("chalked_plate_use35_v1",!0)!==!1);
+  let[use45s,setUse45s]=L(()=>Al("chalked_plate_use45_v1",!0)!==!1);
   let touchX=Yi(null);
 
   ht(()=>{
-    let onF=ev=>{if(ev&&ev.detail)setFocusId(ev.detail)};
-    let onP=ev=>{if(ev&&ev.detail&&typeof ev.detail.use35s==="boolean")setUse35s(ev.detail.use35s)};
+    let onF=ev=>{
+      if(!ev||!ev.detail)return;
+      if(typeof ev.detail==="string"){setFocusId(ev.detail);setFocusSetId(null)}
+      else if(ev.detail.exId){setFocusId(ev.detail.exId);setFocusSetId(ev.detail.setId||null)}
+    };
+    let onP=ev=>{
+      if(!ev||!ev.detail)return;
+      if(typeof ev.detail.use35s==="boolean")setUse35s(ev.detail.use35s);
+      if(typeof ev.detail.use45s==="boolean")setUse45s(ev.detail.use45s);
+    };
     window.addEventListener("chalked-focus-ex",onF);
     window.addEventListener("chalked-plate-pref",onP);
     return()=>{window.removeEventListener("chalked-focus-ex",onF);window.removeEventListener("chalked-plate-pref",onP)};
   },[]);
 
-  let d=(t||[]).find(x=>x.id===focusId)||(t||[]).find(x=>(x.sets||[]).some(s=>!s.completed&&!s.done))||(t||[])[0]||null;
-  let activeSet=d?((d.sets||[]).find(s=>!s.completed&&!s.done&&!s.warmup)||(d.sets||[]).find(s=>!s.completed&&!s.done)||(d.sets||[])[0]):null;
-  let savedCfg=Al("chalked_equip_cfg_v1",{})[(d&&d.name)||"__default__"]||{};
-  let barW=savedCfg.bar!=null?savedCfg.bar:(d&&/ez|curl|skull|preacher/i.test(d.name)?20:45);
+  let liftList=(t||[]).filter(x=>!x.cardioMode);
+  let focusedEx=liftList.find(x=>x.id===focusId)||null;
+  let focusedDone=focusedEx&&(focusedEx.sets||[]).length>0&&(focusedEx.sets||[]).every(s=>s.completed||s.done);
+  let firstUnfinished=liftList.find(x=>(x.sets||[]).some(s=>!s.completed&&!s.done))||null;
+  let d=(focusedEx&&(!focusedDone||!firstUnfinished))?focusedEx:(firstUnfinished||liftList[0]||null);
+  let activeSet=__chalkedPickActiveSet(d,d&&d.id===focusId?focusSetId:null);
+  let syncedW=activeSet?(Math.max(0,parseFloat(activeSet.weight)||0)):0;
 
   ht(()=>{
-    let raw=activeSet&&parseFloat(activeSet.weight);
-    if(raw>0)setWVal(raw);
-  },[d&&d.id,activeSet&&activeSet.weight,open]);
+    setWVal(syncedW);
+  },[d&&d.id,activeSet&&activeSet.id,syncedW,open]);
 
   let toggle35=next=>{
     setUse35s(next);
     try{Pl("chalked_plate_use35_v1",next);window.dispatchEvent(new CustomEvent("chalked-plate-pref",{detail:{use35s:next}}))}catch{}
+  };
+  let toggle45=next=>{
+    setUse45s(next);
+    try{Pl("chalked_plate_use45_v1",next);window.dispatchEvent(new CustomEvent("chalked-plate-pref",{detail:{use45s:next}}))}catch{}
   };
 
   // Right-edge swipe-to-open / swipe-to-close
@@ -4084,29 +4098,19 @@ function __ChalkedRightCalcDrawer({exercises:t,onApplyWeight,toast,hidden}){
       },
         c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
           c.createElement("div",{style:{minWidth:0}},
-            c.createElement("div",{className:"font-chalk-body text-[11px] uppercase tracking-wider text-[#90cdf4]"},"Plates & Warm-Up"),
+            c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px"}},
+              c.createElement("span",{className:"font-chalk-body text-[11px] uppercase tracking-wider text-[#90cdf4]"},"Plate Calculator"),
+              wVal>0&&c.createElement("span",{style:{padding:"1px 7px",borderRadius:"999px",fontSize:"11px",fontWeight:"800",background:"rgb(var(--yellow-rgb) / .16)",border:"1px solid rgb(var(--yellow-rgb) / .45)",color:"var(--yellow)"},className:"font-chalk-body"},`${wVal} lbs`)
+            ),
             c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f6e05e] truncate leading-tight"},d?d.name:"Quick Calc")
           ),
           c.createElement("button",{type:"button",onClick:()=>setOpen(!1),"aria-label":"Close Weight Calculator",style:{padding:"5px 9px",borderRadius:"9px",border:"1px solid rgb(var(--chalk-rgb) / .25)",background:"rgba(0,0,0,.22)",color:"var(--chalk)",cursor:"pointer"}},"✕")
         ),
-        (t||[]).length>1&&c.createElement("div",{style:{display:"flex",gap:"5px",overflowX:"auto",paddingBottom:"2px"}},
-          (t||[]).map(ex=>c.createElement("button",{key:ex.id,type:"button",onClick:()=>setFocusId(ex.id),style:{padding:"4px 9px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",whiteSpace:"nowrap",border:`1px solid ${d&&d.id===ex.id?"var(--yellow)":"rgb(var(--chalk-rgb) / .22)"}`,background:d&&d.id===ex.id?"rgb(var(--yellow-rgb) / .16)":"rgba(0,0,0,.2)",color:d&&d.id===ex.id?"var(--yellow)":"var(--chalk)",cursor:"pointer"}},ex.name))
+        liftList.length>1&&c.createElement("div",{style:{display:"flex",gap:"5px",overflowX:"auto",paddingBottom:"2px"}},
+          liftList.map(ex=>c.createElement("button",{key:ex.id,type:"button",onClick:()=>{setFocusId(ex.id);setFocusSetId(null)},style:{padding:"4px 9px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",whiteSpace:"nowrap",border:`1px solid ${d&&d.id===ex.id?"var(--yellow)":"rgb(var(--chalk-rgb) / .22)"}`,background:d&&d.id===ex.id?"rgb(var(--yellow-rgb) / .16)":"rgba(0,0,0,.2)",color:d&&d.id===ex.id?"var(--yellow)":"var(--chalk)",cursor:"pointer"}},ex.name))
         ),
-        c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"5px",padding:"4px",borderRadius:"13px",background:"rgba(0,0,0,.32)",border:"1px dashed rgb(var(--chalk-rgb) / .22)"}},
-          [["plates","🏋️ Plates"],["warmup","🔥 Warm-Up"]].map(([id,lbl])=>c.createElement("button",{key:id,type:"button",onClick:()=>setTab(id),style:{padding:"7px 4px",borderRadius:"9px",fontSize:"12px",fontWeight:"800",border:"none",background:tab===id?"var(--yellow)":"transparent",color:tab===id?"#0b2316":"rgb(var(--chalk-rgb) / .75)",cursor:"pointer"}},lbl))
-        ),
-        c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"8px 10px",borderRadius:"14px",background:"rgba(0,0,0,.28)",border:"1.5px dashed rgb(var(--yellow-rgb) / .38)"}},
-          c.createElement("button",{type:"button",onClick:()=>setWVal(v=>Math.max(0,Math.round((v-5)*10)/10)),style:{width:"38px",height:"38px",borderRadius:"10px",border:"1.5px dashed rgb(var(--chalk-rgb) / .32)",background:"rgba(255,255,255,.06)",color:"var(--chalk)",fontSize:"15px",fontWeight:"900",cursor:"pointer"}},"−5"),
-          c.createElement("div",{style:{textAlign:"center",flex:1}},
-            c.createElement("input",{type:"number",value:wVal,onChange:e=>setWVal(Math.max(0,parseFloat(e.target.value)||0)),style:{width:"96px",textAlign:"center",background:"transparent",border:"none",color:"var(--yellow)",fontSize:"28px",fontWeight:"900"},className:"font-chalk-heading"}),
-            c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/60"},"lbs target")
-          ),
-          c.createElement("button",{type:"button",onClick:()=>setWVal(v=>Math.round((v+5)*10)/10),style:{width:"38px",height:"38px",borderRadius:"10px",border:"1.5px dashed rgb(var(--chalk-rgb) / .32)",background:"rgba(255,255,255,.06)",color:"var(--chalk)",fontSize:"15px",fontWeight:"900",cursor:"pointer"}},"+5")
-        ),
-        tab==="plates"
-          ? c.createElement(__ChalkedWeightCalc,{exName:d?d.name:"",weight:wVal,onWeightChange:v=>setWVal(v),use35s:use35s,onToggle35s:toggle35})
-          : c.createElement(__ChalkedWarmupRamp,{workWeight:wVal,barWeight:barW,use35s:use35s,onLoad:v=>{setWVal(v);setTab("plates")}}),
-        d&&onApplyWeight&&c.createElement("button",{
+        c.createElement(__ChalkedWeightCalc,{exName:d?d.name:"",weight:wVal,onWeightChange:v=>setWVal(v),use35s:use35s,onToggle35s:toggle35,use45s:use45s,onToggle45s:toggle45}),
+        d&&onApplyWeight&&Math.abs(wVal-syncedW)>0.01&&c.createElement("button",{
           type:"button",
           onClick:()=>{onApplyWeight(d.id,activeSet?activeSet.id:null,wVal);toast&&toast(`Set ${d.name} → ${wVal} lbs`);setOpen(!1)},
           style:{marginTop:"auto",width:"100%",padding:"11px",borderRadius:"13px",border:"none",background:"#7bed9f",color:"#102016",fontSize:"14px",fontWeight:"900",cursor:"pointer"},
@@ -4238,8 +4242,8 @@ function __ChalkedFeedbackModal({toast}){
         return;
       }catch{}
     }
-    let subj=encodeURIComponent(`[Chalked v4.5.0] ${cat}`);
-    let diag=incl?`\n\n---\nApp: Chalked v4.5.0\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
+    let subj=encodeURIComponent(`[Chalked v4.6.0] ${cat}`);
+    let diag=incl?`\n\n---\nApp: Chalked v4.6.0\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
     let body=encodeURIComponent(text+diag);
     window.location.href=`mailto:limitlesswick@gmail.com?subject=${subj}&body=${body}`;
     toast&&toast("Opening email app…");
@@ -4318,41 +4322,52 @@ function __ChalkedFeedbackModal({toast}){
 
 function __ChalkedFoldSidekick({exercises:t,history:e,timer:l,setTimer:a,setPreset:n,setExField:u,stats:i,onFinish:f,prCount:o,onApplyWeight,toast}){
   let[r,g]=L(null);
-  let[spotTab,setSpotTab]=L("plates");
-  let[metric,setMetric]=L("e1");
-  let[selPtIdx,setSelPtIdx]=L(null);
+  let[focusSetId,setFocusSetId]=L(null);
   let[calcW,setCalcW]=L(0);
   let[use35s,setUse35s]=L(()=>Al("chalked_plate_use35_v1",!0)!==!1);
+  let[use45s,setUse45s]=L(()=>Al("chalked_plate_use45_v1",!0)!==!1);
 
   ht(()=>{
-    let y=w=>{w&&w.detail&&g(w.detail)};
-    let onP=ev=>{if(ev&&ev.detail&&typeof ev.detail.use35s==="boolean")setUse35s(ev.detail.use35s)};
+    let y=w=>{
+      if(!w||!w.detail)return;
+      if(typeof w.detail==="string"){g(w.detail);setFocusSetId(null)}
+      else if(w.detail.exId){g(w.detail.exId);setFocusSetId(w.detail.setId||null)}
+    };
+    let onP=ev=>{
+      if(!ev||!ev.detail)return;
+      if(typeof ev.detail.use35s==="boolean")setUse35s(ev.detail.use35s);
+      if(typeof ev.detail.use45s==="boolean")setUse45s(ev.detail.use45s);
+    };
     window.addEventListener("chalked-focus-ex",y);
     window.addEventListener("chalked-plate-pref",onP);
     return()=>{window.removeEventListener("chalked-focus-ex",y);window.removeEventListener("chalked-plate-pref",onP)};
   },[]);
-  ht(()=>{l.active&&l.exId&&g(l.exId)},[l.active,l.exId]);
+  ht(()=>{if(l.active&&l.exId){g(l.exId);setFocusSetId(null)}},[l.active,l.exId]);
   ht(()=>{window.__chalkedNativeRestAction=(act,endAt)=>{if(act==="skip"){a(y=>({...y,active:!1,remaining:0}))}else if(act==="setEndAt"&&endAt>Date.now()){let rem=Math.max(1,Math.ceil((endAt-Date.now())/1e3));a(y=>({...y,active:!0,paused:!1,remaining:rem,total:Math.max(y.total||rem,rem),endAt}))}};return()=>{delete window.__chalkedNativeRestAction}},[a]);
 
-  let d=t.find(y=>y.id===r)||t.find(y=>y.sets.some(w=>!w.completed))||t[0]||null;
-  let idx=d?t.findIndex(y=>y.id===d.id):-1;
-  let cycle=dir=>{if(!t.length)return;let next=(idx+dir+t.length)%t.length;g(t[next].id);setSelPtIdx(null)};
+  let liftList=(t||[]).filter(x=>!x.cardioMode);
+  let focusedEx=liftList.find(y=>y.id===r)||null;
+  let focusedDone=focusedEx&&(focusedEx.sets||[]).length>0&&(focusedEx.sets||[]).every(w=>w.completed||w.done);
+  let firstUnfinished=liftList.find(y=>(y.sets||[]).some(w=>!w.completed&&!w.done))||null;
+  let d=(focusedEx&&(!focusedDone||!firstUnfinished))?focusedEx:(firstUnfinished||liftList[0]||null);
+  let idx=d?liftList.findIndex(y=>y.id===d.id):-1;
+  let cycle=dir=>{if(!liftList.length)return;let next=(idx+dir+liftList.length)%liftList.length;g(liftList[next].id);setFocusSetId(null)};
 
-  let activeSet=d?(d.sets.find(y=>!y.completed&&!y.warmup)||d.sets.find(y=>!y.completed)||d.sets[d.sets.length-1]):null;
-  let activeWeight=activeSet?(parseFloat(activeSet.weight)||0):0;
+  let activeSet=__chalkedPickActiveSet(d,d&&d.id===r?focusSetId:null);
+  let activeWeight=activeSet?(Math.max(0,parseFloat(activeSet.weight)||0)):0;
 
   ht(()=>{
     setCalcW(activeWeight);
-    setSelPtIdx(null);
-  },[d&&d.id,activeWeight]);
+  },[d&&d.id,activeSet&&activeSet.id,activeWeight]);
 
   let toggle35=next=>{
     setUse35s(next);
     try{Pl("chalked_plate_use35_v1",next);window.dispatchEvent(new CustomEvent("chalked-plate-pref",{detail:{use35s:next}}))}catch{}
   };
-
-  let savedCfg=Al("chalked_equip_cfg_v1",{})[(d&&d.name)||"__default__"]||{};
-  let barW=savedCfg.bar!=null?savedCfg.bar:(d&&/ez-?bar|french press|skull|preacher/i.test(d.name)?20:45);
+  let toggle45=next=>{
+    setUse45s(next);
+    try{Pl("chalked_plate_use45_v1",next);window.dispatchEvent(new CustomEvent("chalked-plate-pref",{detail:{use45s:next}}))}catch{}
+  };
 
   let ringR=50,ringC=2*Math.PI*ringR;
   let idleSec=(d&&d.restSeconds)||120;
@@ -4368,125 +4383,6 @@ function __ChalkedFoldSidekick({exercises:t,history:e,timer:l,setTimer:a,setPres
     a({active:!0,paused:!1,remaining:sec,total:sec,exerciseName:d?d.name:"Rest",exId:d?d.id:null,endAt:Date.now()+sec*1e3});
   };
   let addSec=delta=>a(y=>{let nr=Math.max(5,y.remaining+delta);return{...y,remaining:nr,total:Math.max(y.total,nr),endAt:y.endAt?y.endAt+delta*1e3:y.endAt}});
-
-  // Full lift progression history (including per-session volume + live Today point)
-  let histPts=(()=>{
-    if(!d)return[];
-    let out=(e||[]).slice().reverse().map(sess=>{
-      let ex=(sess.exercises||[]).find(x=>x.name===d.name);
-      if(!ex)return null;
-      let sets=(ex.sets||[]).filter(s=>!s.warmup);
-      let top=0,topReps=0,e1=0,vol=0;
-      sets.forEach(s=>{
-        let w=parseFloat(s.weight)||0,rp=parseFloat(s.reps)||0;
-        if(w>0&&rp>0)vol+=w*rp;
-        if(w>top||(w===top&&rp>topReps)){top=w;topReps=rp}
-        e1=Math.max(e1,Uh(w,rp));
-      });
-      return top>0?{date:sess.date||"",top,topReps,e1:Math.round(e1),vol:Math.round(vol),isToday:!1}:null;
-    }).filter(Boolean).slice(-7);
-    let liveSets=(d.sets||[]).filter(s=>!s.warmup&&s.completed);
-    let lt=0,lr=0,le1=0,lvol=0;
-    liveSets.forEach(s=>{
-      let w=parseFloat(s.weight)||0,rp=parseFloat(s.reps)||0;
-      if(w>0&&rp>0)lvol+=w*rp;
-      if(w>lt||(w===lt&&rp>lr)){lt=w;lr=rp}
-      le1=Math.max(le1,Uh(w,rp));
-    });
-    if(lt>0)out.push({date:"Today",top:lt,topReps:lr,e1:Math.round(le1),vol:Math.round(lvol),isToday:!0});
-    return out.slice(-8);
-  })();
-
-  let lastHist=histPts.filter(p=>!p.isToday).slice(-1)[0]||null;
-  let bestPt=histPts.length?histPts.reduce((A,B)=>B.e1>A.e1?B:A,histPts[0]):null;
-  let firstPt=histPts[0]||null;
-  let latestPt=histPts[histPts.length-1]||null;
-  let e1Gain=firstPt&&latestPt&&histPts.length>=2?latestPt.e1-firstPt.e1:0;
-  let targetHint=lastHist?`Beat last: ${lastHist.top} lb × ${lastHist.topReps}`:(activeWeight>0?"Working target weight":"Enter or tap plates");
-
-  let renderProgressTab=()=>{
-    let pts=histPts;
-    if(pts.length===0){
-      return c.createElement("div",{style:{padding:"18px 12px",borderRadius:"14px",background:"rgba(0,0,0,.24)",border:"1px dashed rgb(var(--chalk-rgb) / .2)",textAlign:"center"}},
-        c.createElement("p",{className:"font-chalk-heading text-2xl text-[#90cdf4]"},"No History Yet"),
-        c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 mt-1"},"Complete a weighted set to start tracking Est. 1RM, PRs, and session volume.")
-      );
-    }
-    let vals=pts.map(p=>metric==="e1"?p.e1:metric==="top"?p.top:p.vol);
-    let mn=Math.min(...vals),mx=Math.max(...vals),span=mx-mn||10;
-    let sel=selPtIdx!=null&&pts[selPtIdx]?pts[selPtIdx]:pts[pts.length-1];
-    let delta=vals.length>=2?vals[vals.length-1]-vals[0]:0;
-
-    let W=330,H=124,padL=38,padR=14,padT=16,padB=22;
-    let coords=vals.map((v,k)=>{
-      let cx=pts.length===1?W/2:padL+(k/(pts.length-1))*(W-padL-padR);
-      let cy=pts.length===1?(padT+(H-padT-padB)/2):padT+(1-(v-mn)/span)*(H-padT-padB);
-      return{x:+cx.toFixed(1),y:+cy.toFixed(1),v,pt:pts[k],idx:k};
-    });
-    let linePts=coords.map(p=>`${p.x},${p.y}`).join(" ");
-    let areaD=coords.length>=2?`M ${coords[0].x},${H-padB} `+coords.map(p=>`L ${p.x},${p.y}`).join(" ")+` L ${coords[coords.length-1].x},${H-padB} Z`:"";
-    let peakC=coords.reduce((A,B)=>B.v>=A.v?B:A,coords[0]);
-
-    return c.createElement("div",{className:"space-y-2.5"},
-      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"7px",textAlign:"center"}},
-        c.createElement("div",{style:{padding:"8px 6px",borderRadius:"12px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--chalk-rgb) / .18)"}},
-          c.createElement("div",{style:{fontSize:"10px",textTransform:"uppercase",letterSpacing:"0.5px",color:"rgb(var(--chalk-rgb) / .55)",fontWeight:"700"}},"Est. 1RM"),
-          c.createElement("div",{className:"font-chalk-heading text-2xl text-[#90cdf4] leading-tight"},bestPt?`${bestPt.e1} lb`:"—"),
-          e1Gain!==0&&c.createElement("div",{style:{fontSize:"10.5px",fontWeight:"800",color:e1Gain>0?"#7bed9f":"var(--pink)"}},`${e1Gain>0?"▲ +":"▼ "}${e1Gain} lb`)
-        ),
-        c.createElement("div",{style:{padding:"8px 6px",borderRadius:"12px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--chalk-rgb) / .18)"}},
-          c.createElement("div",{style:{fontSize:"10px",textTransform:"uppercase",letterSpacing:"0.5px",color:"rgb(var(--chalk-rgb) / .55)",fontWeight:"700"}},"All-Time PR"),
-          c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f6e05e] leading-tight"},bestPt?`${bestPt.top}×${bestPt.topReps}`:"—"),
-          bestPt&&c.createElement("div",{style:{fontSize:"10.5px",color:"rgb(var(--chalk-rgb) / .55)"}},bestPt.date)
-        ),
-        c.createElement("div",{style:{padding:"8px 6px",borderRadius:"12px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--chalk-rgb) / .18)"}},
-          c.createElement("div",{style:{fontSize:"10px",textTransform:"uppercase",letterSpacing:"0.5px",color:"rgb(var(--chalk-rgb) / .55)",fontWeight:"700"}},"Last Session"),
-          c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-tight"},lastHist?`${lastHist.top}×${lastHist.topReps}`:(latestPt?`${latestPt.top}×${latestPt.topReps}`:"—")),
-          c.createElement("div",{style:{fontSize:"10.5px",color:"var(--yellow)",fontWeight:"700"}},lastHist?lastHist.date:"Today")
-        )
-      ),
-      c.createElement("div",{style:{padding:"10px 11px",borderRadius:"14px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--blue-rgb) / .38)"}},
-        c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"6px",marginBottom:"6px"}},
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#90cdf4] truncate"},
-            `${sel.date}: `,c.createElement("strong",{className:"text-[#f6e05e]"},`${sel.top} lb × ${sel.reps||sel.topReps}`),` (1RM ${sel.e1})`
-          ),
-          c.createElement("div",{style:{display:"inline-flex",borderRadius:"8px",padding:"2px",background:"rgba(0,0,0,.35)",border:"1px solid rgb(var(--chalk-rgb) / .15)",flexShrink:0}},
-            [["e1","1RM"],["top","Top"],["vol","Vol"]].map(([k,lbl])=>c.createElement("button",{key:k,type:"button",onClick:()=>setMetric(k),style:{padding:"2px 7px",borderRadius:"6px",fontSize:"10px",fontWeight:"800",border:"none",background:metric===k?"var(--yellow)":"transparent",color:metric===k?"#0b2316":"rgb(var(--chalk-rgb) / .72)",cursor:"pointer"}},lbl))
-          )
-        ),
-        c.createElement("svg",{viewBox:`0 0 ${W} ${H}`,className:"w-full block overflow-visible"},
-          [0,0.5,1].map((frac,gi)=>{
-            let y=padT+frac*(H-padT-padB),val=Math.round(mx-frac*span);
-            return c.createElement("g",{key:gi},
-              c.createElement("line",{x1:padL,y1:+y.toFixed(1),x2:W-padR,y2:+y.toFixed(1),stroke:"rgb(var(--chalk-rgb) / .14)",strokeDasharray:"3 3"}),
-              c.createElement("text",{x:padL-6,y:+(y+3.5).toFixed(1),textAnchor:"end",fill:"rgb(var(--chalk-rgb) / .55)",fontSize:"9.5"},val>=1000?`${(val/1000).toFixed(1)}k`:val)
-            );
-          }),
-          areaD&&c.createElement("path",{d:areaD,fill:"rgb(var(--blue-rgb) / .16)"}),
-          coords.length>=2&&c.createElement("polyline",{points:linePts,fill:"none",stroke:"var(--blue)",strokeWidth:"2.6",strokeLinecap:"round",strokeLinejoin:"round"}),
-          coords.map(pt=>c.createElement("g",{key:pt.idx,onClick:()=>setSelPtIdx(pt.idx),style:{cursor:"pointer"}},
-            c.createElement("circle",{cx:pt.x,cy:pt.y,r:"11",fill:"transparent"}),
-            c.createElement("circle",{cx:pt.x,cy:pt.y,r:pt.pt===sel?"5.2":"3.5",fill:pt===peakC?"var(--yellow)":"var(--blue)",stroke:pt.pt===sel?"var(--chalk)":"#0b2316",strokeWidth:pt.pt===sel?"2":"1.4"}),
-            pt===peakC&&c.createElement("text",{x:pt.x,y:pt.y-9,textAnchor:"middle",fill:"var(--yellow)",fontSize:"10",fontWeight:"800"},"★"),
-            (pt.idx===0||pt.idx===Math.floor(coords.length/2)||pt.idx===coords.length-1)&&c.createElement("text",{x:pt.x,y:H-4,textAnchor:"middle",fill:"rgb(var(--chalk-rgb) / .52)",fontSize:"9"},pt.pt.date)
-          ))
-        ),
-        c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/50 text-center mt-1"},
-          pts.length>=2?`Tap any dot to inspect · Δ ${delta>=0?"+":""}${delta.toLocaleString()} ${metric==="vol"?"lb vol":"lb"}`:"First logged session — trend builds as you lift"
-        )
-      ),
-      c.createElement("div",{style:{padding:"9px 10px",borderRadius:"13px",background:"rgba(0,0,0,.24)",border:"1px dashed rgb(var(--chalk-rgb) / .16)"}},
-        c.createElement("div",{style:{fontSize:"10px",textTransform:"uppercase",letterSpacing:"0.6px",color:"rgb(var(--chalk-rgb) / .55)",fontWeight:"700",marginBottom:"6px"}},"Recent Sessions"),
-        c.createElement("div",{className:"space-y-1.5"},
-          pts.slice(-3).reverse().map((s,si)=>c.createElement("div",{key:si,style:{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"5px 8px",borderRadius:"8px",background:"rgba(255,255,255,.05)",fontSize:"12px"},className:"font-chalk-body"},
-            c.createElement("span",{style:{color:s.isToday?"var(--yellow)":"rgb(var(--chalk-rgb) / .85)",fontWeight:"700"}},s.date),
-            c.createElement("span",{style:{fontWeight:"800"}},`${s.top} lb × ${s.topReps}`),
-            c.createElement("span",{className:"text-[#90cdf4]"},`1RM ${s.e1}`)
-          ))
-        )
-      )
-    );
-  };
 
   return c.createElement("aside",{"aria-label":"Workout sidekick",className:"fold-right"},
     c.createElement("section",{"data-testid":"fold-rest",className:"chalk-card rounded-xl p-4"},
@@ -4523,46 +4419,27 @@ function __ChalkedFoldSidekick({exercises:t,history:e,timer:l,setTimer:a,setPres
     d&&c.createElement("section",{"data-testid":"fold-spotlight",className:"chalk-card rounded-xl p-4 space-y-3"},
       c.createElement("div",{className:"flex items-center justify-between gap-2 pb-2 border-b border-dashed border-[#f3f4ef]/15"},
         c.createElement("div",{className:"min-w-0"},
-          c.createElement("p",{className:"font-chalk-body text-[11px] uppercase tracking-wider text-[#90cdf4]"},"Progress & Plates"),
+          c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px"}},
+            c.createElement("p",{className:"font-chalk-body text-[11px] uppercase tracking-wider text-[#90cdf4]"},"Plate Calculator"),
+            calcW>0&&c.createElement("span",{style:{padding:"1px 7px",borderRadius:"999px",fontSize:"11px",fontWeight:"800",background:"rgb(var(--yellow-rgb) / .16)",border:"1px solid rgb(var(--yellow-rgb) / .45)",color:"var(--yellow)"},className:"font-chalk-body"},`${calcW} lbs`)
+          ),
           c.createElement("h3",{className:"font-chalk-heading text-2xl text-[#f6e05e] truncate leading-tight"},d.name)
         ),
-        t.length>1&&c.createElement("div",{className:"flex items-center gap-1 flex-shrink-0"},
+        liftList.length>1&&c.createElement("div",{className:"flex items-center gap-1 flex-shrink-0"},
           c.createElement("button",{type:"button",onClick:()=>cycle(-1),"aria-label":"Previous exercise",className:"px-2 py-0.5 rounded border border-[#f3f4ef]/20 text-[#f3f4ef]/75 hover:border-[#f6e05e]/60 font-chalk-body text-base"},"‹"),
-          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 px-1"},`${idx+1}/${t.length}`),
+          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 px-1"},`${idx+1}/${liftList.length}`),
           c.createElement("button",{type:"button",onClick:()=>cycle(1),"aria-label":"Next exercise",className:"px-2 py-0.5 rounded border border-[#f3f4ef]/20 text-[#f3f4ef]/75 hover:border-[#f6e05e]/60 font-chalk-body text-base"},"›")
         )
       ),
-      // Option A — Full-Width Segmented Tab Switcher
-      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"5px",padding:"4px",borderRadius:"13px",background:"rgba(0,0,0,.32)",border:"1px dashed rgb(var(--chalk-rgb) / .22)"}},
-        [["plates","🏋️ Plates"],["progress","📈 Progress"],["warmup","🔥 Warm-Up"]].map(([id,lbl])=>c.createElement("button",{
-          key:id,type:"button",onClick:()=>setSpotTab(id),"aria-pressed":spotTab===id,
-          style:{padding:"7px 4px",borderRadius:"9px",fontSize:"12px",fontWeight:"800",border:"none",background:spotTab===id?"var(--yellow)":"transparent",color:spotTab===id?"#0b2316":"rgb(var(--chalk-rgb) / .76)",cursor:"pointer"}
-        },lbl))
-      ),
-      spotTab==="plates"
-        ? c.createElement("div",{className:"space-y-2.5"},
-            c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"8px 10px",borderRadius:"14px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--yellow-rgb) / .4)"}},
-              c.createElement("button",{type:"button",onClick:()=>setCalcW(v=>Math.max(0,Math.round((v-5)*10)/10)),style:{width:"36px",height:"36px",borderRadius:"10px",border:"1px dashed rgb(var(--chalk-rgb) / .3)",background:"rgba(255,255,255,.06)",color:"var(--chalk)",fontSize:"14px",fontWeight:"900",cursor:"pointer"}},"−5"),
-              c.createElement("div",{style:{textAlign:"center",flex:1,minWidth:0}},
-                c.createElement("div",{style:{display:"flex",alignItems:"baseline",justifyContent:"center",gap:"4px"}},
-                  c.createElement("input",{type:"number",value:calcW,onChange:ev=>setCalcW(Math.max(0,parseFloat(ev.target.value)||0)),"aria-label":"Target weight lbs",style:{width:"82px",textAlign:"center",background:"transparent",border:"none",color:"var(--yellow)",fontSize:"28px",fontWeight:"900",lineHeight:1},className:"font-chalk-heading"}),
-                  c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/60"},"lbs")
-                ),
-                c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/60 truncate"},targetHint)
-              ),
-              c.createElement("button",{type:"button",onClick:()=>setCalcW(v=>Math.round((v+5)*10)/10),style:{width:"36px",height:"36px",borderRadius:"10px",border:"1px dashed rgb(var(--chalk-rgb) / .3)",background:"rgba(255,255,255,.06)",color:"var(--chalk)",fontSize:"14px",fontWeight:"900",cursor:"pointer"}},"+5")
-            ),
-            c.createElement(__ChalkedWeightCalc,{exName:d.name,weight:calcW,onWeightChange:v=>setCalcW(v),use35s:use35s,onToggle35s:toggle35}),
-            onApplyWeight&&c.createElement("button",{
-              type:"button",
-              onClick:()=>{onApplyWeight(d.id,activeSet?activeSet.id:null,calcW);toast&&toast(`Set ${d.name} → ${calcW} lbs`)},
-              style:{width:"100%",padding:"9px",borderRadius:"12px",border:"1.5px solid var(--yellow)",background:"rgb(var(--yellow-rgb) / .16)",color:"var(--yellow)",fontSize:"12.5px",fontWeight:"800",cursor:"pointer"},
-              className:"font-chalk-body"
-            },`✓ Apply ${calcW} lbs to Active Set`)
-          )
-        : spotTab==="progress"
-          ? renderProgressTab()
-          : c.createElement(__ChalkedWarmupRamp,{workWeight:calcW||activeWeight,barWeight:barW,use35s:use35s,onLoad:v=>{setCalcW(v);setSpotTab("plates")}})
+      c.createElement("div",{className:"space-y-2.5"},
+        c.createElement(__ChalkedWeightCalc,{exName:d.name,weight:calcW,onWeightChange:v=>setCalcW(v),use35s:use35s,onToggle35s:toggle35,use45s:use45s,onToggle45s:toggle45}),
+        onApplyWeight&&Math.abs(calcW-activeWeight)>0.01&&c.createElement("button",{
+          type:"button",
+          onClick:()=>{onApplyWeight(d.id,activeSet?activeSet.id:null,calcW);toast&&toast(`Set ${d.name} → ${calcW} lbs`)},
+          style:{width:"100%",padding:"9px",borderRadius:"12px",border:"1.5px solid var(--yellow)",background:"rgb(var(--yellow-rgb) / .16)",color:"var(--yellow)",fontSize:"12.5px",fontWeight:"800",cursor:"pointer"},
+          className:"font-chalk-body"
+        },`✓ Apply ${calcW} lbs to Active Set`)
+      )
     ),
     c.createElement("section",{"data-testid":"fold-summary",className:"chalk-card rounded-xl p-4"},
       c.createElement("div",{className:"grid grid-cols-3 gap-2 text-center mb-3"},
@@ -9844,14 +9721,15 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
     if(!lp)return;
     if(K.vibrate&&navigator.vibrate)try{navigator.vibrate(12)}catch{}
     ea(s.id,arr=>arr.map(x=>x.id===b.id?{...x,weight:lp.weight,reps:lp.reps,last:lp.label}:x));
+    window.dispatchEvent(new CustomEvent("chalked-focus-ex",{detail:{exId:s.id,setId:b.id}}));
   };
-  return c.createElement("div",{key:b.id,style:{display:"grid",gridTemplateColumns:"26px 1.15fr 64px 1fr 40px",gap:"6px",alignItems:"center"},className:`py-2.5 transition-all ${b.completed?"opacity-65":""}`},
+  return c.createElement("div",{key:b.id,onPointerDown:ev=>{ev.stopPropagation();window.dispatchEvent(new CustomEvent("chalked-focus-ex",{detail:{exId:s.id,setId:b.id}}))},style:{display:"grid",gridTemplateColumns:"26px 1.15fr 64px 1fr 40px",gap:"6px",alignItems:"center"},className:`py-2.5 transition-all ${b.completed?"opacity-65":""}`},
     c.createElement("button",{type:"button",onClick:()=>ep(s.id,b.id),title:"Tap to mark as a warm-up set","aria-label":`Set ${z+1} ${b.warmup?"warm-up":"working set"}`,className:`text-center font-chalk-body text-lg ${b.warmup?"text-[#90cdf4]":"text-[#f6e05e]/80"}`},b.warmup?"W":s.sets.slice(0,z+1).filter(O=>!O.warmup).length),
     c.createElement("div",{style:{minWidth:0}},
-      c.createElement("input",{type:"number",inputMode:"decimal",value:b.weight,"aria-label":`Set ${z+1} weight`,onChange:O=>bo(s.id,b.id,"weight",O.target.value),className:`w-full chalk-input rounded px-2 py-1.5 font-chalk-body text-lg sm:text-xl ${b.completed?"chalk-strike":""}`})
+      c.createElement("input",{type:"number",inputMode:"decimal",value:b.weight,"aria-label":`Set ${z+1} weight`,onFocus:ev=>{ev.stopPropagation();window.dispatchEvent(new CustomEvent("chalked-focus-ex",{detail:{exId:s.id,setId:b.id}}))},onChange:O=>{bo(s.id,b.id,"weight",O.target.value);window.dispatchEvent(new CustomEvent("chalked-focus-ex",{detail:{exId:s.id,setId:b.id}}))},className:`w-full chalk-input rounded px-2 py-1.5 font-chalk-body text-lg sm:text-xl ${b.completed?"chalk-strike":""}`})
     ),
     c.createElement("div",{style:{minWidth:0}},
-      c.createElement("input",{type:"number",inputMode:"numeric",value:b.reps,"aria-label":`Set ${z+1} reps`,onChange:O=>bo(s.id,b.id,"reps",O.target.value),className:`w-full chalk-input rounded px-2 py-1.5 font-chalk-body text-lg sm:text-xl ${b.completed?"chalk-strike":""}`})
+      c.createElement("input",{type:"number",inputMode:"numeric",value:b.reps,"aria-label":`Set ${z+1} reps`,onFocus:ev=>{ev.stopPropagation();window.dispatchEvent(new CustomEvent("chalked-focus-ex",{detail:{exId:s.id,setId:b.id}}))},onChange:O=>bo(s.id,b.id,"reps",O.target.value),className:`w-full chalk-input rounded px-2 py-1.5 font-chalk-body text-lg sm:text-xl ${b.completed?"chalk-strike":""}`})
     ),
     c.createElement("div",{style:{minWidth:0,display:"flex",alignItems:"center",justifyContent:"flex-end",paddingRight:"2px"}},
       lp
@@ -9963,7 +9841,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       c.createElement("div",{className:"flex items-center justify-between mb-3"},
         c.createElement("div",{style:{display:"flex",alignItems:"baseline",gap:"8px"}},
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings"),
-          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/50"},"v4.5.0")
+          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/50"},"v4.6.0")
         ),
         c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Close menu",className:"text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-6 h-6"}))
       ),
@@ -10221,7 +10099,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#90cdf4]"},"Check for Updates"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.5.0 • GitHub Auto-Updater")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.6.0 • GitHub Auto-Updater")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#90cdf4]"},"Check ›")
       ),
