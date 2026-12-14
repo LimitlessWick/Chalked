@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chalked-pwa-v4.7.0-flat';
+const CACHE_NAME = 'chalked-pwa-v4.8.0-flat';
 const PRECACHE = [
   "./",
   "./index.html",
