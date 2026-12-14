@@ -1800,12 +1800,12 @@ button{cursor:pointer}
 .fold-right{display:none}
 .fold-split-inner{display:grid;grid-template-columns:1fr;gap:.75rem}
 .fold-home-scroll{width:100%}
-.fold-home-grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+.fold-home-grid{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
 .fold-profile-dialog{max-width:28rem}
 .fold-profile-grid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
 @media (min-width:660px){
   .fold-home-scroll{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
-  .fold-home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+  .fold-home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
   .fold-profile-dialog{max-width:48rem!important}
   .fold-profile-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
   html,body{height:100%;overflow:hidden}
@@ -4193,7 +4193,7 @@ function __ChalkedUpdateBanner({toast}){
         setUpd(d);
         setDismissed("");
       }else if(d.manual&&toast){
-        toast(`You're on the latest Chalked (v${d.currentVersion||"4.10.1"}) ✓`);
+        toast(`You're on the latest Chalked (v${d.currentVersion||"4.11.0"}) ✓`);
       }
     };
     let onProg=ev=>{
@@ -4250,7 +4250,7 @@ function __ChalkedUpdateBanner({toast}){
         c.createElement("div",null,
           c.createElement("h1",{className:"font-chalk-heading text-4xl text-[#f3f4ef] leading-tight"},"Chalked ",c.createElement("span",{className:"text-[#f6e05e]"},`v${upd.latestVersion}`)),
           c.createElement("div",{className:"flex items-center gap-2 mt-1.5 font-chalk-body text-xs"},
-            c.createElement("span",{className:"px-2 py-0.5 rounded-md bg-black/30 border border-[#f3f4ef]/20 text-[#f3f4ef]/65"},`Current: v${upd.currentVersion||"4.10.1"}`),
+            c.createElement("span",{className:"px-2 py-0.5 rounded-md bg-black/30 border border-[#f3f4ef]/20 text-[#f3f4ef]/65"},`Current: v${upd.currentVersion||"4.11.0"}`),
             c.createElement("span",{className:"text-[#f6e05e] font-bold"},"→"),
             c.createElement("span",{className:"px-2 py-0.5 rounded-md font-bold",style:{background:"rgba(74,222,128,.15)",border:"1px solid rgba(74,222,128,.45)",color:"#4ade80"}},`New: v${upd.latestVersion}`)
           )
@@ -4289,7 +4289,7 @@ function __ChalkedUpdateBanner({toast}){
           )
         ),
         c.createElement("button",{type:"button",disabled:dl.active,onClick:startDl,className:"w-full py-3.5 rounded-2xl bg-[#f6e05e] text-[#142019] font-chalk-heading text-2xl shadow-lg disabled:opacity-60"},dl.active?`Downloading… ${dl.pct}%`:`⬇ Update Now (Install v${upd.latestVersion})`),
-        c.createElement("p",{className:"text-center font-chalk-body text-xs text-[#f3f4ef]/55"},`Installs cleanly over v${upd.currentVersion||"4.10.1"} • All workouts & badges stay safe`),
+        c.createElement("p",{className:"text-center font-chalk-body text-xs text-[#f3f4ef]/55"},`Installs cleanly over v${upd.currentVersion||"4.11.0"} • All workouts & badges stay safe`),
         !dl.active&&c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}},
           c.createElement("button",{type:"button",onClick:()=>setDismissed(upd.latestVersion),className:"py-2 rounded-xl border border-[#f3f4ef]/25 font-chalk-body text-xs text-[#f3f4ef]/85"},"Remind Me Later"),
           c.createElement("button",{type:"button",onClick:skipVer,className:"py-2 rounded-xl border border-[#f3f4ef]/15 font-chalk-body text-xs text-[#f3f4ef]/55"},"Skip This Version")
@@ -4339,8 +4339,8 @@ function __ChalkedFeedbackModal({toast}){
         return;
       }catch{}
     }
-    let subj=encodeURIComponent(`[Chalked v4.10.1] ${cat}`);
-    let diag=incl?`\n\n---\nApp: Chalked v4.10.1\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
+    let subj=encodeURIComponent(`[Chalked v4.11.0] ${cat}`);
+    let diag=incl?`\n\n---\nApp: Chalked v4.11.0\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
     let body=encodeURIComponent(text+diag);
     window.location.href=`mailto:limitlesswick@gmail.com?subject=${subj}&body=${body}`;
     toast&&toast("Opening email app…");
@@ -6720,62 +6720,84 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
   let fastSt=typeof __chalkedGetFastState==="function"?__chalkedGetFastState():{active:!1};
   let fastH=(fastSt.active&&fastSt.startAt)?Math.max(0,Math.floor((Date.now()-fastSt.startAt)/36e5)):0;
   let fuelToday=(()=>{try{let d=new Date(),k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,f=Al("chalked_fuel_v1",{});return (f&&f[k]&&f[k].waterOz)||0}catch{return 0}})();
+  let stepsShort=(hc&&hc.stepsToday)?`${(hc.stepsToday/1000).toFixed(1)}k`:"—";
   let stepsStr=(hc&&hc.stepsToday)?`${(hc.stepsToday/1000).toFixed(1)}k steps`:"";
+  let curWeight=(()=>{
+    if(K.profileWeight)return `${K.profileWeight}`;
+    try{let lg=Al("chalked_bw_log_v1",[]);if(Array.isArray(lg)&&lg.length&&lg[lg.length-1].lbs)return `${lg[lg.length-1].lbs}`}catch{}
+    return "—";
+  })();
   let liveFriends=((ps.crewCache&&ps.crewCache.friends)||[]).filter(f=>f&&f.live).length;
   let activeRaid=((ps.crewCache&&ps.crewCache.raids)||[])[0];
   let mp=new Date().toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
 
-  let heroStyle={minHeight:"124px",width:"100%",textAlign:"left",borderRadius:"18px",padding:"15px",display:"flex",flexDirection:"column",justifyContent:"space-between"};
-  let smallStyle={minHeight:"88px",textAlign:"left",borderRadius:"16px",padding:"11px",display:"flex",flexDirection:"column",justifyContent:"space-between"};
-  let normalStyle={minHeight:"102px",textAlign:"left",borderRadius:"18px",padding:"13px",display:"flex",flexDirection:"column",justifyContent:"space-between"};
+  let heroStyle={minHeight:"130px",width:"100%",textAlign:"left",borderRadius:"20px",padding:"18px",display:"flex",flexDirection:"column",justifyContent:"space-between"};
+  let smallStyle={minHeight:"94px",textAlign:"left",borderRadius:"18px",padding:"13px",display:"flex",flexDirection:"column",justifyContent:"space-between"};
+  let normalStyle={minHeight:"108px",textAlign:"left",borderRadius:"20px",padding:"15px",display:"flex",flexDirection:"column",justifyContent:"space-between"};
+
+  let profileMetrics=[
+    {l:"Streak",v:`🔥 ${ps.streak}d`,col:"var(--yellow)"},
+    {l:"Volume",v:`${ps.fmtVol} lb`,col:"var(--blue)"},
+    {l:"Sessions",v:String(ps.totWorkouts),col:"var(--chalk)"},
+    {l:"Battery",v:`⚡ ${enG.bat}`,col:"#4ade80"},
+    {l:"Weight",v:curWeight==="—"?"—":`${curWeight} lb`,col:"var(--chalk)"},
+    {l:"Steps",v:stepsShort,col:"var(--blue)"}
+  ];
 
   return c.createElement("div",{className:"fold-home-scroll relative z-10"},
-    c.createElement("div",{"data-testid":"home-dashboard",className:"w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-28 space-y-3.5"},
+    c.createElement("div",{"data-testid":"home-dashboard",className:"w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-28 space-y-5"},
       // Minimal Header
       c.createElement("div",{className:"flex items-center justify-between pb-1 pr-20"},
         c.createElement("div",null,
           c.createElement("div",{className:"flex items-center gap-2"},
             c.createElement("span",{className:"font-chalk-heading text-3xl text-[#f6e05e] tracking-wide leading-none"},"CHALKED"),
-            c.createElement("span",{className:"font-chalk-body text-xs px-1.5 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.10")
+            c.createElement("span",{className:"font-chalk-body text-xs px-1.5 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.11")
           ),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 mt-0.5"},mp)
+          c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 mt-1"},mp)
         )
       ),
 
       // Adaptive Grid: 1-col on phone/cover, 2-col balanced bento on unfolded foldable
       c.createElement("div",{className:"fold-home-grid"},
-        // COLUMN 1 (Top on phone): PROFILE -> WORKOUTS (THICK 3PX OUTLINE)
-        c.createElement("div",{className:"space-y-3.5"},
-          // 1. BIG PROFILE TILE
-          c.createElement("button",{type:"button","data-testid":"tile-profile",onClick:()=>window.dispatchEvent(new Event("chalked-open-profile")),className:"chalk-card",style:{...heroStyle,borderColor:"rgb(var(--blue-rgb) / .5)"}},
+        // COLUMN 1 (Top on phone): BIGGER PROFILE (6 METRICS) -> BOLD WORKOUTS
+        c.createElement("div",{className:"space-y-4"},
+          // 1. BIGGER PROFILE HERO TILE (6 LIVE METRICS + WEEKLY RING + TROPHIES)
+          c.createElement("button",{type:"button","data-testid":"tile-profile",onClick:()=>window.dispatchEvent(new Event("chalked-open-profile")),className:"chalk-card w-full text-left rounded-2xl p-5 space-y-4",style:{minHeight:"200px",borderColor:"rgb(var(--blue-rgb) / .55)",background:"linear-gradient(155deg, rgb(var(--blue-rgb) / .10), rgb(var(--board-rgb, 20 29 26) / .84))"}},
             c.createElement("div",{className:"flex items-center justify-between gap-3 w-full"},
-              c.createElement("div",{className:"flex items-center gap-3 min-w-0"},
-                c.createElement(__ChalkedAvatar,{photo,name:curName,size:48}),
+              c.createElement("div",{className:"flex items-center gap-3.5 min-w-0"},
+                c.createElement(__ChalkedAvatar,{photo,name:curName,size:56}),
                 c.createElement("div",{className:"min-w-0"},
                   c.createElement("div",{className:"flex items-center gap-2 flex-wrap"},
-                    c.createElement("span",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-none truncate"},curName),
-                    c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full border border-[#f6e05e]/45 bg-[#f6e05e]/15 text-[#f6e05e]"},ps.activeTitle)
+                    c.createElement("span",{className:"font-chalk-heading text-3xl text-[#f3f4ef] leading-none truncate"},curName),
+                    c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full border border-[#f6e05e]/50 bg-[#f6e05e]/15 text-[#f6e05e]"},ps.activeTitle)
                   ),
                   c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/65 truncate mt-1"},K.profileMotto||"Tap to open Lifter Profile & Card")
                 )
               ),
-              c.createElement("div",{style:{position:"relative",width:"44px",height:"44px",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}},
-                c.createElement("svg",{width:"44",height:"44",viewBox:"0 0 40 40",style:{transform:"rotate(-90deg)"}},
-                  c.createElement("circle",{cx:"20",cy:"20",r:"16",fill:"none",stroke:"rgb(var(--chalk-rgb) / .16)",strokeWidth:"3.5"}),
-                  c.createElement("circle",{cx:"20",cy:"20",r:"16",fill:"none",stroke:"#4ade80",strokeWidth:"3.5",strokeLinecap:"round",strokeDasharray:"100.5",strokeDashoffset:(100.5*(1-wkPct)).toFixed(1)})
+              c.createElement("div",{style:{position:"relative",width:"48px",height:"48px",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}},
+                c.createElement("svg",{width:"48",height:"48",viewBox:"0 0 44 44",style:{transform:"rotate(-90deg)"}},
+                  c.createElement("circle",{cx:"22",cy:"22",r:"18",fill:"none",stroke:"rgb(var(--chalk-rgb) / .16)",strokeWidth:"3.8"}),
+                  c.createElement("circle",{cx:"22",cy:"22",r:"18",fill:"none",stroke:"#4ade80",strokeWidth:"3.8",strokeLinecap:"round",strokeDasharray:"113.1",strokeDashoffset:(113.1*(1-wkPct)).toFixed(1)})
                 ),
                 c.createElement("span",{className:"font-chalk-body text-xs font-bold",style:{position:"absolute",color:"#4ade80"}},`${ps.doneThisWeek}/${ps.weeklyGoal}`)
               )
             ),
-            c.createElement("div",{className:"flex items-center justify-between pt-2.5 mt-2.5 border-t border-dashed border-[#f3f4ef]/15 font-chalk-body text-xs w-full gap-2"},
-              c.createElement("div",{className:"flex items-center gap-3"},
-                c.createElement("span",{className:"text-[#f6e05e] font-bold"},`🔥 ${ps.streak}d`),
-                c.createElement("span",{className:"text-[#90cdf4] font-bold"},`💪 ${ps.fmtVol} lb`),
-                c.createElement("span",{style:{color:"#4ade80",fontWeight:"700"}},`⚡ ${enG.bat}`)
+            // 6-Metric Grid (2 rows x 3 cols)
+            c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"10px",paddingTop:"12px",borderTop:"1px dashed rgb(var(--chalk-rgb) / .16)",width:"100%"}},
+              profileMetrics.map(m=>c.createElement("div",{key:m.l,style:{borderRadius:"12px",background:"rgba(0,0,0,.26)",border:"1px solid rgb(var(--chalk-rgb) / .12)",padding:"8px 6px",textAlign:"center"}},
+                c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},m.l),
+                c.createElement("div",{className:"font-chalk-heading text-lg leading-tight mt-0.5",style:{color:m.col}},m.v)
+              ))
+            ),
+            // Bottom Trophies & Link Strip
+            c.createElement("div",{className:"flex items-center justify-between font-chalk-body text-xs w-full pt-0.5"},
+              c.createElement("div",{className:"flex items-center gap-1.5"},
+                c.createElement("span",{className:"text-[#f3f4ef]/55"},"Trophies:"),
+                ps.pinnedBadges.length>0
+                  ? ps.pinnedBadges.map(b=>c.createElement("span",{key:b.id,title:b.name,style:{padding:"1px 6px",borderRadius:"7px",background:"rgb(var(--yellow-rgb) / .12)",border:"1px solid rgb(var(--yellow-rgb) / .3)",fontSize:"13px"}},b.icon))
+                  : c.createElement("span",{className:"text-[#f3f4ef]/45"},"—")
               ),
-              c.createElement("div",{className:"flex items-center gap-1"},
-                ps.pinnedBadges.map(b=>c.createElement("span",{key:b.id,title:b.name,style:{padding:"1px 5px",borderRadius:"7px",background:"rgb(var(--yellow-rgb) / .12)",border:"1px solid rgb(var(--yellow-rgb) / .3)",fontSize:"13px"}},b.icon))
-              )
+              c.createElement("span",{className:"text-[#90cdf4] font-bold"},"Profile ›")
             )
           ),
 
@@ -6788,22 +6810,22 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
                   c.createElement("span",{className:"font-chalk-heading text-3xl text-[#f6e05e] leading-none"},"Workouts")
                 ),
                 c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/90 mt-1.5"},
-                  workoutRunning?`● In Progress (${xh(elapsed)}) • ${t}`:`Next up: ${t} • ${curExCount} exercises`
+                  workoutRunning?`● In Progress (${xh(elapsed)}) • ${t}`:`${t} • ${curExCount} exercises`
                 )
               ),
               c.createElement("span",{className:"px-3.5 py-1.5 rounded-xl bg-[#f6e05e] text-[#142019] font-chalk-body text-xs font-bold shrink-0 shadow"},workoutRunning?"Resume →":"Open →")
             ),
-            c.createElement("div",{className:"flex items-center justify-between pt-2.5 mt-2.5 border-t border-[#f6e05e]/35 font-chalk-body text-xs w-full"},
-              c.createElement("span",{className:"text-[#f3f4ef]/75"},Pa?`Last: ${Pa.date} • ${Pa.completedSets} sets`:"Tap to open your Workout Board"),
+            c.createElement("div",{className:"flex items-center justify-between pt-3 mt-3 border-t border-[#f6e05e]/35 font-chalk-body text-xs w-full"},
+              c.createElement("span",{className:"text-[#f3f4ef]/75"},Pa?`Last: ${Pa.date} • ${Pa.completedSets} sets`:"Tap to start"),
               c.createElement("span",{className:"text-[#f6e05e] font-bold"},"Board & Plates")
             )
           )
         ),
 
         // COLUMN 2 (Below on phone): BOSSES/BADGES/ANALYTICS -> HEALTH HUB & CREW -> SETTINGS
-        c.createElement("div",{className:"space-y-3.5"},
-          // 3. BOSSES · BADGES · ANALYTICS (3 SMALL)
-          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"10px"}},
+        c.createElement("div",{className:"space-y-4"},
+          // 3. BOSSES · BADGES · ANALYTICS (3 SMALL, GENEROUS GAP)
+          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"14px"}},
             c.createElement("button",{type:"button","data-testid":"tile-bosses",onClick:()=>window.dispatchEvent(new Event("chalked-open-bosses")),className:"chalk-card",style:smallStyle},
               c.createElement("div",{className:"flex items-center justify-between w-full"},
                 c.createElement("span",{style:{fontSize:"18px"}},"⚔️"),
@@ -6812,7 +6834,7 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
               c.createElement("div",{className:"w-full"},
                 c.createElement("div",{className:"font-chalk-heading text-lg text-[#f3f4ef] leading-tight"},"Bosses"),
                 c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},`Boss #${(bossStat.next&&bossStat.next.num)||1}`),
-                c.createElement("div",{style:{width:"100%",height:"5px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .15)",marginTop:"5px",overflow:"hidden"}},
+                c.createElement("div",{style:{width:"100%",height:"5px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .15)",marginTop:"6px",overflow:"hidden"}},
                   c.createElement("div",{style:{width:`${bossPct}%`,height:"100%",background:"var(--pink)",borderRadius:"999px"}})
                 )
               )
@@ -6824,8 +6846,8 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
               ),
               c.createElement("div",{className:"w-full"},
                 c.createElement("div",{className:"font-chalk-heading text-lg text-[#f3f4ef] leading-tight"},"Badges"),
-                c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},`${Math.round((badgeCnt/Math.max(1,badgeTot))*100)}% earned`),
-                c.createElement("div",{style:{width:"100%",height:"5px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .15)",marginTop:"5px",overflow:"hidden"}},
+                c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},`${Math.round((badgeCnt/Math.max(1,badgeTot))*100)}%`),
+                c.createElement("div",{style:{width:"100%",height:"5px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .15)",marginTop:"6px",overflow:"hidden"}},
                   c.createElement("div",{style:{width:`${Math.round((badgeCnt/Math.max(1,badgeTot))*100)}%`,height:"100%",background:"var(--yellow)",borderRadius:"999px"}})
                 )
               )
@@ -6838,15 +6860,15 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
               c.createElement("div",{className:"w-full"},
                 c.createElement("div",{className:"font-chalk-heading text-lg text-[#f3f4ef] leading-tight"},"Analytics"),
                 c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},`${ps.totWorkouts} logs`),
-                c.createElement("div",{style:{display:"flex",alignItems:"flex-end",gap:"2px",height:"6px",marginTop:"5px"}},
+                c.createElement("div",{style:{display:"flex",alignItems:"flex-end",gap:"2px",height:"6px",marginTop:"6px"}},
                   [40,65,80,100].map((h,idx)=>c.createElement("span",{key:idx,style:{flex:1,height:`${h}%`,borderRadius:"2px",background:`rgb(var(--blue-rgb) / ${0.4+idx*0.2})`}}))
                 )
               )
             )
           ),
 
-          // 4. HEALTH HUB (DNA) & GYM CREW (2 NORMAL)
-          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}},
+          // 4. HEALTH HUB (DNA) & GYM CREW (2 NORMAL, GENEROUS GAP)
+          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"14px"}},
             c.createElement("button",{type:"button","data-testid":"tile-health",onClick:()=>window.dispatchEvent(new Event("chalked-open-health")),className:"chalk-card",style:{...normalStyle,borderColor:"rgb(var(--blue-rgb) / .42)"}},
               c.createElement("div",{className:"flex items-center justify-between w-full"},
                 c.createElement("span",{style:{fontSize:"22px"}},"🧬"),
@@ -6854,7 +6876,7 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
               ),
               c.createElement("div",{className:"w-full mt-2"},
                 c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},"Health Hub"),
-                c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 truncate mt-0.5"},[fastH>0?`Fast ${fastH}h`:"Fuel & Fast",stepsStr||"Steps & Sleep"].filter(Boolean).join(" • "))
+                c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 truncate mt-0.5"},[fastH>0?`Fast ${fastH}h`:"Fuel • Fast",stepsStr||"Steps"].filter(Boolean).join(" • "))
               )
             ),
             c.createElement("button",{type:"button","data-testid":"tile-crew",onClick:()=>window.dispatchEvent(new Event("chalked-open-crew")),className:"chalk-card",style:{...normalStyle,borderColor:"rgba(74, 222, 128, .42)"}},
@@ -6864,18 +6886,18 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
               ),
               c.createElement("div",{className:"w-full mt-2"},
                 c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},"Gym Crew"),
-                c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 truncate mt-0.5"},activeRaid?"Feed • Active Raid • Hype ⚡":"Feed • Raids • Hype ⚡")
+                c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 truncate mt-0.5"},activeRaid?"Feed • Raid • Hype":"Feed • Raids • Hype")
               )
             )
           ),
 
           // 5. SETTINGS TILE AT THE BOTTOM
-          c.createElement("button",{type:"button","data-testid":"tile-settings",onClick:onOpenSettings,className:"chalk-card w-full text-left rounded-2xl px-4 py-3 flex items-center justify-between gap-3"},
+          c.createElement("button",{type:"button","data-testid":"tile-settings",onClick:onOpenSettings,className:"chalk-card w-full text-left rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3"},
             c.createElement("div",{className:"flex items-center gap-3 min-w-0"},
               c.createElement("span",{style:{fontSize:"20px"}},"⚙️"),
               c.createElement("div",{className:"min-w-0"},
                 c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},"Settings"),
-                c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},"Themes • OLED Black • Battery Saver • Alerts • Backup • Updates")
+                c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},"Themes • OLED • Battery • Backup")
               )
             ),
             c.createElement("span",{className:"text-[#f3f4ef]/50 text-xl shrink-0"},"›")
@@ -7711,20 +7733,17 @@ function __ChalkedFuelTab({hc,toast}){
   let cafWarn=cafMg>=300&&cafMg<=400;
   let cafCol=cafOver?"#ff6b6b":cafWarn?"#f6ad55":"#f6e05e";
 
-  return c.createElement("div",{className:"space-y-3.5"},
-    // Top Strip: Subtitle + Reminders Toggle Button
-    c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
-      c.createElement("div",null,
-        c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f6e05e] leading-none"},"Hydration & Daily Stack"),
-        c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 mt-0.5"},"Zero food logging — fast daily taps")
-      ),
+  return c.createElement("div",{className:"space-y-4"},
+    // Top Strip: Clean Title + Reminders Pill
+    c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px"}},
+      c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f6e05e] leading-none"},"Fuel"),
       c.createElement("button",{
         type:"button",
         onClick:()=>setRemOpen(v=>!v),
         style:{
-          padding:"5px 11px",
+          padding:"5px 12px",
           borderRadius:"999px",
-          fontSize:"11.5px",
+          fontSize:"12px",
           fontWeight:"800",
           background:activeRemCnt>0||remOpen?"rgb(var(--yellow-rgb) / .18)":"rgba(0,0,0,.28)",
           border:`1.5px solid ${activeRemCnt>0||remOpen?"var(--yellow)":"rgb(var(--chalk-rgb) / .28)"}`,
@@ -7732,20 +7751,20 @@ function __ChalkedFuelTab({hc,toast}){
           flexShrink:0
         },
         className:"font-chalk-body"
-      },activeRemCnt>0?`🔔 ${activeRemCnt} Alert${activeRemCnt===1?"":"s"}`:"🔔 Reminders")
+      },activeRemCnt>0?`🔔 ${activeRemCnt} Alert${activeRemCnt===1?"":"s"}`:"🔔 Alerts")
     ),
 
-    // Collapsible Daily Time-of-Day Reminders Panel
-    remOpen&&c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-2.5",style:{borderColor:"rgb(var(--yellow-rgb) / .6)",background:"rgba(10,20,14,.86)"}},
+    // Collapsible Reminders Panel (concise)
+    remOpen&&c.createElement("div",{className:"chalk-card rounded-2xl p-4 space-y-3",style:{borderColor:"rgb(var(--yellow-rgb) / .6)",background:"rgba(10,20,14,.88)"}},
       c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
-        c.createElement("div",null,
-          c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f6e05e] leading-none"},"🔔 Daily Reminders"),
-          c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65 mt-0.5"},isAndroid?"Native Android alarms · auto-skips if already done today":"In-app & browser alerts · auto-skips if already done")
-        ),
-        c.createElement("button",{type:"button",onClick:()=>setRemOpen(!1),"aria-label":"Close reminders",style:{padding:"4px 8px",color:"rgb(var(--chalk-rgb) / .65)",fontSize:"14px"}},"✕")
+        c.createElement("span",{className:"font-chalk-heading text-xl text-[#f6e05e] leading-none"},"🔔 Reminders"),
+        c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"8px"}},
+          c.createElement("button",{type:"button",onClick:fireTestAlert,style:{padding:"4px 10px",borderRadius:"9px",background:"rgb(var(--blue-rgb) / .18)",border:"1px solid rgb(var(--blue-rgb) / .55)",color:"var(--blue)",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},"Test"),
+          c.createElement("button",{type:"button",onClick:()=>setRemOpen(!1),"aria-label":"Close reminders",style:{padding:"4px 6px",color:"rgb(var(--chalk-rgb) / .65)",fontSize:"14px"}},"✕")
+        )
       ),
-      c.createElement("div",{className:"space-y-1.5"},
-        reminderItems.map(it=>c.createElement("div",{key:it.id,style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"7px 10px",borderRadius:"11px",background:"rgba(0,0,0,.32)",border:`1px solid ${it.on?"rgb(var(--yellow-rgb) / .35)":"rgb(var(--chalk-rgb) / .12)"}`}},
+      c.createElement("div",{className:"space-y-2"},
+        reminderItems.map(it=>c.createElement("div",{key:it.id,style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"8px 10px",borderRadius:"11px",background:"rgba(0,0,0,.32)",border:`1px solid ${it.on?"rgb(var(--yellow-rgb) / .35)":"rgb(var(--chalk-rgb) / .12)"}`}},
           c.createElement("label",{style:{display:"flex",alignItems:"center",gap:"8px",minWidth:0,flex:1,cursor:"pointer"}},
             c.createElement("input",{type:"checkbox",checked:it.on,onChange:ev=>toggleReminder(it.id,ev.target.checked),style:{accentColor:"var(--yellow)",width:"16px",height:"16px",flexShrink:0}}),
             c.createElement("span",{className:"font-chalk-body text-xs font-bold truncate",style:{color:it.on?"var(--chalk)":"rgb(var(--chalk-rgb) / .55)"}},`${it.ico} ${it.name}`)
@@ -7768,55 +7787,45 @@ function __ChalkedFuelTab({hc,toast}){
           })
         ))
       ),
-      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",paddingTop:"8px",borderTop:"1px dashed rgb(var(--chalk-rgb) / .15)"}},
-        c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65"},isAndroid?"Test Android notification now:":"Preview reminder alert:"),
-        c.createElement("button",{type:"button",onClick:fireTestAlert,style:{padding:"4px 11px",borderRadius:"9px",background:"rgb(var(--blue-rgb) / .18)",border:"1px solid rgb(var(--blue-rgb) / .55)",color:"var(--blue)",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},"Test Alert")
-      ),
-      previewNotif&&c.createElement("div",{style:{padding:"9px 11px",borderRadius:"12px",background:"rgba(8,14,11,.96)",border:"1px solid rgb(var(--yellow-rgb) / .65)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
-        c.createElement("div",{style:{minWidth:0,flex:1}},
-          c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f6e05e] truncate"},previewNotif.title),
-          c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/80 truncate"},previewNotif.body)
-        ),
+      previewNotif&&c.createElement("div",{style:{padding:"8px 10px",borderRadius:"11px",background:"rgba(8,14,11,.96)",border:"1px solid rgb(var(--yellow-rgb) / .65)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
+        c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f6e05e] truncate"},previewNotif.title),
         c.createElement("span",{className:"font-chalk-body text-[10px] text-[#f3f4ef]/50"},"now")
       )
     ),
 
-    // 1. HYDRATION HERO CARD
-    c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-2.5",style:{borderColor:"rgb(var(--blue-rgb) / .5)"}},
+    // 1. HYDRATION CARD (Clean, minimal copy)
+    c.createElement("div",{className:"chalk-card rounded-2xl p-4 space-y-3",style:{borderColor:"rgb(var(--blue-rgb) / .5)"}},
       c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",flexWrap:"wrap"}},
         c.createElement("div",{style:{display:"flex",alignItems:"baseline",gap:"8px"}},
-          c.createElement("span",{className:"font-chalk-heading text-2xl text-[#90cdf4] leading-none"},"💧 Hydration"),
-          c.createElement("span",{className:"font-chalk-body text-sm font-bold text-[#f3f4ef]"},`${Math.round(waterNow)} / ${waterGoal} oz`)
+          c.createElement("span",{className:"font-chalk-heading text-2xl text-[#90cdf4] leading-none"},`💧 ${Math.round(waterNow)}`),
+          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/60"},`/ ${waterGoal} oz`)
         ),
-        c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"5px"}},
-          cfg.waterRemOn&&c.createElement("button",{type:"button",onClick:()=>setRemOpen(!0),style:{padding:"2px 7px",borderRadius:"999px",fontSize:"10.5px",fontWeight:"700",background:"rgb(var(--yellow-rgb) / .14)",border:"1px solid rgb(var(--yellow-rgb) / .42)",color:"var(--yellow)"},className:"font-chalk-body"},`🔔 ${__chalkedFmt12(cfg.waterRemTime)}`),
-          c.createElement("button",{type:"button",onClick:()=>{setGoalDraft(String(waterGoal));setGoalOpen(v=>!v)},style:{padding:"2px 8px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",border:"1px dashed rgb(var(--blue-rgb) / .55)",color:"var(--blue)",background:"rgba(0,0,0,.24)"},className:"font-chalk-body"},goalOpen?"Close":"✎ Goal")
+        c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px"}},
+          waterPct>=100&&c.createElement("span",{className:"font-chalk-body text-xs font-bold",style:{color:"#7bed9f"}},"✓"),
+          cfg.waterRemOn&&c.createElement("button",{type:"button",onClick:()=>setRemOpen(!0),style:{padding:"2px 7px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",background:"rgb(var(--yellow-rgb) / .14)",border:"1px solid rgb(var(--yellow-rgb) / .42)",color:"var(--yellow)"},className:"font-chalk-body"},`🔔 ${__chalkedFmt12(cfg.waterRemTime)}`),
+          c.createElement("button",{type:"button",onClick:()=>{setGoalDraft(String(waterGoal));setGoalOpen(v=>!v)},style:{padding:"3px 9px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",border:"1px dashed rgb(var(--blue-rgb) / .55)",color:"var(--blue)",background:"rgba(0,0,0,.24)"},className:"font-chalk-body"},goalOpen?"✕":"✎ Goal")
         )
       ),
-      goalOpen&&c.createElement("form",{onSubmit:saveWaterGoal,style:{display:"flex",alignItems:"center",gap:"8px",paddingTop:"2px"}},
-        c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},"Daily oz target:"),
+      goalOpen&&c.createElement("form",{onSubmit:saveWaterGoal,style:{display:"flex",alignItems:"center",gap:"8px"}},
+        c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},"Goal (oz):"),
         c.createElement("input",{type:"number",inputMode:"numeric",min:16,max:300,step:8,value:goalDraft,onChange:ev=>setGoalDraft(ev.target.value),className:"chalk-input w-20 rounded-lg px-2 py-1 text-center font-chalk-body text-xs font-bold"}),
         c.createElement("button",{type:"submit",style:{padding:"5px 11px",borderRadius:"8px",background:"var(--blue)",color:"#0b2316",fontSize:"12px",fontWeight:"800"},className:"font-chalk-body"},"Save")
       ),
-      c.createElement("div",{style:{height:"11px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .12)",overflow:"hidden"}},
+      c.createElement("div",{style:{height:"10px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .12)",overflow:"hidden"}},
         c.createElement("div",{style:{height:"100%",width:`${waterPct}%`,borderRadius:"999px",background:"linear-gradient(90deg,#60a5fa,#90cdf4,#7bed9f)",transition:"width .25s ease"}})
       ),
-      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"6px"}},
+      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"8px"}},
         c.createElement("button",{type:"button",onClick:()=>addWater(8),style:{padding:"8px 4px",borderRadius:"11px",background:"rgb(var(--blue-rgb) / .16)",border:"1.5px solid rgb(var(--blue-rgb) / .55)",color:"var(--blue)",fontSize:"12.5px",fontWeight:"800"},className:"font-chalk-body"},"+8 oz"),
         c.createElement("button",{type:"button",onClick:()=>addWater(16),style:{padding:"8px 4px",borderRadius:"11px",background:"rgb(var(--blue-rgb) / .24)",border:"1.5px solid var(--blue)",color:"var(--chalk)",fontSize:"12.5px",fontWeight:"800"},className:"font-chalk-body"},"+16 oz"),
         c.createElement("button",{type:"button",onClick:()=>addWater(32),style:{padding:"8px 4px",borderRadius:"11px",background:"rgba(123,237,159,.16)",border:"1.5px solid rgba(123,237,159,.6)",color:"#7bed9f",fontSize:"12.5px",fontWeight:"800"},className:"font-chalk-body"},"+32 oz"),
         c.createElement("button",{type:"button",onClick:()=>addWater(-8),style:{padding:"8px 4px",borderRadius:"11px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--pink-rgb) / .5)",color:"var(--pink)",fontSize:"12.5px",fontWeight:"700"},className:"font-chalk-body"},"−8")
-      ),
-      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"6px",fontSize:"11px"},className:"font-chalk-body"},
-        c.createElement("span",{style:{color:waterPct>=100?"#7bed9f":"rgb(var(--chalk-rgb) / .65)",fontWeight:waterPct>=100?"700":"400"}},waterPct>=100?"✓ Daily hydration goal hit!":`${waterPct}% of daily goal`),
-        c.createElement("span",{className:"text-[#f3f4ef]/55"},isAndroid?"Syncs 2-way with Health Connect & Fast":"Synced live with Fast tab")
       )
     ),
 
-    // 2. QUICK COUNTERS ROW: CAFFEINE & PROTEIN SHAKE
-    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"9px"}},
+    // 2. QUICK COUNTERS ROW: CAFFEINE & PROTEIN (Lean labels + generous gap)
+    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"14px"}},
       // Caffeine Card
-      c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-2",style:{borderColor:cafOver?"rgba(255,107,107,.75)":"rgb(var(--chalk-rgb) / .24)"}},
+      c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-2.5",style:{borderColor:cafOver?"rgba(255,107,107,.75)":"rgb(var(--chalk-rgb) / .24)"}},
         c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between"}},
           c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},"⚡ Caffeine"),
           c.createElement("button",{type:"button",onClick:resetCaffeine,"aria-label":"Reset caffeine",style:{fontSize:"12px",color:"rgb(var(--chalk-rgb) / .5)",padding:"0 4px"}},"↺")
@@ -7824,105 +7833,105 @@ function __ChalkedFuelTab({hc,toast}){
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-none"},
             `${cafMg} `,
-            c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},"/ 400 mg")
+            c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/55"},"/ 400")
           ),
-          c.createElement("div",{style:{height:"6px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .12)",overflow:"hidden",marginTop:"6px"}},
+          c.createElement("div",{style:{height:"6px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .12)",overflow:"hidden",marginTop:"7px"}},
             c.createElement("div",{style:{height:"100%",width:`${cafPct}%`,borderRadius:"999px",background:cafCol,transition:"width .25s ease"}})
           ),
-          c.createElement("div",{className:"font-chalk-body text-[10.5px] mt-1",style:{color:cafOver?"#feb2b2":"rgb(var(--chalk-rgb) / .58)"}},cafOver?"⚠ Over 400mg cap — watch sleep!":cafWarn?"Approaching daily cap":"Under 400mg daily cap")
+          cafOver&&c.createElement("div",{className:"font-chalk-body text-xs mt-1",style:{color:"#feb2b2"}},"⚠ Over cap")
         ),
-        c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"6px"}},
-          c.createElement("button",{type:"button",onClick:()=>addCaffeine(100),style:{padding:"6px 4px",borderRadius:"9px",background:"rgb(var(--yellow-rgb) / .14)",border:"1px solid rgb(var(--yellow-rgb) / .52)",color:"var(--yellow)",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},"+100"),
-          c.createElement("button",{type:"button",onClick:()=>addCaffeine(200),style:{padding:"6px 4px",borderRadius:"9px",background:"rgb(var(--yellow-rgb) / .24)",border:"1px solid var(--yellow)",color:"var(--chalk)",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},"+200")
+        c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"7px"}},
+          c.createElement("button",{type:"button",onClick:()=>addCaffeine(100),style:{padding:"7px 4px",borderRadius:"10px",background:"rgb(var(--yellow-rgb) / .14)",border:"1px solid rgb(var(--yellow-rgb) / .52)",color:"var(--yellow)",fontSize:"12px",fontWeight:"800"},className:"font-chalk-body"},"+100"),
+          c.createElement("button",{type:"button",onClick:()=>addCaffeine(200),style:{padding:"7px 4px",borderRadius:"10px",background:"rgb(var(--yellow-rgb) / .24)",border:"1px solid var(--yellow)",color:"var(--chalk)",fontSize:"12px",fontWeight:"800"},className:"font-chalk-body"},"+200")
         )
       ),
-      // Protein Shake Card
-      c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-2"},
+      // Protein Card
+      c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-2.5"},
         c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"4px"}},
-          c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#7bed9f] truncate"},"🥤 Protein Shake"),
-          c.createElement("button",{type:"button",onClick:cycleScoop,title:"Tap to cycle scoop size",style:{padding:"1px 6px",borderRadius:"6px",background:"rgba(123,237,159,.14)",border:"1px solid rgba(123,237,159,.4)",color:"#7bed9f",fontSize:"10.5px",fontWeight:"800",flexShrink:0},className:"font-chalk-body"},`${cfg.scoopGrams}g`)
+          c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#7bed9f] truncate"},"🥤 Protein"),
+          c.createElement("button",{type:"button",onClick:cycleScoop,title:"Tap to cycle scoop size",style:{padding:"2px 7px",borderRadius:"6px",background:"rgba(123,237,159,.14)",border:"1px solid rgba(123,237,159,.4)",color:"#7bed9f",fontSize:"11px",fontWeight:"800",flexShrink:0},className:"font-chalk-body"},`${cfg.scoopGrams}g`)
         ),
-        c.createElement("div",null,
-          c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-none"},
-            `${todayFuel.shakes} `,
-            c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/60"},`${todayFuel.shakes===1?"shake":"shakes"} · ${todayFuel.shakes*cfg.scoopGrams}g`)
-          ),
-          c.createElement("div",{className:"font-chalk-body text-[10.5px] text-[#f3f4ef]/55 mt-2"},"Tap scoop pill to edit size")
+        c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-none py-1"},
+          `${todayFuel.shakes} `,
+          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/60"},`× ${cfg.scoopGrams}g`)
         ),
-        c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1.45fr .75fr",gap:"6px",paddingTop:"2px"}},
-          c.createElement("button",{type:"button",onClick:()=>addShake(1),style:{padding:"6px 4px",borderRadius:"9px",background:"rgba(123,237,159,.2)",border:"1px solid #7bed9f",color:"#7bed9f",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},"+1 Shake"),
-          c.createElement("button",{type:"button",onClick:()=>addShake(-1),style:{padding:"6px 4px",borderRadius:"9px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--chalk-rgb) / .3)",color:"rgb(var(--chalk-rgb) / .75)",fontSize:"11.5px",fontWeight:"700"},className:"font-chalk-body"},"−1")
+        c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1.4fr .8fr",gap:"7px"}},
+          c.createElement("button",{type:"button",onClick:()=>addShake(1),style:{padding:"7px 4px",borderRadius:"10px",background:"rgba(123,237,159,.2)",border:"1px solid #7bed9f",color:"#7bed9f",fontSize:"12px",fontWeight:"800"},className:"font-chalk-body"},"+1"),
+          c.createElement("button",{type:"button",onClick:()=>addShake(-1),style:{padding:"7px 4px",borderRadius:"10px",background:"rgba(0,0,0,.28)",border:"1px dashed rgb(var(--chalk-rgb) / .3)",color:"rgb(var(--chalk-rgb) / .75)",fontSize:"12px",fontWeight:"700"},className:"font-chalk-body"},"−1")
         )
       )
     ),
 
-    // 3. DAILY STACK HEADER + CUSTOMIZE + ADD TILE
-    c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",paddingTop:"2px",flexWrap:"wrap"}},
-      c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"7px"}},
+    // 3. DAILY STACK HEADER + CUSTOMIZE + ADD
+    c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",paddingTop:"2px"}},
+      c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"8px"}},
         c.createElement("span",{className:"font-chalk-heading text-2xl text-[#f6e05e] leading-none"},"Daily Stack"),
-        c.createElement("span",{style:{padding:"2px 8px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .1)",color:"#7bed9f",fontSize:"11px",fontWeight:"700"},className:"font-chalk-body"},`${doneCount} / ${activeVisible.length} Done`)
+        c.createElement("span",{style:{padding:"2px 8px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .1)",color:"#7bed9f",fontSize:"11px",fontWeight:"700"},className:"font-chalk-body"},`${doneCount}/${activeVisible.length}`)
       ),
       c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px"}},
-        c.createElement("button",{type:"button",onClick:()=>setEditMode(v=>!v),style:{padding:"4px 10px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",border:`1px dashed ${editMode?"#7bed9f":"rgb(var(--chalk-rgb) / .35)"}`,color:editMode?"#7bed9f":"rgb(var(--chalk-rgb) / .82)",background:"rgba(0,0,0,.24)"},className:"font-chalk-body"},editMode?"✓ Done":"✎ Customize"),
-        c.createElement("button",{type:"button",onClick:()=>setAddOpen(v=>!v),style:{padding:"4px 10px",borderRadius:"999px",fontSize:"11px",fontWeight:"800",border:"1px solid rgb(var(--yellow-rgb) / .65)",color:"var(--yellow)",background:"rgb(var(--yellow-rgb) / .14)"},className:"font-chalk-body"},addOpen?"Close":"+ Add Tile")
+        c.createElement("button",{type:"button",onClick:()=>setEditMode(v=>!v),style:{padding:"4px 10px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",border:`1px dashed ${editMode?"#7bed9f":"rgb(var(--chalk-rgb) / .35)"}`,color:editMode?"#7bed9f":"rgb(var(--chalk-rgb) / .82)",background:"rgba(0,0,0,.24)"},className:"font-chalk-body"},editMode?"✓ Done":"✎ Edit"),
+        c.createElement("button",{type:"button",onClick:()=>setAddOpen(v=>!v),style:{padding:"4px 10px",borderRadius:"999px",fontSize:"11px",fontWeight:"800",border:"1px solid rgb(var(--yellow-rgb) / .65)",color:"var(--yellow)",background:"rgb(var(--yellow-rgb) / .14)"},className:"font-chalk-body"},addOpen?"✕":"+ Add")
       )
     ),
 
-    // Inline "+ Add Tile" Form
-    addOpen&&c.createElement("form",{onSubmit:createCustomTile,className:"chalk-card rounded-2xl p-3 space-y-2.5",style:{borderColor:"rgb(var(--yellow-rgb) / .6)"}},
-      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between"}},
-        c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},"New Quick-Tap Tile"),
-        c.createElement("button",{type:"button",onClick:()=>setAddOpen(!1),style:{color:"rgb(var(--chalk-rgb) / .6)",fontSize:"13px"}},"✕")
-      ),
+    // Inline "+ Add" Form
+    addOpen&&c.createElement("form",{onSubmit:createCustomTile,className:"chalk-card rounded-2xl p-3.5 space-y-2.5",style:{borderColor:"rgb(var(--yellow-rgb) / .6)"}},
       c.createElement("div",{style:{display:"flex",gap:"7px"}},
         c.createElement("input",{type:"text",value:newIco,maxLength:4,onChange:ev=>setNewIco(ev.target.value),className:"chalk-input w-12 rounded-xl py-1.5 text-center text-base"}),
-        c.createElement("input",{type:"text",value:newName,onChange:ev=>setNewName(ev.target.value),placeholder:"e.g., Collagen, Fiber, Meds…",className:"chalk-input flex-1 rounded-xl px-3 py-1.5 font-chalk-body text-xs"})
-      ),
-      c.createElement("div",{style:{display:"flex",gap:"7px"}},
-        c.createElement("input",{type:"text",value:newSub,onChange:ev=>setNewSub(ev.target.value),placeholder:"Subtitle (e.g., 10g scoop)",className:"chalk-input flex-1 rounded-xl px-3 py-1.5 font-chalk-body text-xs"}),
+        c.createElement("input",{type:"text",value:newName,onChange:ev=>setNewName(ev.target.value),placeholder:"Tile name (e.g., Collagen)",className:"chalk-input flex-1 rounded-xl px-3 py-1.5 font-chalk-body text-xs"}),
         c.createElement("select",{value:newKind,onChange:ev=>setNewKind(ev.target.value),className:"chalk-input rounded-xl px-2 py-1.5 font-chalk-body text-xs font-bold"},
-          c.createElement("option",{value:"check"},"1-Tap Check"),
-          c.createElement("option",{value:"count"},"Counter (+1)")
+          c.createElement("option",{value:"check"},"Check"),
+          c.createElement("option",{value:"count"},"+1")
         )
       ),
       c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
         c.createElement("label",{style:{display:"flex",alignItems:"center",gap:"6px",cursor:"pointer"},className:"font-chalk-body text-xs text-[#f3f4ef]/80"},
           c.createElement("input",{type:"checkbox",checked:newRemOn,onChange:ev=>setNewRemOn(ev.target.checked),style:{accentColor:"var(--yellow)"}}),
-          c.createElement("span",null,"🔔 Daily reminder at")
+          c.createElement("span",null,"🔔 Alert")
         ),
         c.createElement("input",{type:"time",value:newRemTime,onChange:ev=>setNewRemTime(ev.target.value),style:{padding:"3px 8px",borderRadius:"8px",background:"rgba(0,0,0,.45)",border:"1px solid rgb(var(--chalk-rgb) / .24)",color:"var(--chalk)",fontSize:"11.5px",fontWeight:"700",colorScheme:"dark"}})
       ),
-      c.createElement("button",{type:"submit",style:{width:"100%",padding:"9px",borderRadius:"11px",background:"var(--yellow)",color:"#0b2316",fontSize:"12.5px",fontWeight:"800"},className:"font-chalk-body"},"+ Add to My Daily Stack")
+      c.createElement("button",{type:"submit",style:{width:"100%",padding:"8px",borderRadius:"11px",background:"var(--yellow)",color:"#0b2316",fontSize:"12.5px",fontWeight:"800"},className:"font-chalk-body"},"+ Add Tile")
     ),
 
-    // 4. CLEAN 4-TILE CORE DAILY STACK GRID (+ Custom Tiles)
-    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"9px"}},
+    // 4. CLEAN 2x2 DAILY STACK GRID (Icon + Name + Check badge only, generous spacing)
+    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"14px"}},
       visibleTiles.map(t=>{
         let st=getTileState(t);
         let active=st.done&&!t.hidden;
-        let subTxt=t.id==="creatine"&&creatineStreak>0?`5g daily · 🔥 ${creatineStreak}d streak`:t.sub;
-        let statusTxt=t.kind==="check"?(st.done?"Done ✓":"Tap to log"):`${st.count} logged (+1)`;
         return c.createElement("div",{key:t.id,style:{position:"relative"}},
           c.createElement("button",{
             type:"button",
             onClick:()=>tapTile(t),
-            className:"chalk-card rounded-2xl p-3 text-left w-full",
+            className:"chalk-card rounded-2xl px-3.5 py-3.5 text-left w-full",
             style:{
               opacity:t.hidden?0.42:1,
               borderColor:active?t.col:"rgb(var(--chalk-rgb) / .22)",
               background:active?`${t.col}1f`:"rgba(0,0,0,.24)",
-              transition:"all .15s ease"
+              transition:"all .15s ease",
+              display:"flex",
+              alignItems:"center",
+              justifyContent:"space-between",
+              gap:"8px"
             }
           },
-            c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"4px"}},
-              c.createElement("span",{className:"font-chalk-body text-xs font-bold truncate",style:{color:active?t.col:"var(--chalk)"}},`${t.ico} ${t.name}`),
-              !editMode&&c.createElement("span",{style:{fontSize:"11px",fontWeight:"800",color:active?t.col:"rgb(var(--chalk-rgb) / .42)",flexShrink:0}},t.kind==="check"?(st.done?"✓":"○"):`+${st.count}`)
+            c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"8px",minWidth:0}},
+              c.createElement("span",{style:{fontSize:"18px",lineHeight:1,flexShrink:0}},t.ico),
+              c.createElement("div",{style:{minWidth:0}},
+                c.createElement("div",{className:"font-chalk-body text-sm font-bold truncate",style:{color:active?t.col:"var(--chalk)"}},t.name),
+                t.id==="creatine"&&creatineStreak>0&&c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f6e05e]"},`🔥 ${creatineStreak}d`)
+              )
             ),
-            c.createElement("div",{className:"font-chalk-heading text-xl leading-tight mt-1",style:{color:active?t.col:"rgb(var(--chalk-rgb) / .72)"}},statusTxt),
-            c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"4px",marginTop:"3px"}},
-              c.createElement("span",{className:"font-chalk-body text-[10.5px] text-[#f3f4ef]/55 truncate"},subTxt),
-              t.remOn&&!t.hidden&&c.createElement("span",{className:"font-chalk-body text-[9.5px] font-bold text-[#f6e05e]",style:{flexShrink:0}},`🔔 ${__chalkedFmt12(t.remTime)}`)
-            )
+            !editMode&&c.createElement("span",{
+              style:{
+                minWidth:"26px",height:"26px",padding:"0 6px",borderRadius:"8px",
+                display:"flex",alignItems:"center",justifyContent:"center",
+                fontSize:"12px",fontWeight:"800",flexShrink:0,
+                background:active?t.col:"transparent",
+                color:active?"#142019":"rgb(var(--chalk-rgb) / .38)",
+                border:active?`1px solid ${t.col}`:"1px solid rgb(var(--chalk-rgb) / .24)"
+              }
+            },t.kind==="check"?(st.done?"✓":""):`+${st.count}`)
           ),
           !editMode&&t.kind==="count"&&st.count>0&&c.createElement("button",{
             type:"button",
@@ -7940,13 +7949,13 @@ function __ChalkedFuelTab({hc,toast}){
       })
     ),
 
-    // 5. 7-DAY HYDRATION & CREATINE CONSISTENCY STRIP
-    c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-2"},
+    // 5. COMPACT 7-DAY STREAK STRIP
+    c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-2.5"},
       c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
-        c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},"7-Day Hydration & Creatine"),
-        c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},comboStreak>0?`🔥 ${comboStreak} Day${comboStreak===1?"":"s"}`:"Log water or creatine today")
+        c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},"7-Day Streak"),
+        c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},comboStreak>0?`🔥 ${comboStreak}d`:"—")
       ),
-      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:"5px",textAlign:"center"}},
+      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:"6px",textAlign:"center"}},
         days7.map(d=>{
           let bg=d.bothHit?"rgba(123,237,159,.22)":d.anyHit?"rgba(123,237,159,.12)":d.isToday?"rgb(var(--yellow-rgb) / .14)":"rgba(0,0,0,.24)";
           let bd=d.isToday?(d.bothHit?"#7bed9f":"var(--yellow)"):d.anyHit?"rgba(123,237,159,.5)":"rgb(var(--chalk-rgb) / .14)";
@@ -7961,7 +7970,6 @@ function __ChalkedFuelTab({hc,toast}){
     )
   );
 }
-
 const __CHALKED_FAST_PROTOS=[
   {id:"14:10",hrs:14,name:"14:10 Gentle"},
   {id:"16:8",hrs:16,name:"16:8 Leangains"},
@@ -10356,7 +10364,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
           c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Back to Home",className:"px-3 py-1.5 rounded-xl border border-[#f6e05e]/55 bg-[#f6e05e]/12 text-[#f6e05e] font-chalk-body text-xs font-bold"},"← Home"),
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings")
         ),
-        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.10.1")
+        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.11.0")
       ),
 
       // Workout History Shortcut Row
@@ -10557,7 +10565,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#90cdf4]"},"Check for Updates"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.10.1 • GitHub Auto-Updater")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.11.0 • GitHub Auto-Updater")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#90cdf4]"},"Check ›")
       ),
