@@ -1799,7 +1799,15 @@ button{cursor:pointer}
 /* ---- Foldable / Wide Two-Pane Sidekick Layout (Samsung Fold unfolded >= 660px) ---- */
 .fold-right{display:none}
 .fold-split-inner{display:grid;grid-template-columns:1fr;gap:.75rem}
+.fold-home-scroll{width:100%}
+.fold-home-grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+.fold-profile-dialog{max-width:28rem}
+.fold-profile-grid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
 @media (min-width:660px){
+  .fold-home-scroll{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .fold-home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+  .fold-profile-dialog{max-width:48rem!important}
+  .fold-profile-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
   html,body{height:100%;overflow:hidden}
   .fold-root{height:100vh;height:100dvh;overflow:hidden!important}
   .fold-shell{max-width:74rem!important;height:100%;padding-top:0!important;padding-bottom:0!important}
@@ -3716,6 +3724,7 @@ function __chalkedCalcPlates(totalWeight,barWeight){
 }
 function __chalkedDefaultEquipMode(exName){
   let n=String(exName||"").toLowerCase();
+  if(/\b(pull[- ]?ups?|chin[- ]?ups?|dips?|push[- ]?ups?|muscle[- ]?ups?|hanging leg|bodyweight|bw|inverted rows?|pistol squats?|planks?|sit[- ]?ups?|crunches?|burpees?)\b/.test(n))return"bodyweight";
   if(/\b(kb|kettlebells?)\b/.test(n))return"kettlebell";
   if(/\b(db|dumbbells?|hammer curls?|lateral raises?|goblet|flyes?|flies)\b/.test(n))return"dumbbell";
   if(/\b(cables?|machines?|pulldowns?|leg press|hack squats?|smith|pec deck|leg curls?|leg ext(?:ension)?s?|chest press|seated rows?|lat pulls?|tricep pushdowns?|pushdowns?|calf raises?|hip thrusts? machine|abductor|adductor)\b/.test(n))return"machine";
@@ -4001,10 +4010,48 @@ function __ChalkedWeightCalc({exName,weight,onWeightChange,use35s:use35Prop,onTo
       );
     }
   }
+  if(mode==="bodyweight"){
+    let bwSub=saved.bwSub||(w>0?"add":"pure");
+    let userBw=(()=>{
+      let s=Al("chalked_settings_v1",{});
+      if(s&&Number(s.profileWeight)>40)return Number(s.profileWeight);
+      let lg=Al("chalked_bw_log_v1",[]);
+      if(Array.isArray(lg)&&lg.length&&Number(lg[lg.length-1].lbs)>40)return Number(lg[lg.length-1].lbs);
+      return 180;
+    })();
+    let delta=bwSub==="pure"?0:w;
+    let eff=bwSub==="pure"?userBw:bwSub==="add"?Math.round((userBw+delta)*10)/10:Math.max(0,Math.round((userBw-delta)*10)/10);
+    bodyEl=c.createElement("div",{className:"space-y-2.5"},
+      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"5px"}},
+        [["pure","Pure BW"],["add","+ Weighted"],["assist","− Assisted"]].map(([id,lbl])=>pillBtn(bwSub===id,lbl,()=>{
+          patchCfg({bwSub:id});
+          if(id==="pure")onWeightChange&&onWeightChange(0);
+          else if(w===0)onWeightChange&&onWeightChange(25);
+        },"#7bed9f"))
+      ),
+      c.createElement("div",{style:{padding:"10px",borderRadius:"14px",background:"rgba(0,0,0,.28)",border:"1px dashed rgba(123,237,159,.45)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px"}},
+        c.createElement("svg",{width:"70",height:"66",viewBox:"0 0 80 74",fill:"none",stroke:"var(--chalk)",strokeWidth:"2.4",strokeLinecap:"round",strokeLinejoin:"round",style:{flexShrink:0}},
+          c.createElement("line",{x1:"8",y1:"10",x2:"72",y2:"10",stroke:"var(--blue)",strokeWidth:"3"}),
+          c.createElement("circle",{cx:"40",cy:"24",r:"6.5"}),
+          c.createElement("path",{d:"M40 31 L40 50 M40 35 L26 11 M40 35 L54 11 M40 50 L31 66 M40 50 L49 66"}),
+          c.createElement("rect",{x:"34",y:"49",width:"12",height:"12",rx:"3",fill:"rgb(var(--yellow-rgb) / .28)",stroke:"var(--yellow)",strokeWidth:"2",opacity:bwSub==="pure"||delta===0?".15":"1"})
+        ),
+        c.createElement("div",{style:{flex:1,fontSize:"12px"},className:"font-chalk-body space-y-1"},
+          c.createElement("div",{style:{display:"flex",justifyContent:"space-between"}},c.createElement("span",{className:"text-[#f3f4ef]/65"},"Bodyweight:"),c.createElement("strong",{className:"text-[#f3f4ef]"},`${userBw} lbs`)),
+          c.createElement("div",{style:{display:"flex",justifyContent:"space-between"}},c.createElement("span",{className:"text-[#f3f4ef]/65"},bwSub==="pure"?"Added Load:":bwSub==="add"?"Dip Belt / Vest:":"Assist Weight:"),c.createElement("strong",{style:{color:bwSub==="assist"?"var(--blue)":"#7bed9f"}},bwSub==="pure"?"0 lbs":bwSub==="add"?`+${delta} lbs`:`−${delta} lbs`)),
+          c.createElement("div",{style:{display:"flex",justifyContent:"space-between",paddingTop:"4px",borderTop:"1px dashed rgb(var(--chalk-rgb) / .16)"}},c.createElement("span",{className:"text-[#f3f4ef]/80"},"Effective Load:"),c.createElement("strong",{className:"text-[#f6e05e]"},`${eff} lbs`))
+        )
+      ),
+      c.createElement("div",{style:{display:"flex",flexWrap:"wrap",gap:"5px",alignItems:"center"}},
+        [10,25,45].map(p=>c.createElement("button",{key:p,type:"button",onClick:()=>{if(bwSub==="pure")patchCfg({bwSub:"add"});onWeightChange&&onWeightChange(Math.round((delta+p)*10)/10)},style:{padding:"4px 9px",borderRadius:"8px",fontSize:"11px",fontWeight:"800",border:"1px solid rgb(var(--yellow-rgb) / .5)",background:"rgb(var(--yellow-rgb) / .12)",color:"var(--yellow)",cursor:"pointer"}},`+${p}`)),
+        c.createElement("button",{type:"button",onClick:()=>onWeightChange&&onWeightChange(0),style:{marginLeft:"auto",padding:"4px 9px",borderRadius:"8px",fontSize:"11px",border:"1px solid rgb(var(--chalk-rgb) / .24)",background:"rgba(0,0,0,.22)",color:"rgb(var(--chalk-rgb) / .7)",cursor:"pointer"}},"Clear")
+      )
+    );
+  }
 
   return c.createElement("div",{className:"space-y-2.5"},
-    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"4px",background:"rgba(0,0,0,.28)",padding:"3px",borderRadius:"11px",border:"1px dashed rgb(var(--chalk-rgb) / .2)"}},
-      [["barbell","Barbell"],["dumbbell","Dumbbell"],["kettlebell","KB"],["machine","Machine"]].map(([id,lbl])=>c.createElement("button",{key:id,type:"button",onClick:()=>patchCfg({mode:id}),style:{padding:"5px 2px",borderRadius:"8px",fontSize:"11px",fontWeight:"800",border:mode===id?"1px solid #7bed9f":"1px solid transparent",background:mode===id?"rgba(123,237,159,.18)":"transparent",color:mode===id?"#7bed9f":"rgb(var(--chalk-rgb) / .65)",cursor:"pointer"}},lbl))
+    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:"3px",background:"rgba(0,0,0,.28)",padding:"3px",borderRadius:"11px",border:"1px dashed rgb(var(--chalk-rgb) / .2)"}},
+      [["barbell","Barbell"],["dumbbell","DB"],["kettlebell","KB"],["machine","Mach"],["bodyweight","BW"]].map(([id,lbl])=>c.createElement("button",{key:id,type:"button",onClick:()=>patchCfg({mode:id}),style:{padding:"5px 2px",borderRadius:"8px",fontSize:"11px",fontWeight:"800",border:mode===id?"1px solid #7bed9f":"1px solid transparent",background:mode===id?"rgba(123,237,159,.18)":"transparent",color:mode===id?"#7bed9f":"rgb(var(--chalk-rgb) / .65)",cursor:"pointer"}},lbl))
     ),
     bodyEl
   );
@@ -4140,19 +4187,22 @@ function __ChalkedUpdateBanner({toast}){
         return;
       }
       if(d.hasUpdate){
+        let skipped="";
+        try{skipped=localStorage.getItem("chalked_skipped_upd_v1")||""}catch{}
+        if(!d.manual&&skipped&&skipped===d.latestVersion)return;
         setUpd(d);
         setDismissed("");
       }else if(d.manual&&toast){
-        toast(`You're on the latest Chalked (v${d.currentVersion||"4.1"}) ✓`);
+        toast(`You're on the latest Chalked (v${d.currentVersion||"4.9.0"}) ✓`);
       }
     };
     let onProg=ev=>{
       let d=ev&&ev.detail;
       if(!d)return;
       if(d.status==="downloading"){
-        setDl({active:!0,pct:d.pct||0,msg:`Downloading update… ${d.pct||0}%`});
+        setDl({active:!0,pct:d.pct||0,msg:`Downloading Chalked-v${(upd&&upd.latestVersion)||""}.apk…`});
       }else if(d.status==="ready"){
-        setDl({active:!1,pct:100,msg:""});
+        setDl({active:!1,pct:100,msg:"Launching installer…"});
       }else if(d.status==="error"){
         setDl({active:!1,pct:0,msg:""});
         toast&&toast(d.message||"Update download failed");
@@ -4180,32 +4230,76 @@ function __ChalkedUpdateBanner({toast}){
     setDl({active:!0,pct:2,msg:"Starting download…"});
     try{window.ChalkedNative&&window.ChalkedNative.downloadAppUpdate&&window.ChalkedNative.downloadAppUpdate(upd.apkUrl)}catch{setDl({active:!1,pct:0,msg:""})}
   };
+  let skipVer=()=>{
+    try{localStorage.setItem("chalked_skipped_upd_v1",String(upd.latestVersion||""))}catch{}
+    setDismissed(upd.latestVersion);
+    toast&&toast(`Skipped v${upd.latestVersion} — update anytime in Settings`);
+  };
+  let noteLines=String(upd.notes||"New improvements and fixes are ready to install.").split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!/^---+$/.test(s));
 
   return c.createElement("div",{
-    role:"region","aria-label":"App update available",
-    style:{position:"fixed",top:"calc(0.75rem + env(safe-area-inset-top, 0px))",left:"50%",transform:"translateX(-50%)",width:"min(94vw, 410px)",zIndex:75,background:"rgba(16,28,21,.96)",border:"1.5px dashed rgb(var(--yellow-rgb) / .78)",borderRadius:"16px",padding:"11px 13px",boxShadow:"0 14px 36px rgba(0,0,0,.65)"}
+    role:"dialog","aria-label":"App update available",
+    className:"chalkboard-surface fixed inset-0 flex flex-col items-center justify-center p-4 sm:p-6 overflow-y-auto",
+    style:{zIndex:88}
   },
-    c.createElement("div",{style:{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:"8px"}},
-      c.createElement("div",{style:{minWidth:0}},
-        c.createElement("div",{className:"font-chalk-heading text-xl text-[#f6e05e] leading-tight"},`✨ Chalked v${upd.latestVersion} Available`),
-        upd.notes&&c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/75 mt-1",style:{maxHeight:"42px",overflow:"hidden"}},upd.notes.replace(/\r?\n/g," • ").slice(0,130))
-      ),
-      !dl.active&&c.createElement("button",{type:"button",onClick:()=>setDismissed(upd.latestVersion),"aria-label":"Dismiss update",style:{background:"transparent",border:"none",color:"rgba(243,244,239,.6)",fontSize:"14px",cursor:"pointer",padding:"2px 4px"}},"✕")
-    ),
-    dl.active
-      ? c.createElement("div",{style:{marginTop:"9px"}},
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#90cdf4] mb-1"},dl.msg),
-          c.createElement("div",{style:{height:"8px",borderRadius:"999px",background:"rgba(255,255,255,.1)",overflow:"hidden"}},
-            c.createElement("div",{style:{height:"100%",width:`${dl.pct}%`,background:"#7bed9f",transition:"width .18s ease"}})
+    c.createElement("div",{className:"w-full flex flex-col justify-between space-y-4",style:{maxWidth:"540px",minHeight:"min(88vh, 620px)"}},
+      // Top Header + Release Notes
+      c.createElement("div",{className:"space-y-3"},
+        c.createElement("div",{className:"flex items-center justify-between"},
+          c.createElement("span",{className:"font-chalk-body text-xs font-bold px-3 py-1 rounded-full border border-[#f6e05e]/55 bg-[#f6e05e]/15 text-[#f6e05e]"},"✨ NEW UPDATE READY"),
+          upd.apkSize&&c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/60"},`${(upd.apkSize/1048576).toFixed(1)} MB APK`)
+        ),
+        c.createElement("div",null,
+          c.createElement("h1",{className:"font-chalk-heading text-4xl text-[#f3f4ef] leading-tight"},"Chalked ",c.createElement("span",{className:"text-[#f6e05e]"},`v${upd.latestVersion}`)),
+          c.createElement("div",{className:"flex items-center gap-2 mt-1.5 font-chalk-body text-xs"},
+            c.createElement("span",{className:"px-2 py-0.5 rounded-md bg-black/30 border border-[#f3f4ef]/20 text-[#f3f4ef]/65"},`Current: v${upd.currentVersion||"4.9.0"}`),
+            c.createElement("span",{className:"text-[#f6e05e] font-bold"},"→"),
+            c.createElement("span",{className:"px-2 py-0.5 rounded-md font-bold",style:{background:"rgba(74,222,128,.15)",border:"1px solid rgba(74,222,128,.45)",color:"#4ade80"}},`New: v${upd.latestVersion}`)
+          )
+        ),
+        // Scrollable Release Notes Card
+        c.createElement("div",{className:"chalk-card rounded-2xl p-4 space-y-2 overflow-y-auto",style:{maxHeight:"44vh"}},
+          c.createElement("div",{className:"flex items-center justify-between pb-2 border-b border-dashed border-[#f3f4ef]/15"},
+            c.createElement("span",{className:"font-chalk-heading text-xl text-[#90cdf4]"},"What's New"),
+            c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/50"},"Release Notes")
+          ),
+          c.createElement("div",{className:"space-y-1.5 font-chalk-body text-sm text-[#f3f4ef]/85 leading-snug"},
+            noteLines.map((ln,idx)=>{
+              if(/^#{1,3}\s+/.test(ln)){
+                return c.createElement("div",{key:idx,className:"font-chalk-heading text-lg text-[#f6e05e] pt-1.5"},ln.replace(/^#{1,3}\s+/,"").replace(/\*\*/g,""));
+              }
+              if(/^[-*•]\s+/.test(ln)){
+                return c.createElement("div",{key:idx,className:"pl-2 flex items-start gap-2 text-xs text-[#f3f4ef]/85"},
+                  c.createElement("span",{className:"text-[#90cdf4] shrink-0"},"•"),
+                  c.createElement("span",null,ln.replace(/^[-*•]\s+/,"").replace(/\*\*/g,""))
+                );
+              }
+              return c.createElement("p",{key:idx,className:"text-xs text-[#f3f4ef]/75"},ln.replace(/\*\*/g,"").replace(/^\*|\*$/g,""));
+            })
           )
         )
-      : c.createElement("div",{style:{display:"flex",gap:"8px",marginTop:"9px"}},
-          c.createElement("button",{type:"button",onClick:startDl,style:{flex:1,padding:"7px 10px",borderRadius:"10px",border:"none",background:"#7bed9f",color:"#102016",fontWeight:"900",fontSize:"13px",cursor:"pointer"},className:"font-chalk-body"},"Update Now"),
-          c.createElement("button",{type:"button",onClick:()=>setDismissed(upd.latestVersion),style:{padding:"7px 12px",borderRadius:"10px",border:"1px solid rgb(var(--chalk-rgb) / .28)",background:"rgba(0,0,0,.22)",color:"var(--chalk)",fontSize:"12px",fontWeight:"700",cursor:"pointer"},className:"font-chalk-body"},"Later")
+      ),
+      // Bottom Action Footer
+      c.createElement("div",{className:"pt-3 border-t border-dashed border-[#f3f4ef]/15 space-y-2.5"},
+        dl.active&&c.createElement("div",{className:"space-y-1.5"},
+          c.createElement("div",{className:"flex items-center justify-between font-chalk-body text-xs"},
+            c.createElement("span",{className:"text-[#90cdf4]"},dl.msg),
+            c.createElement("span",{className:"text-[#f6e05e] font-bold"},`${dl.pct}%`)
+          ),
+          c.createElement("div",{style:{height:"10px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .15)",overflow:"hidden"}},
+            c.createElement("div",{style:{height:"100%",width:`${dl.pct}%`,background:"linear-gradient(90deg, var(--blue), var(--yellow))",transition:"width .18s ease"}})
+          )
+        ),
+        c.createElement("button",{type:"button",disabled:dl.active,onClick:startDl,className:"w-full py-3.5 rounded-2xl bg-[#f6e05e] text-[#142019] font-chalk-heading text-2xl shadow-lg disabled:opacity-60"},dl.active?`Downloading… ${dl.pct}%`:`⬇ Update Now (Install v${upd.latestVersion})`),
+        c.createElement("p",{className:"text-center font-chalk-body text-xs text-[#f3f4ef]/55"},`Installs cleanly over v${upd.currentVersion||"4.9.0"} • All workouts & badges stay safe`),
+        !dl.active&&c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}},
+          c.createElement("button",{type:"button",onClick:()=>setDismissed(upd.latestVersion),className:"py-2 rounded-xl border border-[#f3f4ef]/25 font-chalk-body text-xs text-[#f3f4ef]/85"},"Remind Me Later"),
+          c.createElement("button",{type:"button",onClick:skipVer,className:"py-2 rounded-xl border border-[#f3f4ef]/15 font-chalk-body text-xs text-[#f3f4ef]/55"},"Skip This Version")
         )
+      )
+    )
   );
 }
-
 function __ChalkedFeedbackModal({toast}){
   let[open,setOpen]=L(!1);
   let[cat,setCat]=L("Bug Report");
@@ -4247,8 +4341,8 @@ function __ChalkedFeedbackModal({toast}){
         return;
       }catch{}
     }
-    let subj=encodeURIComponent(`[Chalked v4.8.0] ${cat}`);
-    let diag=incl?`\n\n---\nApp: Chalked v4.8.0\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
+    let subj=encodeURIComponent(`[Chalked v4.9.0] ${cat}`);
+    let diag=incl?`\n\n---\nApp: Chalked v4.9.0\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
     let body=encodeURIComponent(text+diag);
     window.location.href=`mailto:limitlesswick@gmail.com?subject=${subj}&body=${body}`;
     toast&&toast("Opening email app…");
@@ -6400,7 +6494,7 @@ function __ChalkedProfileModal({history:st,badges:ve,settings:K,onSet,toast}){
   let heatCols=["rgb(var(--chalk-rgb) / .1)","rgb(var(--blue-rgb) / .45)","rgb(var(--yellow-rgb) / .78)","#4ade80"];
 
   return c.createElement("div",{className:"fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3",style:{zIndex:72},onClick:()=>setOpen(!1)},
-    c.createElement("div",{role:"dialog","aria-label":"Lifter Profile",onClick:e=>e.stopPropagation(),className:"chalkboard-surface w-full max-w-md overflow-y-auto rounded-2xl border-2 border-dashed border-[#f6e05e]/55 p-4 space-y-3 shadow-2xl",style:{maxHeight:"90vh"}},
+    c.createElement("div",{role:"dialog","aria-label":"Lifter Profile",onClick:e=>e.stopPropagation(),className:"chalkboard-surface fold-profile-dialog w-full overflow-y-auto rounded-2xl border-2 border-dashed border-[#f6e05e]/55 p-4 space-y-3 shadow-2xl",style:{maxHeight:"90vh"}},
       // Header
       c.createElement("div",{className:"flex items-center justify-between pb-2 border-b border-dashed border-[#f3f4ef]/20"},
         c.createElement("button",{type:"button",onClick:()=>setOpen(!1),className:"px-2.5 py-1 rounded-xl border border-[#f6e05e]/45 bg-[#f6e05e]/10 font-chalk-body text-xs text-[#f6e05e]"},"← Back"),
@@ -6633,152 +6727,163 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
   let activeRaid=((ps.crewCache&&ps.crewCache.raids)||[])[0];
   let mp=new Date().toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
 
-  let heroStyle={minHeight:"122px",width:"100%",textAlign:"left",borderRadius:"18px",padding:"15px",display:"flex",flexDirection:"column",justifyContent:"space-between"};
+  let heroStyle={minHeight:"124px",width:"100%",textAlign:"left",borderRadius:"18px",padding:"15px",display:"flex",flexDirection:"column",justifyContent:"space-between"};
   let smallStyle={minHeight:"88px",textAlign:"left",borderRadius:"16px",padding:"11px",display:"flex",flexDirection:"column",justifyContent:"space-between"};
   let normalStyle={minHeight:"102px",textAlign:"left",borderRadius:"18px",padding:"13px",display:"flex",flexDirection:"column",justifyContent:"space-between"};
 
-  return c.createElement("div",{"data-testid":"home-dashboard",className:"relative z-10 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-5 pb-28 space-y-3"},
-    // Minimal Header
-    c.createElement("div",{className:"flex items-center justify-between pb-1 pr-20"},
-      c.createElement("div",null,
-        c.createElement("div",{className:"flex items-center gap-2"},
-          c.createElement("span",{className:"font-chalk-heading text-3xl text-[#f6e05e] tracking-wide leading-none"},"CHALKED"),
-          c.createElement("span",{className:"font-chalk-body text-xs px-1.5 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.8")
-        ),
-        c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 mt-0.5"},mp)
-      )
-    ),
-
-    // ROW 1: BIG PROFILE TILE
-    c.createElement("button",{type:"button","data-testid":"tile-profile",onClick:()=>window.dispatchEvent(new Event("chalked-open-profile")),className:"chalk-card",style:{...heroStyle,borderColor:"rgb(var(--blue-rgb) / .5)"}},
-      c.createElement("div",{className:"flex items-center justify-between gap-3 w-full"},
-        c.createElement("div",{className:"flex items-center gap-3 min-w-0"},
-          c.createElement(__ChalkedAvatar,{photo,name:curName,size:48}),
-          c.createElement("div",{className:"min-w-0"},
-            c.createElement("div",{className:"flex items-center gap-2 flex-wrap"},
-              c.createElement("span",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-none truncate"},curName),
-              c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full border border-[#f6e05e]/45 bg-[#f6e05e]/15 text-[#f6e05e]"},ps.activeTitle)
-            ),
-            c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/65 truncate mt-1"},K.profileMotto||"Tap to open Lifter Profile & Card")
-          )
-        ),
-        c.createElement("div",{style:{position:"relative",width:"44px",height:"44px",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}},
-          c.createElement("svg",{width:"44",height:"44",viewBox:"0 0 40 40",style:{transform:"rotate(-90deg)"}},
-            c.createElement("circle",{cx:"20",cy:"20",r:"16",fill:"none",stroke:"rgb(var(--chalk-rgb) / .16)",strokeWidth:"3.5"}),
-            c.createElement("circle",{cx:"20",cy:"20",r:"16",fill:"none",stroke:"#4ade80",strokeWidth:"3.5",strokeLinecap:"round",strokeDasharray:"100.5",strokeDashoffset:(100.5*(1-wkPct)).toFixed(1)})
-          ),
-          c.createElement("span",{className:"font-chalk-body text-xs font-bold",style:{position:"absolute",color:"#4ade80"}},`${ps.doneThisWeek}/${ps.weeklyGoal}`)
-        )
-      ),
-      c.createElement("div",{className:"flex items-center justify-between pt-2.5 mt-2.5 border-t border-dashed border-[#f3f4ef]/15 font-chalk-body text-xs w-full gap-2"},
-        c.createElement("div",{className:"flex items-center gap-3"},
-          c.createElement("span",{className:"text-[#f6e05e] font-bold"},`🔥 ${ps.streak}d`),
-          c.createElement("span",{className:"text-[#90cdf4] font-bold"},`💪 ${ps.fmtVol} lb`),
-          c.createElement("span",{style:{color:"#4ade80",fontWeight:"700"}},`⚡ ${enG.bat}`)
-        ),
-        c.createElement("div",{className:"flex items-center gap-1"},
-          ps.pinnedBadges.map(b=>c.createElement("span",{key:b.id,title:b.name,style:{padding:"1px 5px",borderRadius:"7px",background:"rgb(var(--yellow-rgb) / .12)",border:"1px solid rgb(var(--yellow-rgb) / .3)",fontSize:"13px"}},b.icon))
-        )
-      )
-    ),
-
-    // ROW 2: 3 SMALL TILES — BOSSES, BADGES, ANALYTICS
-    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"10px"}},
-      c.createElement("button",{type:"button","data-testid":"tile-bosses",onClick:()=>window.dispatchEvent(new Event("chalked-open-bosses")),className:"chalk-card",style:smallStyle},
-        c.createElement("div",{className:"flex items-center justify-between w-full"},
-          c.createElement("span",{style:{fontSize:"18px"}},"⚔️"),
-          c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#feb2b2]"},`${bossPct}%`)
-        ),
-        c.createElement("div",{className:"w-full"},
-          c.createElement("div",{className:"font-chalk-heading text-lg text-[#f3f4ef] leading-tight"},"Bosses"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},`Boss #${(bossStat.next&&bossStat.next.num)||1}`),
-          c.createElement("div",{style:{width:"100%",height:"5px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .15)",marginTop:"5px",overflow:"hidden"}},
-            c.createElement("div",{style:{width:`${bossPct}%`,height:"100%",background:"var(--pink)",borderRadius:"999px"}})
-          )
-        )
-      ),
-      c.createElement("button",{type:"button","data-testid":"tile-badges",onClick:onOpenBadges,className:"chalk-card",style:smallStyle},
-        c.createElement("div",{className:"flex items-center justify-between w-full"},
-          c.createElement("span",{style:{fontSize:"18px"}},"🏆"),
-          c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},`${badgeCnt}/${badgeTot}`)
-        ),
-        c.createElement("div",{className:"w-full"},
-          c.createElement("div",{className:"font-chalk-heading text-lg text-[#f3f4ef] leading-tight"},"Badges"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},`${Math.round((badgeCnt/Math.max(1,badgeTot))*100)}% earned`),
-          c.createElement("div",{style:{width:"100%",height:"5px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .15)",marginTop:"5px",overflow:"hidden"}},
-            c.createElement("div",{style:{width:`${Math.round((badgeCnt/Math.max(1,badgeTot))*100)}%`,height:"100%",background:"var(--yellow)",borderRadius:"999px"}})
-          )
-        )
-      ),
-      c.createElement("button",{type:"button","data-testid":"tile-analytics",onClick:onOpenAnalytics,className:"chalk-card",style:smallStyle},
-        c.createElement("div",{className:"flex items-center justify-between w-full"},
-          c.createElement("span",{style:{fontSize:"18px"}},"📊"),
-          c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#90cdf4]"},`${ps.prCount} PRs`)
-        ),
-        c.createElement("div",{className:"w-full"},
-          c.createElement("div",{className:"font-chalk-heading text-lg text-[#f3f4ef] leading-tight"},"Analytics"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},`${ps.totWorkouts} logs`),
-          c.createElement("div",{style:{display:"flex",alignItems:"flex-end",gap:"2px",height:"6px",marginTop:"5px"}},
-            [40,65,80,100].map((h,idx)=>c.createElement("span",{key:idx,style:{flex:1,height:`${h}%`,borderRadius:"2px",background:`rgb(var(--blue-rgb) / ${0.4+idx*0.2})`}}))
-          )
-        )
-      )
-    ),
-
-    // ROW 3: BIG WORKOUTS TILE (SAME SIZE AS PROFILE)
-    c.createElement("button",{type:"button","data-testid":"tile-workouts",onClick:onOpenWorkouts,className:"chalk-card",style:{...heroStyle,borderColor:"rgb(var(--yellow-rgb) / .65)",background:"linear-gradient(135deg, rgb(var(--yellow-rgb) / .13), rgb(var(--board-rgb, 20 29 26) / .78))"}},
-      c.createElement("div",{className:"flex items-start justify-between gap-3 w-full"},
+  return c.createElement("div",{className:"fold-home-scroll relative z-10"},
+    c.createElement("div",{"data-testid":"home-dashboard",className:"w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-28 space-y-3.5"},
+      // Minimal Header
+      c.createElement("div",{className:"flex items-center justify-between pb-1 pr-20"},
         c.createElement("div",null,
           c.createElement("div",{className:"flex items-center gap-2"},
-            c.createElement("span",{style:{fontSize:"22px"}},"🏋️"),
-            c.createElement("span",{className:"font-chalk-heading text-3xl text-[#f6e05e] leading-none"},"Workouts")
+            c.createElement("span",{className:"font-chalk-heading text-3xl text-[#f6e05e] tracking-wide leading-none"},"CHALKED"),
+            c.createElement("span",{className:"font-chalk-body text-xs px-1.5 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.9")
           ),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/80 mt-1.5"},
-            workoutRunning?`● In Progress (${xh(elapsed)}) • ${t}`:`Next up: ${t} • ${curExCount} exercises`
+          c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 mt-0.5"},mp)
+        )
+      ),
+
+      // Adaptive Grid: 1-col on phone/cover, 2-col balanced bento on unfolded foldable
+      c.createElement("div",{className:"fold-home-grid"},
+        // COLUMN 1 (Top on phone): PROFILE -> WORKOUTS (THICK 3PX OUTLINE)
+        c.createElement("div",{className:"space-y-3.5"},
+          // 1. BIG PROFILE TILE
+          c.createElement("button",{type:"button","data-testid":"tile-profile",onClick:()=>window.dispatchEvent(new Event("chalked-open-profile")),className:"chalk-card",style:{...heroStyle,borderColor:"rgb(var(--blue-rgb) / .5)"}},
+            c.createElement("div",{className:"flex items-center justify-between gap-3 w-full"},
+              c.createElement("div",{className:"flex items-center gap-3 min-w-0"},
+                c.createElement(__ChalkedAvatar,{photo,name:curName,size:48}),
+                c.createElement("div",{className:"min-w-0"},
+                  c.createElement("div",{className:"flex items-center gap-2 flex-wrap"},
+                    c.createElement("span",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-none truncate"},curName),
+                    c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full border border-[#f6e05e]/45 bg-[#f6e05e]/15 text-[#f6e05e]"},ps.activeTitle)
+                  ),
+                  c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/65 truncate mt-1"},K.profileMotto||"Tap to open Lifter Profile & Card")
+                )
+              ),
+              c.createElement("div",{style:{position:"relative",width:"44px",height:"44px",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}},
+                c.createElement("svg",{width:"44",height:"44",viewBox:"0 0 40 40",style:{transform:"rotate(-90deg)"}},
+                  c.createElement("circle",{cx:"20",cy:"20",r:"16",fill:"none",stroke:"rgb(var(--chalk-rgb) / .16)",strokeWidth:"3.5"}),
+                  c.createElement("circle",{cx:"20",cy:"20",r:"16",fill:"none",stroke:"#4ade80",strokeWidth:"3.5",strokeLinecap:"round",strokeDasharray:"100.5",strokeDashoffset:(100.5*(1-wkPct)).toFixed(1)})
+                ),
+                c.createElement("span",{className:"font-chalk-body text-xs font-bold",style:{position:"absolute",color:"#4ade80"}},`${ps.doneThisWeek}/${ps.weeklyGoal}`)
+              )
+            ),
+            c.createElement("div",{className:"flex items-center justify-between pt-2.5 mt-2.5 border-t border-dashed border-[#f3f4ef]/15 font-chalk-body text-xs w-full gap-2"},
+              c.createElement("div",{className:"flex items-center gap-3"},
+                c.createElement("span",{className:"text-[#f6e05e] font-bold"},`🔥 ${ps.streak}d`),
+                c.createElement("span",{className:"text-[#90cdf4] font-bold"},`💪 ${ps.fmtVol} lb`),
+                c.createElement("span",{style:{color:"#4ade80",fontWeight:"700"}},`⚡ ${enG.bat}`)
+              ),
+              c.createElement("div",{className:"flex items-center gap-1"},
+                ps.pinnedBadges.map(b=>c.createElement("span",{key:b.id,title:b.name,style:{padding:"1px 5px",borderRadius:"7px",background:"rgb(var(--yellow-rgb) / .12)",border:"1px solid rgb(var(--yellow-rgb) / .3)",fontSize:"13px"}},b.icon))
+              )
+            )
+          ),
+
+          // 2. BIG WORKOUTS TILE (DIRECTLY BELOW PROFILE + THICK 3PX SOLID OUTLINE)
+          c.createElement("button",{type:"button","data-testid":"tile-workouts",onClick:onOpenWorkouts,className:"chalk-card",style:{...heroStyle,border:"3px solid var(--yellow)",boxShadow:"0 0 0 1px rgb(var(--yellow-rgb) / .28), 0 10px 26px rgb(var(--yellow-rgb) / .15)",background:"linear-gradient(135deg, rgb(var(--yellow-rgb) / .17), rgb(var(--board-rgb, 20 29 26) / .86))"}},
+            c.createElement("div",{className:"flex items-start justify-between gap-3 w-full"},
+              c.createElement("div",null,
+                c.createElement("div",{className:"flex items-center gap-2"},
+                  c.createElement("span",{style:{fontSize:"24px"}},"🏋️"),
+                  c.createElement("span",{className:"font-chalk-heading text-3xl text-[#f6e05e] leading-none"},"Workouts")
+                ),
+                c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/90 mt-1.5"},
+                  workoutRunning?`● In Progress (${xh(elapsed)}) • ${t}`:`Next up: ${t} • ${curExCount} exercises`
+                )
+              ),
+              c.createElement("span",{className:"px-3.5 py-1.5 rounded-xl bg-[#f6e05e] text-[#142019] font-chalk-body text-xs font-bold shrink-0 shadow"},workoutRunning?"Resume →":"Open →")
+            ),
+            c.createElement("div",{className:"flex items-center justify-between pt-2.5 mt-2.5 border-t border-[#f6e05e]/35 font-chalk-body text-xs w-full"},
+              c.createElement("span",{className:"text-[#f3f4ef]/75"},Pa?`Last: ${Pa.date} • ${Pa.completedSets} sets`:"Tap to open your Workout Board"),
+              c.createElement("span",{className:"text-[#f6e05e] font-bold"},"Board & Plates")
+            )
           )
         ),
-        c.createElement("span",{className:"px-3 py-1.5 rounded-xl bg-[#f6e05e] text-[#142019] font-chalk-body text-xs font-bold shrink-0"},workoutRunning?"Resume →":"Open →")
-      ),
-      c.createElement("div",{className:"flex items-center justify-between pt-2.5 mt-2.5 border-t border-dashed border-[#f6e05e]/25 font-chalk-body text-xs w-full"},
-        c.createElement("span",{className:"text-[#f3f4ef]/65"},Pa?`Last: ${Pa.date} • ${Pa.completedSets} sets`:"Tap to open your Workout Board"),
-        c.createElement("span",{className:"text-[#f6e05e] font-bold"},"Board & Plates")
-      )
-    ),
 
-    // ROW 4: 2 NORMAL TILES — HEALTH HUB (DNA) & GYM CREW
-    c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}},
-      c.createElement("button",{type:"button","data-testid":"tile-health",onClick:()=>window.dispatchEvent(new Event("chalked-open-health")),className:"chalk-card",style:{...normalStyle,borderColor:"rgb(var(--blue-rgb) / .42)"}},
-        c.createElement("div",{className:"flex items-center justify-between w-full"},
-          c.createElement("span",{style:{fontSize:"22px"}},"🧬"),
-          c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full bg-[#90cdf4]/15 text-[#90cdf4] font-bold"},fuelToday>0?`${fuelToday} oz`:`⚡ ${enG.bat}`)
-        ),
-        c.createElement("div",{className:"w-full mt-2"},
-          c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},"Health Hub"),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 truncate mt-0.5"},[fastH>0?`Fast ${fastH}h`:"Fuel & Fast",stepsStr||"Steps & Sleep"].filter(Boolean).join(" • "))
-        )
-      ),
-      c.createElement("button",{type:"button","data-testid":"tile-crew",onClick:()=>window.dispatchEvent(new Event("chalked-open-crew")),className:"chalk-card",style:{...normalStyle,borderColor:"rgba(74, 222, 128, .42)"}},
-        c.createElement("div",{className:"flex items-center justify-between w-full"},
-          c.createElement("span",{style:{fontSize:"22px"}},"🤝"),
-          c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full font-bold",style:{background:"rgba(74,222,128,.15)",color:"#4ade80"}},liveFriends>0?`${liveFriends} Live`:(K.crewName?"Crew":"Join"))
-        ),
-        c.createElement("div",{className:"w-full mt-2"},
-          c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},"Gym Crew"),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 truncate mt-0.5"},activeRaid?"Feed • Active Raid • Hype ⚡":"Feed • Raids • Hype ⚡")
+        // COLUMN 2 (Below on phone): BOSSES/BADGES/ANALYTICS -> HEALTH HUB & CREW -> SETTINGS
+        c.createElement("div",{className:"space-y-3.5"},
+          // 3. BOSSES · BADGES · ANALYTICS (3 SMALL)
+          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"10px"}},
+            c.createElement("button",{type:"button","data-testid":"tile-bosses",onClick:()=>window.dispatchEvent(new Event("chalked-open-bosses")),className:"chalk-card",style:smallStyle},
+              c.createElement("div",{className:"flex items-center justify-between w-full"},
+                c.createElement("span",{style:{fontSize:"18px"}},"⚔️"),
+                c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#feb2b2]"},`${bossPct}%`)
+              ),
+              c.createElement("div",{className:"w-full"},
+                c.createElement("div",{className:"font-chalk-heading text-lg text-[#f3f4ef] leading-tight"},"Bosses"),
+                c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},`Boss #${(bossStat.next&&bossStat.next.num)||1}`),
+                c.createElement("div",{style:{width:"100%",height:"5px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .15)",marginTop:"5px",overflow:"hidden"}},
+                  c.createElement("div",{style:{width:`${bossPct}%`,height:"100%",background:"var(--pink)",borderRadius:"999px"}})
+                )
+              )
+            ),
+            c.createElement("button",{type:"button","data-testid":"tile-badges",onClick:onOpenBadges,className:"chalk-card",style:smallStyle},
+              c.createElement("div",{className:"flex items-center justify-between w-full"},
+                c.createElement("span",{style:{fontSize:"18px"}},"🏆"),
+                c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},`${badgeCnt}/${badgeTot}`)
+              ),
+              c.createElement("div",{className:"w-full"},
+                c.createElement("div",{className:"font-chalk-heading text-lg text-[#f3f4ef] leading-tight"},"Badges"),
+                c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},`${Math.round((badgeCnt/Math.max(1,badgeTot))*100)}% earned`),
+                c.createElement("div",{style:{width:"100%",height:"5px",borderRadius:"999px",background:"rgb(var(--chalk-rgb) / .15)",marginTop:"5px",overflow:"hidden"}},
+                  c.createElement("div",{style:{width:`${Math.round((badgeCnt/Math.max(1,badgeTot))*100)}%`,height:"100%",background:"var(--yellow)",borderRadius:"999px"}})
+                )
+              )
+            ),
+            c.createElement("button",{type:"button","data-testid":"tile-analytics",onClick:onOpenAnalytics,className:"chalk-card",style:smallStyle},
+              c.createElement("div",{className:"flex items-center justify-between w-full"},
+                c.createElement("span",{style:{fontSize:"18px"}},"📊"),
+                c.createElement("span",{className:"font-chalk-body text-xs font-bold text-[#90cdf4]"},`${ps.prCount} PRs`)
+              ),
+              c.createElement("div",{className:"w-full"},
+                c.createElement("div",{className:"font-chalk-heading text-lg text-[#f3f4ef] leading-tight"},"Analytics"),
+                c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},`${ps.totWorkouts} logs`),
+                c.createElement("div",{style:{display:"flex",alignItems:"flex-end",gap:"2px",height:"6px",marginTop:"5px"}},
+                  [40,65,80,100].map((h,idx)=>c.createElement("span",{key:idx,style:{flex:1,height:`${h}%`,borderRadius:"2px",background:`rgb(var(--blue-rgb) / ${0.4+idx*0.2})`}}))
+                )
+              )
+            )
+          ),
+
+          // 4. HEALTH HUB (DNA) & GYM CREW (2 NORMAL)
+          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}},
+            c.createElement("button",{type:"button","data-testid":"tile-health",onClick:()=>window.dispatchEvent(new Event("chalked-open-health")),className:"chalk-card",style:{...normalStyle,borderColor:"rgb(var(--blue-rgb) / .42)"}},
+              c.createElement("div",{className:"flex items-center justify-between w-full"},
+                c.createElement("span",{style:{fontSize:"22px"}},"🧬"),
+                c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full bg-[#90cdf4]/15 text-[#90cdf4] font-bold"},fuelToday>0?`${fuelToday} oz`:`⚡ ${enG.bat}`)
+              ),
+              c.createElement("div",{className:"w-full mt-2"},
+                c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},"Health Hub"),
+                c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 truncate mt-0.5"},[fastH>0?`Fast ${fastH}h`:"Fuel & Fast",stepsStr||"Steps & Sleep"].filter(Boolean).join(" • "))
+              )
+            ),
+            c.createElement("button",{type:"button","data-testid":"tile-crew",onClick:()=>window.dispatchEvent(new Event("chalked-open-crew")),className:"chalk-card",style:{...normalStyle,borderColor:"rgba(74, 222, 128, .42)"}},
+              c.createElement("div",{className:"flex items-center justify-between w-full"},
+                c.createElement("span",{style:{fontSize:"22px"}},"🤝"),
+                c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full font-bold",style:{background:"rgba(74,222,128,.15)",color:"#4ade80"}},liveFriends>0?`${liveFriends} Live`:(K.crewName?"Crew":"Join"))
+              ),
+              c.createElement("div",{className:"w-full mt-2"},
+                c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},"Gym Crew"),
+                c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 truncate mt-0.5"},activeRaid?"Feed • Active Raid • Hype ⚡":"Feed • Raids • Hype ⚡")
+              )
+            )
+          ),
+
+          // 5. SETTINGS TILE AT THE BOTTOM
+          c.createElement("button",{type:"button","data-testid":"tile-settings",onClick:onOpenSettings,className:"chalk-card w-full text-left rounded-2xl px-4 py-3 flex items-center justify-between gap-3"},
+            c.createElement("div",{className:"flex items-center gap-3 min-w-0"},
+              c.createElement("span",{style:{fontSize:"20px"}},"⚙️"),
+              c.createElement("div",{className:"min-w-0"},
+                c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},"Settings"),
+                c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},"Themes • OLED Black • Battery Saver • Alerts • Backup • Updates")
+              )
+            ),
+            c.createElement("span",{className:"text-[#f3f4ef]/50 text-xl shrink-0"},"›")
+          )
         )
       )
-    ),
-
-    // ROW 5: SETTINGS TILE AT THE BOTTOM
-    c.createElement("button",{type:"button","data-testid":"tile-settings",onClick:onOpenSettings,className:"chalk-card w-full text-left rounded-2xl px-4 py-3 flex items-center justify-between gap-3"},
-      c.createElement("div",{className:"flex items-center gap-3 min-w-0"},
-        c.createElement("span",{style:{fontSize:"20px"}},"⚙️"),
-        c.createElement("div",{className:"min-w-0"},
-          c.createElement("div",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-tight"},"Settings"),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 truncate"},"Themes • OLED Black • Battery Saver • Alerts • Backup • Updates")
-        )
-      ),
-      c.createElement("span",{className:"text-[#f3f4ef]/50 text-xl shrink-0"},"›")
     )
   );
 }
@@ -10124,7 +10229,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
   pushW();
   window.addEventListener("chalked-hc-metrics",pushW);
   return()=>window.removeEventListener("chalked-hc-metrics",pushW);
-},[st,t,n,K,me.done]);window.__chalkedBack=()=>window.__chalkedCrewTrayOpen?(window.dispatchEvent(new Event("chalked-close-crew-tray")),!0):window.__chalkedStudioOpen?(window.dispatchEvent(new Event("chalked-close-studio")),!0):window.__chalkedProfileOpen?(window.dispatchEvent(new Event("chalked-close-profile")),!0):window.__chalkedBreatheOpen?(window.dispatchEvent(new Event("chalked-close-breathe")),!0):window.__chalkedHealthOpen?(window.dispatchEvent(new Event("chalked-close-health")),!0):cardioLibOpen?(setCardioLibOpen(!1),!0):window.__chalkedCrewOpen?(window.dispatchEvent(new Event("chalked-close-crew")),!0):window.__chalkedBossOpen?(window.dispatchEvent(new Event("chalked-close-bosses")),!0):window.__chalkedMuscleOpen?(window.dispatchEvent(new Event("chalked-close-muscles")),!0):nu?(uu(null),!0):w?(k(null),!0):j?(su(),!0):ze?($a(null),!0):$i?(We(null),!0):fo?(kl(!1),!0):no?(Pi(!1),!0):uo?(tc(!1),!0):to?(Ae(!1),!0):eo?(Ki(!1),!0):lo?(Fi(!1),!0):cu?(Fe(!1),!0):o?(r(!1),!0):Ii==="weights"?(iu("start"),!0):!homeView?(setHomeView(!0),!0):!1;let vo=Dh.filter(s=>(X==="All"||(X==="Machines"?__chalkedIsMachine(s.name):s.group===X))&&s.name.toLowerCase().includes(B.trim().toLowerCase())),su=()=>{A(null),q(""),de("All")},fp=s=>{let p=`lib-${Date.now()}`,x={id:p,name:s.name,type:s.type,restSeconds:120,goalReps:Il(s.type),sets:__chalkedBuildSetsFromLast(p,s.name,Il(s.type),st,n,K.autoFillLast,3)};u(S=>({...S,[t]:j.mode==="swap"?S[t].map(b=>b.id===j.exId?{...x,ss:b.ss}:b):[...S[t],x]})),su()},sp=()=>{let s=T.trim().slice(0,24);if(v(!1),!s||s===t||Object.prototype.hasOwnProperty.call(n,s))return;let p=x=>Object.fromEntries(Object.entries(x).map(([S,b])=>[S===t?s:S,b]));u(p),a(p),e(s)},go=s=>{let p=s,x=2;for(;Object.prototype.hasOwnProperty.call(n,p);)p=`${s} ${x++}`;return p},op=()=>{let s=go("New workout");u(p=>({...p,[s]:[]})),e(s),Fe(!1)},rp=()=>{let s=go(`${t} copy`.slice(0,24)),p=Date.now(),x=(n[t]||[]).map((S,b)=>{let z=`${S.id}-c${p}${b}`;return{...S,id:z,ss:S.ss?`${S.ss}-c${p}`:void 0,sets:S.sets.map((O,D)=>({...O,id:`${z}-s${D}`,completed:!1}))}});u(S=>({...S,[s]:x})),e(s),Fe(!1)},xo=s=>u(p=>{let x=Object.keys(p),S=x.indexOf(t),b=S+s;return S<0||b<0||b>=x.length?p:([x[S],x[b]]=[x[b],x[S]],Object.fromEntries(x.map(z=>[z,p[z]])))}),dp=()=>{let s=Object.keys(n);if(kl(!1),s.length<=1){Ml("Keep at least one workout");return}let p=s.filter(D=>D!==t),x=p[Math.min(s.indexOf(t),p.length-1)],S=t,b=s.indexOf(S),z=n[S],O=l[S];u(D=>{let W={...D};return delete W[t],W}),a(D=>{let W={...D};return delete W[t],W}),e(x),Fe(!1),cc(`Deleted \u201C${S}\u201D`,()=>{u(D=>{if(Object.prototype.hasOwnProperty.call(D,S))return D;let W=Object.keys(D);return W.splice(Math.min(b,W.length),0,S),Object.fromEntries(W.map(Ut=>[Ut,Ut===S?z:D[Ut]]))}),O&&a(D=>({...D,[S]:O})),e(S)})},mp=new Date().toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"}),hp=i.total>0?Math.max(0,Math.min(100,i.remaining/i.total*100)):0,Pa=l[t];return c.createElement("div",{className:"min-h-screen chalkboard-surface text-[#f3f4ef] relative overflow-x-hidden fold-root"},c.createElement("svg",{width:"0",height:"0",style:{position:"absolute"},"aria-hidden":"true"},c.createElement("filter",{id:"chalk",x:"-5%",y:"-5%",width:"110%",height:"110%"},c.createElement("feTurbulence",{type:"fractalNoise",baseFrequency:"0.9",numOctaves:"2",result:"n"}),c.createElement("feDisplacementMap",{in:"SourceGraphic",in2:"n",scale:"2.2"}))),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-0 swipes"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-0 smudge"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-0 streaks"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-0 grain opacity-15"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-0 dust opacity-35"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-30 dust dust2 opacity-15"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-30 streaks opacity-20"}),homeView?c.createElement(__ChalkedHomeDashboard,{history:st,badges:ve,settings:K,curSplit:t,curExCount:ke.length,lastPerformed:Pa,workoutRunning:M.running,elapsed:M.elapsed,onOpenWorkouts:()=>setHomeView(!1),onOpenBadges:()=>Fi(!0),onOpenAnalytics:()=>Pi(!0),onOpenSettings:()=>Ae(!0)}):c.createElement("div",{className:"relative z-10 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-44 fold-shell"},c.createElement("div",{className:"fold-split"},c.createElement("div",{className:"fold-left min-w-0"},c.createElement("header",{className:"grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 pb-5 border-b border-dashed border-[#f3f4ef]/20"},c.createElement("div",{className:"col-start-2 row-start-1 row-span-2 self-start"},c.createElement(Mh,null)),c.createElement("div",null,c.createElement("div",{className:"flex items-center gap-2 text-[#90cdf4] font-chalk-body text-sm tracking-wide uppercase"},c.createElement("button",{type:"button",onClick:()=>setHomeView(!0),"aria-label":"Back to Home",className:"-ml-1 px-2.5 py-1 rounded-xl border border-[#f6e05e]/50 bg-[#f6e05e]/10 text-[#f6e05e] font-chalk-body text-xs font-bold normal-case tracking-normal"},"← Home"),c.createElement("button",{type:"button",onClick:()=>Ae(!0),"aria-label":"Open menu",className:"p-1.5 rounded-lg text-[#f3f4ef]/80 hover:text-[#f6e05e]"},c.createElement(Q,{d:U.menu,className:"w-6 h-6"})),c.createElement(Q,{d:U.dumbbell}),c.createElement("span",null,(()=>{let et=__chalkedEffectiveThemeId(K);return et==="ironman"?"CHALKED // MECH HUD":et==="thor"?"CHALKED // STORM":et==="hulk"?"CHALKED // BEAST":et==="spidey"?"CHALKED // NIGHT WEB":et==="sovereign"?"⚡ IRON SOVEREIGN":et==="panther"?"🐾 SHADOW PANTHER":et==="merc"?"⚔️ CRIMSON MERC":et==="sorcerer"?"✨ ASTRAL SORCERER":et==="pirate"?"⚓ BLACK CHALK":et==="viking"?"ᛟ VALHALLA ᛟ":et==="boricua"?"★ BORICUA REINA":et==="valkyrie"?"♛ VALKYRIE ♛":et==="samurai"?"⚔️ RONIN DOJO":et==="spartan"?"🛡️ SPARTAN ARENA":et==="shinobi"?"🌙 SHADOW SHINOBI":et==="aztec"?"☀️ AZTEC SUN":et==="mexico"?"★ VIVA MÉXICO":et==="brasil"?"★ BRASIL CARNAVAL":et==="dominicana"?"★ QUISQUEYA ★":et==="italia"?"★ ITALIA ★":et==="colombia"?"★ COLOMBIA ★":et==="jamaica"?"★ JAMAICA IRIE":"Chalked"})()),(()=>{let fs=__chalkedGetFastState();if(!fs.active||!fs.startAt)return null;let fh=Math.max(0,Math.floor((Date.now()-fs.startAt)/3600000));return c.createElement("button",{type:"button",onClick:()=>window.dispatchEvent(new CustomEvent("chalked-open-health",{detail:{tab:"fast"}})),style:{marginLeft:"6px",padding:"2px 8px",borderRadius:"999px",fontSize:"10.5px",fontWeight:"700",background:"rgb(var(--yellow-rgb) / .14)",border:"1px solid rgb(var(--yellow-rgb) / .5)",color:"var(--yellow)",textTransform:"none"}},`⚡ Fasted ${fh}h`)})()),d?c.createElement("input",{autoFocus:!0,value:T,maxLength:24,"aria-label":"Workout name",onChange:s=>C(s.target.value),onBlur:sp,onKeyDown:s=>{s.key==="Enter"&&s.target.blur()},className:"chalk-input rounded px-2 py-1 mt-1 font-chalk-heading text-3xl sm:text-4xl text-[#f6e05e] w-full max-w-[16rem]"}):c.createElement("div",{className:"relative"},c.createElement("h1",{"data-testid":"title",className:"m-0 font-normal"},c.createElement("button",{type:"button",onClick:()=>{Fe(s=>!s),kl(!1)},"aria-haspopup":"listbox","aria-expanded":cu,className:"text-left mt-0.5 pr-1"},c.createElement("span",{className:"font-chalk-heading text-4xl sm:text-5xl font-bold tracking-wide break-words"},/\b(day|workout|session)\b/i.test(t)?t:`${t} Day`),c.createElement("span",{className:`inline-block align-middle ml-1.5 text-[#f6e05e] transition-transform ${cu?"rotate-180":""}`},c.createElement(Q,{d:U.chev,className:"w-7 h-7"})))),cu&&c.createElement(c.Fragment,null,c.createElement("div",{className:"fixed inset-0 z-30",onClick:()=>{Fe(!1),kl(!1)}}),c.createElement("div",{"data-testid":"wkmenu",role:"listbox","aria-label":"Workouts",className:"absolute z-40 left-0 top-full mt-1 min-w-[16rem] max-w-[calc(100vw-2rem)] rounded-xl border-2 border-dashed border-[#f6e05e]/50 chalkboard-surface p-2 shadow-2xl"},Object.keys(n).map(s=>{let isC=__chalkedIsCardioSplit(s,n[s]);return c.createElement("button",{key:s,type:"button",role:"option","aria-selected":s===t,onClick:()=>{e(s),Fe(!1),kl(!1)},className:`w-full text-left px-3 py-2 rounded-lg font-chalk-heading text-2xl break-words flex items-center justify-between gap-2 ${s===t?"text-[#f6e05e] bg-[#f6e05e]/10":"text-[#f3f4ef]/80 hover:text-[#f3f4ef]"}`},c.createElement("span",null,s),isC&&c.createElement("span",{style:{fontSize:"11px",padding:"2px 7px",borderRadius:"999px",border:"1px solid rgb(var(--blue-rgb) / .55)",color:"var(--blue)",background:"rgb(var(--blue-rgb) / .12)",fontFamily:"'Schoolbell',cursive"}},"Cardio"))}),c.createElement("div",{className:"mt-1 pt-2 border-t border-dashed border-[#f3f4ef]/20 flex flex-wrap gap-2 font-chalk-body text-base px-1 pb-1"},c.createElement("button",{type:"button",onClick:op,className:"px-2.5 py-1 rounded-lg border border-[#f6e05e]/50 text-[#f6e05e]"},"+ New workout"),c.createElement("button",{type:"button",onClick:rp,className:"px-2.5 py-1 rounded-lg border border-[#90cdf4]/50 text-[#90cdf4]"},"Duplicate"),c.createElement("button",{type:"button",onClick:()=>{let s=go(`${t} (Machine)`.slice(0,24)),p=Date.now(),swapped=0,x=(n[t]||[]).map((S,b)=>{let eq=__chalkedMachineEquivalent(S.name),z=`${S.id}-m${p}${b}`;if(eq&&eq.name!==S.name)swapped++;return{...S,id:z,name:eq?eq.name:S.name,type:eq?eq.type:S.type,ss:S.ss?`${S.ss}-m${p}`:void 0,sets:S.sets.map((O,D)=>({...O,id:`${z}-s${D}`,last:eq&&eq.name!==S.name?"New":O.last,completed:!1}))}});u(S=>({...S,[s]:x}));e(s);Fe(!1);Ml(swapped>0?`Created ${s} (${swapped} machine swaps)`:`Created ${s}`)},className:"px-2.5 py-1 rounded-lg border border-[#90cdf4]/60 bg-[#90cdf4]/10 text-[#90cdf4]"},"Machine version"),c.createElement("button",{type:"button",onClick:()=>{Fe(!1),C(t),v(!0)},className:"px-2.5 py-1 rounded-lg border border-[#f3f4ef]/25 text-[#f3f4ef]/75"},"Rename"),c.createElement("button",{type:"button",onClick:()=>xo(-1),disabled:Object.keys(n)[0]===t,className:"px-2.5 py-1 rounded-lg border border-[#f3f4ef]/25 text-[#f3f4ef]/75 disabled:opacity-30"},"\u2191 Move up"),c.createElement("button",{type:"button",onClick:()=>xo(1),disabled:Object.keys(n).slice(-1)[0]===t,className:"px-2.5 py-1 rounded-lg border border-[#f3f4ef]/25 text-[#f3f4ef]/75 disabled:opacity-30"},"\u2193 Move down"),fo?c.createElement("span",{className:"flex flex-wrap items-center gap-2 text-[#feb2b2]"},"Delete \u201C",t,"\u201D?",c.createElement("button",{type:"button",onClick:dp,className:"px-2.5 py-1 rounded-lg border border-[#feb2b2] bg-[#feb2b2]/15"},"Yes, delete"),c.createElement("button",{type:"button",onClick:()=>kl(!1),className:"px-2 py-1 text-[#f3f4ef]/70"},"Cancel")):c.createElement("button",{type:"button",onClick:()=>kl(!0),disabled:Object.keys(n).length<=1,className:"px-2.5 py-1 rounded-lg border border-[#feb2b2]/40 text-[#feb2b2] disabled:opacity-30"},"Delete workout")))))),c.createElement("div",{className:"col-start-1"},c.createElement("p",{className:"font-chalk-body text-lg text-[#f6e05e]"},mp),c.createElement("p",{className:"font-chalk-body text-sm text-[#f3f4ef]/60"},me.done," / ",me.total," sets done",me.vol>0&&c.createElement("span",{className:"text-[#90cdf4] ml-2"},"\u2022 ",me.vol.toLocaleString()," lbs")))),c.createElement("div",{className:"mt-4 px-4 py-3 rounded-xl border border-dashed border-[#f6e05e]/40 bg-[#141d1a]/60 flex items-center justify-between gap-3"},c.createElement("div",{className:"flex items-center gap-5"},c.createElement("div",null,c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] uppercase tracking-wider"},"Workout"),c.createElement("p",{className:"font-chalk-heading text-3xl sm:text-4xl font-bold text-[#f6e05e] tabular-nums leading-none"},xh(M.elapsed)))),c.createElement("div",{className:"flex items-center gap-2"},c.createElement("button",{type:"button",onClick:()=>m(s=>({...s,running:!s.running})),"aria-label":M.running?"Pause workout timer":"Start workout timer",className:"p-2.5 rounded-lg border border-[#f6e05e]/40 text-[#f6e05e] hover:bg-[#f6e05e]/15"},c.createElement(Q,{d:M.running?U.pause:U.play})),c.createElement("button",{type:"button",onClick:()=>m({running:!1,elapsed:0,sinceSet:0}),"aria-label":"Reset workout timer",className:"p-2.5 rounded-lg border border-[#f3f4ef]/25 text-[#f3f4ef]/60 hover:text-[#feb2b2] hover:border-[#feb2b2]/40"},c.createElement(Q,{d:U.reset})))),Jh&&c.createElement("div",{"data-testid":"backup-nag",className:"mb-4 px-4 py-2.5 rounded-xl border border-dashed border-[#feb2b2]/50 bg-[#141d1a]/60 flex flex-wrap items-center justify-between gap-2 font-chalk-body text-base"},c.createElement("span",{className:"text-[#f3f4ef]/85"},K.lastBackup?"It has been over a month since your last backup.":"You have not backed up your workouts yet."),c.createElement("span",{className:"flex gap-2"},c.createElement("button",{type:"button",onClick:ro,className:"px-3 py-1 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e]"},"Back up now"),c.createElement("button",{type:"button",onClick:()=>Ol("nagSnooze",Date.now()),className:"px-3 py-1 text-[#f3f4ef]/60"},"Later"))),Pa&&c.createElement("div",{className:"mb-5 px-4 py-2.5 rounded-xl border border-dashed border-[#90cdf4]/35 bg-[#141d1a]/60 flex flex-wrap items-center justify-between gap-2 font-chalk-body text-sm sm:text-base"},c.createElement("div",{className:"flex items-center gap-2 text-[#90cdf4]"},c.createElement(Q,{d:U.clock}),c.createElement("span",null,"Last performed: ",c.createElement("strong",{className:"text-[#f6e05e] font-normal"},Pa.date))),c.createElement("div",{className:"text-[#f3f4ef]/70"},Pa.completedSets," sets completed",Pa.totalVolume>0&&c.createElement("span",{className:"text-[#90cdf4] ml-2"},"\u2022 ",Pa.totalVolume.toLocaleString()," lbs"))),c.createElement("main",{className:"space-y-5"},ke.map((s,p)=>{if(s.cardioMode)return c.createElement(__ChalkedCardioTile,{key:s.id,ex:s,settings:K,toast:Ml,onUpdateSets:fn=>ea(s.id,fn),onUpdateField:(f,v)=>fu(s.id,f,v),onErase:()=>lp(s.id),onMarkDone:bId=>$h(s,bId)});let x=Nh(ke,p),S=s.sets.length>0&&s.sets.every(b=>b.completed);return c.createElement("section",{key:s.id,onPointerDown:()=>window.dispatchEvent(new CustomEvent("chalked-focus-ex",{detail:s.id})),onFocus:()=>window.dispatchEvent(new CustomEvent("chalked-focus-ex",{detail:s.id})),style:x?{borderLeft:"4px dashed rgb(var(--blue-rgb) / .7)"}:void 0,className:`chalk-card rounded-xl p-4 sm:p-5 transition-opacity ${S?"opacity-80":""}`},c.createElement("div",{className:"flex items-start justify-between gap-3 mb-3"},c.createElement("div",null,x&&c.createElement("p",{"data-testid":"ss-label",className:"font-chalk-body text-xs text-[#90cdf4] uppercase tracking-wider mb-0.5"},"Superset",x.next?` \xB7 then ${x.next}`:" \xB7 rest after this"),c.createElement("h2",{className:`font-chalk-heading text-2xl sm:text-3xl font-bold tracking-wide ${S?"text-[#f6e05e] chalk-strike":""}`},s.name),c.createElement("div",{className:"flex items-center flex-wrap gap-2 mt-0.5 font-chalk-body text-sm"},c.createElement("span",{className:`px-2 py-0.5 rounded border ${s.type==="compound"?"border-[#90cdf4]/40 text-[#90cdf4]":"border-[#feb2b2]/40 text-[#feb2b2]"}`},s.type==="compound"?"Compound":"Isolation"),c.createElement("span",{className:"text-[#f3f4ef]/50 flex items-center gap-1"},c.createElement(Q,{d:U.clock,className:"w-3.5 h-3.5"}),c.createElement("select",{"aria-label":"Rest time",value:s.restSeconds,onChange:b=>fu(s.id,"restSeconds",Number(b.target.value)),className:"bg-transparent text-[#f3f4ef]/60 font-chalk-body text-sm outline-none cursor-pointer"},[...new Set([30,45,60,90,120,150,180,240,300,s.restSeconds])].sort((b,z)=>b-z).map(b=>c.createElement("option",{key:b,value:b,className:"bg-[#0b2316]"},Gi(b)," rest")))),c.createElement("span",{className:"text-[#f3f4ef]/50 flex items-center gap-1"},c.createElement("select",{"aria-label":"Goal reps",value:s.goalReps||Il(s.type),onChange:b=>fu(s.id,"goalReps",Number(b.target.value)),className:"bg-transparent text-[#f3f4ef]/60 font-chalk-body text-sm outline-none cursor-pointer"},Array.from({length:30},(b,z)=>z+1).map(b=>c.createElement("option",{key:b,value:b,className:"bg-[#0b2316]"},"Goal ",b," reps")))),c.createElement("button",{type:"button",onClick:()=>A({mode:"swap",exId:s.id}),className:"flex items-center gap-1 text-[#f6e05e]/80 hover:text-[#f6e05e]"},c.createElement(Q,{d:U.swap,className:"w-3.5 h-3.5"}),"Swap"),p>0&&c.createElement("button",{type:"button",onClick:()=>Ph(s.id),"aria-label":x&&x.linked?"Unlink superset":"Superset with previous exercise",title:"Superset with the exercise above",className:`flex items-center gap-1 ${x&&x.linked?"text-[#90cdf4]":"text-[#f3f4ef]/60 hover:text-[#90cdf4]"}`},c.createElement(Q,{d:U.link,className:"w-3.5 h-3.5"}),x&&x.linked?"Unlink":"Superset"),c.createElement("button",{type:"button","aria-label":"Move exercise up",onClick:()=>yo(s.id,-1),className:"px-1 text-[#f3f4ef]/60 hover:text-[#f6e05e]"},c.createElement(Q,{d:U.up,className:"w-4 h-4"})),c.createElement("button",{type:"button","aria-label":"Move exercise down",onClick:()=>yo(s.id,1),className:"px-1 text-[#f3f4ef]/60 hover:text-[#f6e05e]"},c.createElement(Q,{d:U.down,className:"w-4 h-4"})))),c.createElement("button",{type:"button",onClick:()=>$a(s),"aria-label":`Show how to do ${s.name}`,title:"Tap for a bigger demo",className:"flex-shrink-0 rounded-lg hover:bg-[#f3f4ef]/5"},c.createElement(wh,{name:s.name})),c.createElement("button",{onClick:()=>lp(s.id),title:"Erase exercise","aria-label":"Erase exercise",className:"p-2 text-[#f3f4ef]/30 hover:text-[#feb2b2] transition-colors rounded-lg"},c.createElement(Q,{d:U.trash}))),po[s.name]>0&&c.createElement("p",{"data-testid":"e1rm",className:"mb-2 font-chalk-body text-sm text-[#90cdf4]/80"},"Est. 1RM: ",Math.round(po[s.name])," lbs"),(()=>{let b=ip(s),z=s.sets.filter(O=>!O.warmup&&!O.completed);return!b||!z.length||z.every(O=>String(O.weight)===String(b.weight)&&String(O.reps)===String(b.reps))?null:c.createElement("div",{"data-testid":"suggest",className:"mb-3 px-3 py-2 rounded-lg border border-dashed border-[#90cdf4]/50 bg-[#90cdf4]/5 flex items-center justify-between gap-3 font-chalk-body"},c.createElement("p",{className:"text-sm sm:text-base text-[#f3f4ef]/85 leading-snug"},c.createElement("span",{className:"text-[#90cdf4]"},b.up?"Level up":"Stay put",":")," ",b.weight," lbs \xD7 ",b.reps,c.createElement("span",{className:"block text-xs text-[#f3f4ef]/55"},b.up?`You hit ${b.reps} reps at ${b.from} lbs on ${b.date}`:`Aim for ${b.reps} reps on every set at ${b.from} lbs (${b.date})`)),b.up&&c.createElement("button",{type:"button",onClick:()=>cp(s,b),className:"flex-shrink-0 px-3 py-1.5 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e] hover:bg-[#f6e05e]/25 text-base"},"Apply"))})(),c.createElement("div",{style:{display:"grid",gridTemplateColumns:"26px 1.15fr 64px 1fr 40px",gap:"6px",alignItems:"center"},className:"text-xs sm:text-sm font-chalk-body text-[#f3f4ef]/50 pb-1.5 border-b border-[#f3f4ef]/10"},c.createElement("div",{className:"text-center"},"Set"),c.createElement("div",null,"Weight (lbs)"),c.createElement("div",null,"Reps"),c.createElement("div",{className:"text-right pr-1"},"Previous"),c.createElement("div",{className:"text-center"},"Done")),c.createElement("div",{className:"divide-y divide-[#f3f4ef]/10"},s.sets.map((b,z)=>{
+},[st,t,n,K,me.done]);window.__chalkedBack=()=>window.__chalkedCrewTrayOpen?(window.dispatchEvent(new Event("chalked-close-crew-tray")),!0):window.__chalkedStudioOpen?(window.dispatchEvent(new Event("chalked-close-studio")),!0):window.__chalkedProfileOpen?(window.dispatchEvent(new Event("chalked-close-profile")),!0):window.__chalkedBreatheOpen?(window.dispatchEvent(new Event("chalked-close-breathe")),!0):window.__chalkedHealthOpen?(window.dispatchEvent(new Event("chalked-close-health")),!0):cardioLibOpen?(setCardioLibOpen(!1),!0):window.__chalkedCrewOpen?(window.dispatchEvent(new Event("chalked-close-crew")),!0):window.__chalkedBossOpen?(window.dispatchEvent(new Event("chalked-close-bosses")),!0):window.__chalkedMuscleOpen?(window.dispatchEvent(new Event("chalked-close-muscles")),!0):nu?(uu(null),!0):w?(k(null),!0):j?(su(),!0):ze?($a(null),!0):$i?(We(null),!0):fo?(kl(!1),!0):no?(Pi(!1),!0):uo?(tc(!1),!0):to?(Ae(!1),!0):eo?(Ki(!1),!0):lo?(Fi(!1),!0):cu?(Fe(!1),!0):o?(r(!1),!0):Ii==="weights"?(iu("start"),!0):!homeView?(setHomeView(!0),!0):!1;let vo=Dh.filter(s=>(X==="All"||(X==="Machines"?__chalkedIsMachine(s.name):s.group===X))&&s.name.toLowerCase().includes(B.trim().toLowerCase())),su=()=>{A(null),q(""),de("All")},fp=s=>{let p=`lib-${Date.now()}`,x={id:p,name:s.name,type:s.type,restSeconds:120,goalReps:Il(s.type),sets:__chalkedBuildSetsFromLast(p,s.name,Il(s.type),st,n,K.autoFillLast,3)};u(S=>({...S,[t]:j.mode==="swap"?S[t].map(b=>b.id===j.exId?{...x,ss:b.ss}:b):[...S[t],x]})),su()},sp=()=>{let s=T.trim().slice(0,24);if(v(!1),!s||s===t||Object.prototype.hasOwnProperty.call(n,s))return;let p=x=>Object.fromEntries(Object.entries(x).map(([S,b])=>[S===t?s:S,b]));u(p),a(p),e(s)},go=s=>{let p=s,x=2;for(;Object.prototype.hasOwnProperty.call(n,p);)p=`${s} ${x++}`;return p},op=()=>{let s=go("New workout");u(p=>({...p,[s]:[]})),e(s),Fe(!1)},rp=()=>{let s=go(`${t} copy`.slice(0,24)),p=Date.now(),x=(n[t]||[]).map((S,b)=>{let z=`${S.id}-c${p}${b}`;return{...S,id:z,ss:S.ss?`${S.ss}-c${p}`:void 0,sets:S.sets.map((O,D)=>({...O,id:`${z}-s${D}`,completed:!1}))}});u(S=>({...S,[s]:x})),e(s),Fe(!1)},xo=s=>u(p=>{let x=Object.keys(p),S=x.indexOf(t),b=S+s;return S<0||b<0||b>=x.length?p:([x[S],x[b]]=[x[b],x[S]],Object.fromEntries(x.map(z=>[z,p[z]])))}),dp=()=>{let s=Object.keys(n);if(kl(!1),s.length<=1){Ml("Keep at least one workout");return}let p=s.filter(D=>D!==t),x=p[Math.min(s.indexOf(t),p.length-1)],S=t,b=s.indexOf(S),z=n[S],O=l[S];u(D=>{let W={...D};return delete W[t],W}),a(D=>{let W={...D};return delete W[t],W}),e(x),Fe(!1),cc(`Deleted \u201C${S}\u201D`,()=>{u(D=>{if(Object.prototype.hasOwnProperty.call(D,S))return D;let W=Object.keys(D);return W.splice(Math.min(b,W.length),0,S),Object.fromEntries(W.map(Ut=>[Ut,Ut===S?z:D[Ut]]))}),O&&a(D=>({...D,[S]:O})),e(S)})},mp=new Date().toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"}),hp=i.total>0?Math.max(0,Math.min(100,i.remaining/i.total*100)):0,Pa=l[t];return c.createElement("div",{className:"min-h-screen chalkboard-surface text-[#f3f4ef] relative overflow-x-hidden fold-root"},c.createElement("svg",{width:"0",height:"0",style:{position:"absolute"},"aria-hidden":"true"},c.createElement("filter",{id:"chalk",x:"-5%",y:"-5%",width:"110%",height:"110%"},c.createElement("feTurbulence",{type:"fractalNoise",baseFrequency:"0.9",numOctaves:"2",result:"n"}),c.createElement("feDisplacementMap",{in:"SourceGraphic",in2:"n",scale:"2.2"}))),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-0 swipes"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-0 smudge"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-0 streaks"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-0 grain opacity-15"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-0 dust opacity-35"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-30 dust dust2 opacity-15"}),c.createElement("div",{"aria-hidden":"true",className:"pointer-events-none fixed inset-0 z-30 streaks opacity-20"}),homeView?c.createElement(__ChalkedHomeDashboard,{history:st,badges:ve,settings:K,curSplit:t,curExCount:ke.length,lastPerformed:Pa,workoutRunning:M.running,elapsed:M.elapsed,onOpenWorkouts:()=>setHomeView(!1),onOpenBadges:()=>Fi(!0),onOpenAnalytics:()=>Pi(!0),onOpenSettings:()=>Ae(!0)}):c.createElement("div",{className:"relative z-10 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-44 fold-shell"},c.createElement("div",{className:"fold-split"},c.createElement("div",{className:"fold-left min-w-0"},c.createElement("header",{className:"grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 pb-5 border-b border-dashed border-[#f3f4ef]/20"},c.createElement("div",{className:"col-start-2 row-start-1 row-span-2 self-start"},c.createElement(Mh,null)),c.createElement("div",null,c.createElement("div",{className:"flex items-center gap-2 text-[#90cdf4] font-chalk-body text-sm tracking-wide uppercase"},c.createElement("button",{type:"button",onClick:()=>setHomeView(!0),"aria-label":"Back to Home",className:"-ml-1 px-2.5 py-1 rounded-xl border border-[#f6e05e]/50 bg-[#f6e05e]/10 text-[#f6e05e] font-chalk-body text-xs font-bold normal-case tracking-normal"},"← Home"),c.createElement(Q,{d:U.dumbbell}),c.createElement("span",null,(()=>{let et=__chalkedEffectiveThemeId(K);return et==="ironman"?"CHALKED // MECH HUD":et==="thor"?"CHALKED // STORM":et==="hulk"?"CHALKED // BEAST":et==="spidey"?"CHALKED // NIGHT WEB":et==="sovereign"?"⚡ IRON SOVEREIGN":et==="panther"?"🐾 SHADOW PANTHER":et==="merc"?"⚔️ CRIMSON MERC":et==="sorcerer"?"✨ ASTRAL SORCERER":et==="pirate"?"⚓ BLACK CHALK":et==="viking"?"ᛟ VALHALLA ᛟ":et==="boricua"?"★ BORICUA REINA":et==="valkyrie"?"♛ VALKYRIE ♛":et==="samurai"?"⚔️ RONIN DOJO":et==="spartan"?"🛡️ SPARTAN ARENA":et==="shinobi"?"🌙 SHADOW SHINOBI":et==="aztec"?"☀️ AZTEC SUN":et==="mexico"?"★ VIVA MÉXICO":et==="brasil"?"★ BRASIL CARNAVAL":et==="dominicana"?"★ QUISQUEYA ★":et==="italia"?"★ ITALIA ★":et==="colombia"?"★ COLOMBIA ★":et==="jamaica"?"★ JAMAICA IRIE":"Chalked"})()),(()=>{let fs=__chalkedGetFastState();if(!fs.active||!fs.startAt)return null;let fh=Math.max(0,Math.floor((Date.now()-fs.startAt)/3600000));return c.createElement("button",{type:"button",onClick:()=>window.dispatchEvent(new CustomEvent("chalked-open-health",{detail:{tab:"fast"}})),style:{marginLeft:"6px",padding:"2px 8px",borderRadius:"999px",fontSize:"10.5px",fontWeight:"700",background:"rgb(var(--yellow-rgb) / .14)",border:"1px solid rgb(var(--yellow-rgb) / .5)",color:"var(--yellow)",textTransform:"none"}},`⚡ Fasted ${fh}h`)})()),d?c.createElement("input",{autoFocus:!0,value:T,maxLength:24,"aria-label":"Workout name",onChange:s=>C(s.target.value),onBlur:sp,onKeyDown:s=>{s.key==="Enter"&&s.target.blur()},className:"chalk-input rounded px-2 py-1 mt-1 font-chalk-heading text-3xl sm:text-4xl text-[#f6e05e] w-full max-w-[16rem]"}):c.createElement("div",{className:"relative"},c.createElement("h1",{"data-testid":"title",className:"m-0 font-normal"},c.createElement("button",{type:"button",onClick:()=>{Fe(s=>!s),kl(!1)},"aria-haspopup":"listbox","aria-expanded":cu,className:"text-left mt-0.5 pr-1"},c.createElement("span",{className:"font-chalk-heading text-4xl sm:text-5xl font-bold tracking-wide break-words"},/\b(day|workout|session)\b/i.test(t)?t:`${t} Day`),c.createElement("span",{className:`inline-block align-middle ml-1.5 text-[#f6e05e] transition-transform ${cu?"rotate-180":""}`},c.createElement(Q,{d:U.chev,className:"w-7 h-7"})))),cu&&c.createElement(c.Fragment,null,c.createElement("div",{className:"fixed inset-0 z-30",onClick:()=>{Fe(!1),kl(!1)}}),c.createElement("div",{"data-testid":"wkmenu",role:"listbox","aria-label":"Workouts",className:"absolute z-40 left-0 top-full mt-1 min-w-[16rem] max-w-[calc(100vw-2rem)] rounded-xl border-2 border-dashed border-[#f6e05e]/50 chalkboard-surface p-2 shadow-2xl"},Object.keys(n).map(s=>{let isC=__chalkedIsCardioSplit(s,n[s]);return c.createElement("button",{key:s,type:"button",role:"option","aria-selected":s===t,onClick:()=>{e(s),Fe(!1),kl(!1)},className:`w-full text-left px-3 py-2 rounded-lg font-chalk-heading text-2xl break-words flex items-center justify-between gap-2 ${s===t?"text-[#f6e05e] bg-[#f6e05e]/10":"text-[#f3f4ef]/80 hover:text-[#f3f4ef]"}`},c.createElement("span",null,s),isC&&c.createElement("span",{style:{fontSize:"11px",padding:"2px 7px",borderRadius:"999px",border:"1px solid rgb(var(--blue-rgb) / .55)",color:"var(--blue)",background:"rgb(var(--blue-rgb) / .12)",fontFamily:"'Schoolbell',cursive"}},"Cardio"))}),c.createElement("div",{className:"mt-1 pt-2 border-t border-dashed border-[#f3f4ef]/20 flex flex-wrap gap-2 font-chalk-body text-base px-1 pb-1"},c.createElement("button",{type:"button",onClick:op,className:"px-2.5 py-1 rounded-lg border border-[#f6e05e]/50 text-[#f6e05e]"},"+ New workout"),c.createElement("button",{type:"button",onClick:rp,className:"px-2.5 py-1 rounded-lg border border-[#90cdf4]/50 text-[#90cdf4]"},"Duplicate"),c.createElement("button",{type:"button",onClick:()=>{let s=go(`${t} (Machine)`.slice(0,24)),p=Date.now(),swapped=0,x=(n[t]||[]).map((S,b)=>{let eq=__chalkedMachineEquivalent(S.name),z=`${S.id}-m${p}${b}`;if(eq&&eq.name!==S.name)swapped++;return{...S,id:z,name:eq?eq.name:S.name,type:eq?eq.type:S.type,ss:S.ss?`${S.ss}-m${p}`:void 0,sets:S.sets.map((O,D)=>({...O,id:`${z}-s${D}`,last:eq&&eq.name!==S.name?"New":O.last,completed:!1}))}});u(S=>({...S,[s]:x}));e(s);Fe(!1);Ml(swapped>0?`Created ${s} (${swapped} machine swaps)`:`Created ${s}`)},className:"px-2.5 py-1 rounded-lg border border-[#90cdf4]/60 bg-[#90cdf4]/10 text-[#90cdf4]"},"Machine version"),c.createElement("button",{type:"button",onClick:()=>{Fe(!1),C(t),v(!0)},className:"px-2.5 py-1 rounded-lg border border-[#f3f4ef]/25 text-[#f3f4ef]/75"},"Rename"),c.createElement("button",{type:"button",onClick:()=>xo(-1),disabled:Object.keys(n)[0]===t,className:"px-2.5 py-1 rounded-lg border border-[#f3f4ef]/25 text-[#f3f4ef]/75 disabled:opacity-30"},"\u2191 Move up"),c.createElement("button",{type:"button",onClick:()=>xo(1),disabled:Object.keys(n).slice(-1)[0]===t,className:"px-2.5 py-1 rounded-lg border border-[#f3f4ef]/25 text-[#f3f4ef]/75 disabled:opacity-30"},"\u2193 Move down"),fo?c.createElement("span",{className:"flex flex-wrap items-center gap-2 text-[#feb2b2]"},"Delete \u201C",t,"\u201D?",c.createElement("button",{type:"button",onClick:dp,className:"px-2.5 py-1 rounded-lg border border-[#feb2b2] bg-[#feb2b2]/15"},"Yes, delete"),c.createElement("button",{type:"button",onClick:()=>kl(!1),className:"px-2 py-1 text-[#f3f4ef]/70"},"Cancel")):c.createElement("button",{type:"button",onClick:()=>kl(!0),disabled:Object.keys(n).length<=1,className:"px-2.5 py-1 rounded-lg border border-[#feb2b2]/40 text-[#feb2b2] disabled:opacity-30"},"Delete workout")))))),c.createElement("div",{className:"col-start-1"},c.createElement("p",{className:"font-chalk-body text-lg text-[#f6e05e]"},mp),c.createElement("p",{className:"font-chalk-body text-sm text-[#f3f4ef]/60"},me.done," / ",me.total," sets done",me.vol>0&&c.createElement("span",{className:"text-[#90cdf4] ml-2"},"\u2022 ",me.vol.toLocaleString()," lbs")))),c.createElement("div",{className:"mt-4 px-4 py-3 rounded-xl border border-dashed border-[#f6e05e]/40 bg-[#141d1a]/60 flex items-center justify-between gap-3"},c.createElement("div",{className:"flex items-center gap-5"},c.createElement("div",null,c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] uppercase tracking-wider"},"Workout"),c.createElement("p",{className:"font-chalk-heading text-3xl sm:text-4xl font-bold text-[#f6e05e] tabular-nums leading-none"},xh(M.elapsed)))),c.createElement("div",{className:"flex items-center gap-2"},c.createElement("button",{type:"button",onClick:()=>m(s=>({...s,running:!s.running})),"aria-label":M.running?"Pause workout timer":"Start workout timer",className:"p-2.5 rounded-lg border border-[#f6e05e]/40 text-[#f6e05e] hover:bg-[#f6e05e]/15"},c.createElement(Q,{d:M.running?U.pause:U.play})),c.createElement("button",{type:"button",onClick:()=>m({running:!1,elapsed:0,sinceSet:0}),"aria-label":"Reset workout timer",className:"p-2.5 rounded-lg border border-[#f3f4ef]/25 text-[#f3f4ef]/60 hover:text-[#feb2b2] hover:border-[#feb2b2]/40"},c.createElement(Q,{d:U.reset})))),Jh&&c.createElement("div",{"data-testid":"backup-nag",className:"mb-4 px-4 py-2.5 rounded-xl border border-dashed border-[#feb2b2]/50 bg-[#141d1a]/60 flex flex-wrap items-center justify-between gap-2 font-chalk-body text-base"},c.createElement("span",{className:"text-[#f3f4ef]/85"},K.lastBackup?"It has been over a month since your last backup.":"You have not backed up your workouts yet."),c.createElement("span",{className:"flex gap-2"},c.createElement("button",{type:"button",onClick:ro,className:"px-3 py-1 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e]"},"Back up now"),c.createElement("button",{type:"button",onClick:()=>Ol("nagSnooze",Date.now()),className:"px-3 py-1 text-[#f3f4ef]/60"},"Later"))),Pa&&c.createElement("div",{className:"mb-5 px-4 py-2.5 rounded-xl border border-dashed border-[#90cdf4]/35 bg-[#141d1a]/60 flex flex-wrap items-center justify-between gap-2 font-chalk-body text-sm sm:text-base"},c.createElement("div",{className:"flex items-center gap-2 text-[#90cdf4]"},c.createElement(Q,{d:U.clock}),c.createElement("span",null,"Last performed: ",c.createElement("strong",{className:"text-[#f6e05e] font-normal"},Pa.date))),c.createElement("div",{className:"text-[#f3f4ef]/70"},Pa.completedSets," sets completed",Pa.totalVolume>0&&c.createElement("span",{className:"text-[#90cdf4] ml-2"},"\u2022 ",Pa.totalVolume.toLocaleString()," lbs"))),c.createElement("main",{className:"space-y-5"},ke.map((s,p)=>{if(s.cardioMode)return c.createElement(__ChalkedCardioTile,{key:s.id,ex:s,settings:K,toast:Ml,onUpdateSets:fn=>ea(s.id,fn),onUpdateField:(f,v)=>fu(s.id,f,v),onErase:()=>lp(s.id),onMarkDone:bId=>$h(s,bId)});let x=Nh(ke,p),S=s.sets.length>0&&s.sets.every(b=>b.completed);return c.createElement("section",{key:s.id,onPointerDown:()=>window.dispatchEvent(new CustomEvent("chalked-focus-ex",{detail:s.id})),onFocus:()=>window.dispatchEvent(new CustomEvent("chalked-focus-ex",{detail:s.id})),style:x?{borderLeft:"4px dashed rgb(var(--blue-rgb) / .7)"}:void 0,className:`chalk-card rounded-xl p-4 sm:p-5 transition-opacity ${S?"opacity-80":""}`},c.createElement("div",{className:"flex items-start justify-between gap-3 mb-3"},c.createElement("div",null,x&&c.createElement("p",{"data-testid":"ss-label",className:"font-chalk-body text-xs text-[#90cdf4] uppercase tracking-wider mb-0.5"},"Superset",x.next?` \xB7 then ${x.next}`:" \xB7 rest after this"),c.createElement("h2",{className:`font-chalk-heading text-2xl sm:text-3xl font-bold tracking-wide ${S?"text-[#f6e05e] chalk-strike":""}`},s.name),c.createElement("div",{className:"flex items-center flex-wrap gap-2 mt-0.5 font-chalk-body text-sm"},c.createElement("span",{className:`px-2 py-0.5 rounded border ${s.type==="compound"?"border-[#90cdf4]/40 text-[#90cdf4]":"border-[#feb2b2]/40 text-[#feb2b2]"}`},s.type==="compound"?"Compound":"Isolation"),c.createElement("span",{className:"text-[#f3f4ef]/50 flex items-center gap-1"},c.createElement(Q,{d:U.clock,className:"w-3.5 h-3.5"}),c.createElement("select",{"aria-label":"Rest time",value:s.restSeconds,onChange:b=>fu(s.id,"restSeconds",Number(b.target.value)),className:"bg-transparent text-[#f3f4ef]/60 font-chalk-body text-sm outline-none cursor-pointer"},[...new Set([30,45,60,90,120,150,180,240,300,s.restSeconds])].sort((b,z)=>b-z).map(b=>c.createElement("option",{key:b,value:b,className:"bg-[#0b2316]"},Gi(b)," rest")))),c.createElement("span",{className:"text-[#f3f4ef]/50 flex items-center gap-1"},c.createElement("select",{"aria-label":"Goal reps",value:s.goalReps||Il(s.type),onChange:b=>fu(s.id,"goalReps",Number(b.target.value)),className:"bg-transparent text-[#f3f4ef]/60 font-chalk-body text-sm outline-none cursor-pointer"},Array.from({length:30},(b,z)=>z+1).map(b=>c.createElement("option",{key:b,value:b,className:"bg-[#0b2316]"},"Goal ",b," reps")))),c.createElement("button",{type:"button",onClick:()=>A({mode:"swap",exId:s.id}),className:"flex items-center gap-1 text-[#f6e05e]/80 hover:text-[#f6e05e]"},c.createElement(Q,{d:U.swap,className:"w-3.5 h-3.5"}),"Swap"),p>0&&c.createElement("button",{type:"button",onClick:()=>Ph(s.id),"aria-label":x&&x.linked?"Unlink superset":"Superset with previous exercise",title:"Superset with the exercise above",className:`flex items-center gap-1 ${x&&x.linked?"text-[#90cdf4]":"text-[#f3f4ef]/60 hover:text-[#90cdf4]"}`},c.createElement(Q,{d:U.link,className:"w-3.5 h-3.5"}),x&&x.linked?"Unlink":"Superset"),c.createElement("button",{type:"button","aria-label":"Move exercise up",onClick:()=>yo(s.id,-1),className:"px-1 text-[#f3f4ef]/60 hover:text-[#f6e05e]"},c.createElement(Q,{d:U.up,className:"w-4 h-4"})),c.createElement("button",{type:"button","aria-label":"Move exercise down",onClick:()=>yo(s.id,1),className:"px-1 text-[#f3f4ef]/60 hover:text-[#f6e05e]"},c.createElement(Q,{d:U.down,className:"w-4 h-4"})))),c.createElement("button",{type:"button",onClick:()=>$a(s),"aria-label":`Show how to do ${s.name}`,title:"Tap for a bigger demo",className:"flex-shrink-0 rounded-lg hover:bg-[#f3f4ef]/5"},c.createElement(wh,{name:s.name})),c.createElement("button",{onClick:()=>lp(s.id),title:"Erase exercise","aria-label":"Erase exercise",className:"p-2 text-[#f3f4ef]/30 hover:text-[#feb2b2] transition-colors rounded-lg"},c.createElement(Q,{d:U.trash}))),po[s.name]>0&&c.createElement("p",{"data-testid":"e1rm",className:"mb-2 font-chalk-body text-sm text-[#90cdf4]/80"},"Est. 1RM: ",Math.round(po[s.name])," lbs"),(()=>{let b=ip(s),z=s.sets.filter(O=>!O.warmup&&!O.completed);return!b||!z.length||z.every(O=>String(O.weight)===String(b.weight)&&String(O.reps)===String(b.reps))?null:c.createElement("div",{"data-testid":"suggest",className:"mb-3 px-3 py-2 rounded-lg border border-dashed border-[#90cdf4]/50 bg-[#90cdf4]/5 flex items-center justify-between gap-3 font-chalk-body"},c.createElement("p",{className:"text-sm sm:text-base text-[#f3f4ef]/85 leading-snug"},c.createElement("span",{className:"text-[#90cdf4]"},b.up?"Level up":"Stay put",":")," ",b.weight," lbs \xD7 ",b.reps,c.createElement("span",{className:"block text-xs text-[#f3f4ef]/55"},b.up?`You hit ${b.reps} reps at ${b.from} lbs on ${b.date}`:`Aim for ${b.reps} reps on every set at ${b.from} lbs (${b.date})`)),b.up&&c.createElement("button",{type:"button",onClick:()=>cp(s,b),className:"flex-shrink-0 px-3 py-1.5 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e] hover:bg-[#f6e05e]/25 text-base"},"Apply"))})(),c.createElement("div",{style:{display:"grid",gridTemplateColumns:"26px 1.15fr 64px 1fr 40px",gap:"6px",alignItems:"center"},className:"text-xs sm:text-sm font-chalk-body text-[#f3f4ef]/50 pb-1.5 border-b border-[#f3f4ef]/10"},c.createElement("div",{className:"text-center"},"Set"),c.createElement("div",null,"Weight (lbs)"),c.createElement("div",null,"Reps"),c.createElement("div",{className:"text-right pr-1"},"Previous"),c.createElement("div",{className:"text-center"},"Done")),c.createElement("div",{className:"divide-y divide-[#f3f4ef]/10"},s.sets.map((b,z)=>{
   let lp=__chalkedGetLastSetFor(s.name,z,b,s.sets,st);
   let dispLast=lp?lp.label:(b.last||"New");
   let applyOne=()=>{
@@ -10251,7 +10356,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       c.createElement("div",{className:"flex items-center justify-between mb-3"},
         c.createElement("div",{style:{display:"flex",alignItems:"baseline",gap:"8px"}},
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings"),
-          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/50"},"v4.8.0")
+          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/50"},"v4.9.0")
         ),
         c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Close menu",className:"text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-6 h-6"}))
       ),
@@ -10515,7 +10620,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#90cdf4]"},"Check for Updates"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.8.0 • GitHub Auto-Updater")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.9.0 • GitHub Auto-Updater")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#90cdf4]"},"Check ›")
       ),
