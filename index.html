@@ -222,63 +222,114 @@
     return fb;
   }
 
+  function asStringList(raw) {
+    return Array.isArray(raw) ? raw.filter(x => typeof x === "string" && x.length > 0) : [];
+  }
+
   function parsePostDoc(p, myUid) {
-    const claps = Array.isArray(p.claps) ? p.claps : [];
-    const reactions = (p.reactions && typeof p.reactions === "object") ? p.reactions : {};
-    const rx = {};
-    for (const k of VALID_REACTIONS) rx[k] = Array.isArray(reactions[k]) ? reactions[k] : [];
-    const comments = Array.isArray(p.comments) ? p.comments : [];
+    const legacyClapsArr = Array.isArray(p.claps) ? p.claps : [];
+    const clappedBy = asStringList(p.clappedBy);
+    const rawReactions = (p.reactions && typeof p.reactions === "object") ? p.reactions : {};
+    const rawReactors = (p.reactors && typeof p.reactors === "object") ? p.reactors : {};
+
+    const reactions = {};
+    const myReactions = [];
+    for (const key of VALID_REACTIONS) {
+      const legacyArr = Array.isArray(rawReactions[key]) ? asStringList(rawReactions[key]) : [];
+      const reactorsForKey = [...new Set([...asStringList(rawReactors[key]), ...legacyArr])];
+      const fallbackCount = key === "clap"
+        ? (typeof p.claps === "number" ? p.claps : legacyClapsArr.length)
+        : 0;
+      const rawNum = typeof rawReactions[key] === "number" ? rawReactions[key] : fallbackCount;
+      reactions[key] = Math.max(Number(rawNum) || 0, reactorsForKey.length);
+      const reacted = reactorsForKey.includes(myUid) ||
+        (key === "clap" && (clappedBy.includes(myUid) || legacyClapsArr.includes(myUid)));
+      if (reacted) myReactions.push(key);
+    }
+
+    const rawComments = Array.isArray(p.comments) ? p.comments : [];
+    const comments = [];
+    for (const item of rawComments.slice(-12)) {
+      if (!item || typeof item !== "object") continue;
+      const text = String(item.text || "").trim();
+      if (!text) continue;
+      comments.push({
+        uid: String(item.uid || ""),
+        who: String(item.who || item.name || "Lifter"),
+        text,
+        at: Number(item.at) || 0
+      });
+    }
+
     return {
       id: p._id,
       uid: p.uid || "",
-      name: p.name || "Lifter",
-      type: p.type || "workout",
+      who: p.who || p.name || "Lifter",
+      kind: p.kind || p.type || "workout",
+      tag: p.tag || "SESSION LOGGED",
+      title: p.title || p.headline || "",
+      sub: p.sub || "",
+      strain: p.strain || "",
+      pr: p.pr || "",
       split: p.split || "",
-      headline: p.headline || "",
-      vol: Number(p.vol) || 0,
-      sets: Number(p.sets) || 0,
-      durMin: Number(p.durMin) || 0,
-      prs: Number(p.prs) || 0,
-      isCardio: !!p.isCardio,
-      exercisesJson: p.exercisesJson || "",
-      splitJson: p.splitJson || "",
+      detailJson: p.detailJson || p.exercisesJson || "",
       targetUid: p.targetUid || "",
       createdAt: Number(p.createdAt) || 0,
-      claps,
-      clapCount: claps.length,
-      clappedByMe: claps.includes(myUid),
-      reactions: rx,
-      comments: comments.slice(-20)
+      claps: Number(reactions.clap) || 0,
+      clapped: myReactions.includes("clap"),
+      reactions,
+      myReactions,
+      comments
     };
   }
 
   function parseRaidDoc(r) {
-    const contribs = (r.contributions && typeof r.contributions === "object") ? r.contributions : {};
-    const accepted = Array.isArray(r.acceptedUids) ? r.acceptedUids : [];
-    const invited = Array.isArray(r.invitedUids) ? r.invitedUids : [];
-    const dmg = Object.values(contribs).reduce((a, b) => a + (Number(b) || 0), 0);
+    const accepted = asStringList(r.acceptedUids);
+    const invited = asStringList(r.invitedUids);
+    const rawDmg = (r.damageByUid && typeof r.damageByUid === "object")
+      ? r.damageByUid
+      : ((r.contributions && typeof r.contributions === "object") ? r.contributions : {});
+    const rawNames = (r.namesByUid && typeof r.namesByUid === "object")
+      ? r.namesByUid
+      : ((r.memberNames && typeof r.memberNames === "object") ? r.memberNames : {});
+
+    const damageByUid = {};
+    let sumDmg = 0;
+    for (const k of Object.keys(rawDmg)) {
+      const n = Number(rawDmg[k]) || 0;
+      damageByUid[k] = n;
+      sumDmg += n;
+    }
+    const namesByUid = {};
+    for (const k of Object.keys(rawNames)) {
+      if (rawNames[k] != null) namesByUid[k] = String(rawNames[k]);
+    }
+    const totalDamage = Number(
+      r.totalDamage != null ? r.totalDamage : (r.currentDmg != null ? r.currentDmg : sumDmg)
+    ) || 0;
+
     return {
       id: r._id,
-      bossId: r.bossId || "",
-      bossName: r.bossName || "Raid Boss",
-      targetHp: Number(r.targetHp) || 50000,
-      currentDmg: Number(r.currentDmg != null ? r.currentDmg : dmg) || 0,
-      status: r.status || "active",
       hostUid: r.hostUid || "",
-      hostName: r.hostName || "Host",
-      memberUids: Array.isArray(r.memberUids) ? r.memberUids : [],
-      acceptedUids: accepted,
-      invitedUids: invited,
-      declinedUids: Array.isArray(r.declinedUids) ? r.declinedUids : [],
-      memberNames: (r.memberNames && typeof r.memberNames === "object") ? r.memberNames : {},
-      contributions: contribs,
+      hostName: r.hostName || "Crew",
+      bossName: r.bossName || "Iron Titan",
+      bossIcon: r.bossIcon || "🐉",
+      tier: r.tier || "standard",
+      perLifterHp: Number(r.perLifterHp) || 35000,
+      targetHp: Number(r.targetHp) || 70000,
+      totalDamage,
+      status: r.status || "active",
       createdAt: Number(r.createdAt) || 0,
       expiresAt: Number(r.expiresAt) || 0,
-      defeatedAt: Number(r.defeatedAt) || 0
+      defeatedAt: Number(r.defeatedAt) || 0,
+      acceptedUids: accepted,
+      invitedUids: invited,
+      damageByUid,
+      namesByUid
     };
   }
 
-  async function buildSnapshot(uid, code, name) {
+  async function buildSnapshot(uid, code, name, excludeRaidId) {
     const me = await fsGet("users/" + uid) || {};
     const myWeeks = Array.isArray(me.activeWeeks) ? me.activeWeeks : [];
     const friendUids = [...new Set(Array.isArray(me.friends) ? me.friends : [])].filter(x => x && x !== uid);
@@ -317,16 +368,30 @@
       } catch {}
     }
 
-    const feedUids = [...new Set([uid, ...friendUids])].slice(0, 10);
+    const feedUids = [...new Set([uid, ...friendUids])].slice(0, 30);
     let feed = [];
     try {
+      const inUids = feedUids.slice(0, 10);
       const docs = await fsQuery({
         from: [{ collectionId: "posts" }],
-        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "IN", value: { arrayValue: { values: feedUids.map(toFs) } } } },
-        limit: 30
+        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "IN", value: { arrayValue: { values: inUids.map(toFs) } } } },
+        limit: 40
       });
       feed = docs.map(d => parsePostDoc(d, uid)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
-    } catch {}
+    } catch {
+      const merged = [];
+      for (const targetUid of feedUids.slice(0, 15)) {
+        try {
+          const docs = await fsQuery({
+            from: [{ collectionId: "posts" }],
+            where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: toFs(targetUid) } },
+            limit: 8
+          });
+          for (const d of docs) merged.push(parsePostDoc(d, uid));
+        } catch {}
+      }
+      feed = merged.sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+    }
 
     let raids = [];
     try {
@@ -338,6 +403,7 @@
         limit: 20
       });
       raids = docs.map(parseRaidDoc).filter(r => {
+        if (excludeRaidId && r.id === excludeRaidId) return false;
         if (r.status === "cancelled") return false;
         const inRaid = r.acceptedUids.includes(uid) || r.invitedUids.includes(uid);
         if (!inRaid) return false;
@@ -411,11 +477,12 @@
     async crewAddFriend(rawCode) {
       try {
         const a = await ensureAuth();
-        const cleaned = String(rawCode || "").trim().toUpperCase();
+        let cleaned = String(rawCode || "").trim().toUpperCase();
+        if (!cleaned.startsWith("CHALK-") && cleaned.length === 4) cleaned = "CHALK-" + cleaned;
         const codeDoc = await fsGet("codes/" + cleaned);
-        if (!codeDoc || !codeDoc.uid) return dispatch("chalked-crew-add", { ok: false, error: "Code not found" });
+        if (!codeDoc || !codeDoc.uid) return dispatch("chalked-crew-add", { ok: false, error: "No lifter found with code " + cleaned });
         const fUid = codeDoc.uid;
-        if (fUid === a.uid) return dispatch("chalked-crew-add", { ok: false, error: "That's your own code" });
+        if (fUid === a.uid) return dispatch("chalked-crew-add", { ok: false, error: "That's your own Friend Code!" });
         const me = await fsGet("users/" + a.uid) || {};
         const fr = await fsGet("users/" + fUid) || {};
         const myF = [...new Set([...(Array.isArray(me.friends) ? me.friends : []), fUid])];
@@ -423,7 +490,8 @@
         await fsPatch("users/" + a.uid, { friends: myF });
         await fsPatch("users/" + fUid, { friends: frF }).catch(() => {});
         const snap = await buildSnapshot(a.uid, me.code || "", me.name || "");
-        dispatch("chalked-crew-add", { ok: true, addedName: codeDoc.name || fr.name || "Friend", data: snap });
+        const addedName = codeDoc.name || fr.name || "Friend";
+        dispatch("chalked-crew-add", { ...snap, addedName });
         dispatch("chalked-crew-data", snap);
       } catch (e) {
         dispatch("chalked-crew-add", { ok: false, error: e.message || "Could not add friend" });
@@ -444,28 +512,45 @@
       try {
         const a = await ensureAuth();
         const me = await fsGet("users/" + a.uid) || {};
-        const p = JSON.parse(postJson || "{}");
+        const who = String(me.name || "").trim();
+        if (!who) {
+          return dispatch("chalked-crew-post", { ok: false, skipped: true });
+        }
+        const inp = JSON.parse(postJson || "{}");
+        const kind = String(inp.kind || inp.type || "workout");
+        const split = String(inp.split || "").trim().slice(0, 40);
+        const title = String(inp.title || inp.headline || "Finished a workout!").slice(0, 140);
+        const sub = String(inp.sub || "").slice(0, 180);
+        const now = Date.now();
         await fsAdd("posts", {
           uid: a.uid,
-          name: me.name || p.name || "Lifter",
-          type: p.type || "workout",
-          split: String(p.split || "").slice(0, 60),
-          headline: String(p.headline || "").slice(0, 140),
-          vol: Number(p.vol) || 0,
-          sets: Number(p.sets) || 0,
-          durMin: Number(p.durMin) || 0,
-          prs: Number(p.prs) || 0,
-          isCardio: !!p.isCardio,
-          exercisesJson: String(p.exercisesJson || "").slice(0, 8000),
-          splitJson: String(p.splitJson || "").slice(0, 8000),
-          createdAt: Date.now(),
-          claps: [],
-          reactions: { clap: [], fire: [], flex: [], crown: [] },
+          who,
+          kind,
+          tag: String(inp.tag || "SESSION LOGGED"),
+          title,
+          sub,
+          strain: String(inp.strain || "").slice(0, 16),
+          pr: String(inp.pr || "").slice(0, 48),
+          split,
+          detailJson: String(inp.detailJson || inp.exercisesJson || "").slice(0, 6000),
+          targetUid: String(inp.targetUid || "").trim().slice(0, 64),
+          createdAt: now,
+          claps: 0,
+          clappedBy: [],
+          reactions: { clap: 0, fire: 0, flex: 0, crown: 0 },
+          reactors: { clap: [], fire: [], flex: [], crown: [] },
           comments: []
         });
-        await fsPatch("users/" + a.uid, { liveAt: 0, liveSplit: "" }).catch(() => {});
-        const snap = await buildSnapshot(a.uid, me.code || "", me.name || "");
-        dispatch("chalked-crew-post", { ok: true, data: snap });
+        if (kind === "chalkup" || kind === "checkin") {
+          await fsPatch("users/" + a.uid, {
+            liveAt: now,
+            liveSplit: split || title.slice(0, 36)
+          }).catch(() => {});
+        } else if (kind === "workout" || !!inp.clearLive) {
+          await fsPatch("users/" + a.uid, { liveAt: 0, liveSplit: "" }).catch(() => {});
+        }
+        const snap = await buildSnapshot(a.uid, me.code || "", who);
+        dispatch("chalked-crew-post", { ok: true });
         dispatch("chalked-crew-data", snap);
       } catch (e) {
         dispatch("chalked-crew-post", { ok: false, error: e.message || "Post failed" });
@@ -474,30 +559,51 @@
     async crewSetLive(splitName, active) {
       try {
         const a = await ensureAuth();
-        await fsPatch("users/" + a.uid, { liveAt: active ? Date.now() : 0, liveSplit: active ? String(splitName || "Workout").slice(0, 40) : "" });
-        dispatch("chalked-crew-live", { ok: true, active: !!active });
+        const me = await fsGet("users/" + a.uid) || {};
+        if (!String(me.name || "").trim()) {
+          return dispatch("chalked-crew-live", { ok: false, skipped: true });
+        }
+        const now = active ? Date.now() : 0;
+        const cleanSplit = active ? String(splitName || "Workout").trim().slice(0, 36) : "";
+        await fsPatch("users/" + a.uid, { liveAt: now, liveSplit: cleanSplit });
+        dispatch("chalked-crew-live", { ok: true, active: !!active, liveAt: now, liveSplit: cleanSplit });
       } catch (e) {
         dispatch("chalked-crew-live", { ok: false, error: e.message || "Live update failed" });
       }
     },
     async crewHype(friendUid, friendName, splitName) {
       try {
+        const cleanTarget = String(friendUid || "").trim();
+        if (!cleanTarget) return dispatch("chalked-crew-hype", { ok: false, error: "Missing friend ID" });
         const a = await ensureAuth();
         const me = await fsGet("users/" + a.uid) || {};
+        const who = String(me.name || "").trim();
+        if (!who) return dispatch("chalked-crew-hype", { ok: false, error: "Set up your Gym Crew profile first" });
+        const cleanFriend = String(friendName || "your crew").trim().slice(0, 24) || "your crew";
+        const cleanSplit = String(splitName || "").trim().slice(0, 36);
+        const now = Date.now();
+        const subMsg = cleanSplit ? "Send it on " + cleanSplit + "! 🔥" : "Keep pushing — finish strong! 🔥";
         await fsAdd("posts", {
           uid: a.uid,
-          name: me.name || "Lifter",
-          type: "hype",
-          targetUid: String(friendUid || ""),
-          split: String(splitName || ""),
-          headline: "⚡ Hyped up " + (friendName || "a friend") + (splitName ? " for " + splitName : "") + "!",
-          createdAt: Date.now(),
-          claps: [],
-          reactions: { clap: [], fire: [], flex: [], crown: [] },
+          who,
+          kind: "hype",
+          targetUid: cleanTarget,
+          tag: "⚡ MID-WORKOUT HYPE",
+          title: "Hyped " + cleanFriend + " mid-session!",
+          sub: subMsg,
+          strain: "",
+          pr: "",
+          split: cleanSplit,
+          detailJson: "",
+          createdAt: now,
+          claps: 0,
+          clappedBy: [],
+          reactions: { clap: 0, fire: 0, flex: 0, crown: 0 },
+          reactors: { clap: [], fire: [], flex: [], crown: [] },
           comments: []
         });
-        await fsPatch("users/" + friendUid, { lastHypeAt: Date.now(), lastHypeFrom: me.name || "Crew" }).catch(() => {});
-        dispatch("chalked-crew-hype", { ok: true });
+        await fsPatch("users/" + cleanTarget, { lastHypeAt: now, lastHypeFrom: who }).catch(() => {});
+        dispatch("chalked-crew-hype", { ok: true, friendUid: cleanTarget, friendName: cleanFriend });
       } catch (e) {
         dispatch("chalked-crew-hype", { ok: false, error: e.message || "Hype failed" });
       }
@@ -505,35 +611,65 @@
     async crewReact(postId, rawKey) {
       try {
         const a = await ensureAuth();
-        const key = VALID_REACTIONS.includes(rawKey) ? rawKey : "clap";
+        const kLower = String(rawKey || "clap").toLowerCase();
+        const key = VALID_REACTIONS.includes(kLower) ? kLower : "clap";
         const post = await fsGet("posts/" + postId);
-        if (!post) return;
-        const rx = (post.reactions && typeof post.reactions === "object") ? { ...post.reactions } : {};
-        const arr = Array.isArray(rx[key]) ? [...rx[key]] : [];
-        const idx = arr.indexOf(a.uid);
-        if (idx >= 0) arr.splice(idx, 1); else arr.push(a.uid);
-        rx[key] = arr;
-        const patch = { reactions: rx };
-        if (key === "clap") patch.claps = arr;
+        if (!post) return dispatch("chalked-crew-react", { ok: false, error: "Post not found" });
+
+        const rawReactions = (post.reactions && typeof post.reactions === "object") ? post.reactions : {};
+        const rawReactors = (post.reactors && typeof post.reactors === "object") ? post.reactors : {};
+        const legacyClapsArr = Array.isArray(post.claps) ? asStringList(post.claps) : [];
+        const clappedBy = new Set([...asStringList(post.clappedBy), ...legacyClapsArr]);
+
+        const reactions = {};
+        const reactors = {};
+        for (const rk of VALID_REACTIONS) {
+          const legacyArr = Array.isArray(rawReactions[rk]) ? asStringList(rawReactions[rk]) : [];
+          const list = [...new Set([...asStringList(rawReactors[rk]), ...legacyArr])];
+          reactors[rk] = list;
+          const fallback = rk === "clap"
+            ? (typeof post.claps === "number" ? post.claps : legacyClapsArr.length)
+            : 0;
+          const num = typeof rawReactions[rk] === "number" ? rawReactions[rk] : fallback;
+          reactions[rk] = Math.max(Number(num) || 0, list.length);
+        }
+
+        const keySet = new Set(reactors[key]);
+        if (key === "clap") for (const u of clappedBy) keySet.add(u);
+        const adding = !keySet.has(a.uid);
+        if (adding) keySet.add(a.uid); else keySet.delete(a.uid);
+        reactors[key] = [...keySet];
+        reactions[key] = Math.max(0, reactors[key].length);
+
+        const patch = { reactions, reactors };
+        if (key === "clap") {
+          patch.claps = reactions.clap;
+          patch.clappedBy = reactors.clap;
+        }
         await fsPatch("posts/" + postId, patch);
+        dispatch("chalked-crew-react", { ok: true, postId, key, active: adding });
         const me = await fsGet("users/" + a.uid) || {};
-        dispatch("chalked-crew-react", { ok: true, postId, key, data: await buildSnapshot(a.uid, me.code || "", me.name || "") });
+        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", me.name || ""));
       } catch (e) {
         dispatch("chalked-crew-react", { ok: false, error: e.message || "Reaction failed" });
       }
     },
-    async crewComment(postId, text) {
+    async crewComment(postId, rawText) {
       try {
+        const clean = String(rawText || "").replace(/\s+/g, " ").trim().slice(0, 100);
+        if (!clean) return dispatch("chalked-crew-comment", { ok: false, error: "Empty comment" });
         const a = await ensureAuth();
-        const clean = String(text || "").trim().slice(0, 140);
-        if (!clean) return;
         const me = await fsGet("users/" + a.uid) || {};
+        const who = String(me.name || "").trim() || "Lifter";
         const post = await fsGet("posts/" + postId);
         if (!post) return;
         const comments = Array.isArray(post.comments) ? [...post.comments] : [];
-        comments.push({ uid: a.uid, name: me.name || "Lifter", text: clean, at: Date.now() });
+        const now = Date.now();
+        const entry = { uid: a.uid, who, text: clean, at: now };
+        comments.push(entry);
         await fsPatch("posts/" + postId, { comments: comments.slice(-30) });
-        dispatch("chalked-crew-comment", { ok: true, postId, data: await buildSnapshot(a.uid, me.code || "", me.name || "") });
+        dispatch("chalked-crew-comment", { ok: true, postId, comment: entry });
+        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", who));
       } catch (e) {
         dispatch("chalked-crew-comment", { ok: false, error: e.message || "Comment failed" });
       }
@@ -542,101 +678,195 @@
       try {
         const a = await ensureAuth();
         const me = await fsGet("users/" + a.uid) || {};
+        const myName = String(me.name || "").trim() || "Host";
         const input = JSON.parse(raidJson || "{}");
-        const invited = Array.isArray(input.invitedUids) ? [...new Set(input.invitedUids)].filter(x => x && x !== a.uid) : [];
-        const memberUids = [...new Set([a.uid, ...invited])];
-        const memberNames = { [a.uid]: me.name || "Host" };
-        for (const fUid of invited.slice(0, 12)) {
-          try { const f = await fsGet("users/" + fUid); if (f && f.name) memberNames[fUid] = f.name; } catch {}
+        const bossName = String(input.bossName || "Iron Titan").trim().slice(0, 32) || "Iron Titan";
+        const bossIcon = String(input.bossIcon || "🐉").slice(0, 8) || "🐉";
+        const tier = String(input.tier || "standard").toLowerCase();
+        const perLifterHp = tier === "chill" ? 25000
+          : (tier === "beast" ? 55000 : Math.min(80000, Math.max(15000, Number(input.perLifterHp) || 35000)));
+        const invitedUids = Array.isArray(input.invitedUids)
+          ? [...new Set(input.invitedUids)].filter(x => x && x !== a.uid)
+          : [];
+        const memberUids = [...new Set([a.uid, ...invitedUids])];
+        const namesByUid = { [a.uid]: myName };
+        for (const fUid of invitedUids.slice(0, 10)) {
+          try {
+            const f = await fsGet("users/" + fUid);
+            namesByUid[fUid] = (f && f.name) ? f.name : "Friend";
+          } catch {}
         }
+        const squadSize = Math.max(1, 1 + invitedUids.length);
+        const now = Date.now();
         await fsAdd("raids", {
-          bossId: String(input.bossId || "raid_boss"),
-          bossName: String(input.bossName || "Raid Boss").slice(0, 48),
-          targetHp: Math.max(5000, Number(input.targetHp) || 50000),
-          currentDmg: 0,
-          status: "active",
           hostUid: a.uid,
-          hostName: me.name || "Host",
+          hostName: myName,
+          bossName,
+          bossIcon,
+          tier,
+          perLifterHp,
+          targetHp: squadSize * perLifterHp,
+          totalDamage: 0,
+          status: "active",
+          createdAt: now,
+          expiresAt: now + 7 * 24 * 3600 * 1000,
+          defeatedAt: 0,
           memberUids,
           acceptedUids: [a.uid],
-          invitedUids: invited,
-          declinedUids: [],
-          memberNames,
-          contributions: {},
-          createdAt: Date.now(),
-          expiresAt: Date.now() + 7 * 24 * 3600 * 1000,
-          defeatedAt: 0
+          invitedUids,
+          damageByUid: { [a.uid]: 0 },
+          namesByUid
         });
-        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", me.name || ""));
+        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", myName));
       } catch (e) {
-        dispatch("chalked-crew-data", { ok: false, error: e.message || "Create raid failed" });
+        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not start raid" });
       }
     },
     async crewRespondRaid(raidId, accept) {
       try {
         const a = await ensureAuth();
         const me = await fsGet("users/" + a.uid) || {};
+        const myName = String(me.name || "").trim() || "Lifter";
         const r = await fsGet("raids/" + raidId);
-        if (!r) return;
-        const invited = (Array.isArray(r.invitedUids) ? r.invitedUids : []).filter(x => x !== a.uid);
-        const accepted = [...new Set(Array.isArray(r.acceptedUids) ? r.acceptedUids : [])];
-        const declined = [...new Set(Array.isArray(r.declinedUids) ? r.declinedUids : [])];
-        if (accept) { if (!accepted.includes(a.uid)) accepted.push(a.uid); }
-        else { if (!declined.includes(a.uid)) declined.push(a.uid); }
-        await fsPatch("raids/" + raidId, { invitedUids: invited, acceptedUids: accepted, declinedUids: declined });
-        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", me.name || ""));
+        if (r) {
+          const invited = asStringList(r.invitedUids).filter(x => x !== a.uid);
+          const accepted = [...new Set(asStringList(r.acceptedUids))];
+          const members = [...new Set(asStringList(r.memberUids))];
+          const perLifter = Number(r.perLifterHp) || 35000;
+          if (accept) {
+            if (!accepted.includes(a.uid)) accepted.push(a.uid);
+            if (!members.includes(a.uid)) members.push(a.uid);
+            const namesByUid = { ...(r.namesByUid || r.memberNames || {}) };
+            namesByUid[a.uid] = myName;
+            const damageByUid = { ...(r.damageByUid || r.contributions || {}) };
+            if (damageByUid[a.uid] == null) damageByUid[a.uid] = 0;
+            await fsPatch("raids/" + raidId, {
+              invitedUids: invited,
+              acceptedUids: accepted,
+              memberUids: members,
+              namesByUid,
+              damageByUid
+            });
+          } else {
+            const nextMembers = members.filter(x => x !== a.uid);
+            const newTargetHp = Math.max(1, accepted.length + invited.length) * perLifter;
+            const curDmg = Number(r.totalDamage != null ? r.totalDamage : r.currentDmg) || 0;
+            const upd = { invitedUids: invited, memberUids: nextMembers, targetHp: newTargetHp };
+            if (curDmg >= newTargetHp && r.status === "active") {
+              upd.status = "defeated";
+              upd.defeatedAt = Date.now();
+            }
+            await fsPatch("raids/" + raidId, upd);
+          }
+        }
+        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", myName));
       } catch (e) {
-        dispatch("chalked-crew-data", { ok: false, error: e.message || "Raid response failed" });
+        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not respond to raid" });
       }
     },
     async crewLeaveRaid(raidId) {
       try {
         const a = await ensureAuth();
         const me = await fsGet("users/" + a.uid) || {};
+        const myName = String(me.name || "").trim() || "Lifter";
         const r = await fsGet("raids/" + raidId);
-        if (!r) return;
-        const accepted = (Array.isArray(r.acceptedUids) ? r.acceptedUids : []).filter(x => x !== a.uid);
-        const invited = (Array.isArray(r.invitedUids) ? r.invitedUids : []).filter(x => x !== a.uid);
-        await fsPatch("raids/" + raidId, { acceptedUids: accepted, invitedUids: invited });
-        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", me.name || ""));
+        if (r) {
+          const invited = asStringList(r.invitedUids).filter(x => x !== a.uid);
+          const accepted = asStringList(r.acceptedUids).filter(x => x !== a.uid);
+          const members = asStringList(r.memberUids).filter(x => x !== a.uid);
+          const perLifter = Number(r.perLifterHp) || 35000;
+          if (accepted.length === 0 && invited.length === 0) {
+            await fsPatch("raids/" + raidId, {
+              status: "cancelled",
+              invitedUids: [],
+              acceptedUids: [],
+              memberUids: []
+            });
+          } else {
+            const newTargetHp = Math.max(1, accepted.length + invited.length) * perLifter;
+            const curDmg = Number(r.totalDamage != null ? r.totalDamage : r.currentDmg) || 0;
+            const upd = {
+              invitedUids: invited,
+              acceptedUids: accepted,
+              memberUids: members,
+              targetHp: newTargetHp
+            };
+            if (curDmg >= newTargetHp && r.status === "active") {
+              upd.status = "defeated";
+              upd.defeatedAt = Date.now();
+            }
+            await fsPatch("raids/" + raidId, upd);
+          }
+        }
+        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", myName, raidId));
       } catch (e) {
-        dispatch("chalked-crew-data", { ok: false, error: e.message || "Leave raid failed" });
+        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not leave raid" });
       }
     },
     async crewDealRaidDamage(lbs) {
       try {
-        const a = await ensureAuth();
         const add = Math.max(0, Math.round(Number(lbs) || 0));
-        if (!add) return dispatch("chalked-crew-raid-dmg", { ok: true, dealt: 0 });
+        if (!add) return dispatch("chalked-crew-raid-dmg", { ok: true, updated: 0, defeated: [] });
+        const a = await ensureAuth();
+        const me = await fsGet("users/" + a.uid) || {};
+        const now = Date.now();
         const docs = await fsQuery({
           from: [{ collectionId: "raids" }],
           where: { fieldFilter: { field: { fieldPath: "memberUids" }, op: "ARRAY_CONTAINS", value: toFs(a.uid) } },
-          limit: 20
+          limit: 15
         });
-        let hit = 0;
+        let updated = 0;
+        const defeatedList = [];
         for (const r of docs) {
           if (r.status !== "active") continue;
-          if (!(Array.isArray(r.acceptedUids) && r.acceptedUids.includes(a.uid))) continue;
-          const contribs = { ...(r.contributions || {}) };
-          contribs[a.uid] = (Number(contribs[a.uid]) || 0) + add;
-          const total = Object.values(contribs).reduce((s, v) => s + (Number(v) || 0), 0);
-          const defeated = total >= (Number(r.targetHp) || 50000);
+          if (Number(r.expiresAt) > 0 && Number(r.expiresAt) < now) continue;
+          if (!asStringList(r.acceptedUids).includes(a.uid)) continue;
+          const damageByUid = { ...(r.damageByUid || r.contributions || {}) };
+          damageByUid[a.uid] = (Number(damageByUid[a.uid]) || 0) + add;
+          const total = Object.values(damageByUid).reduce((s, v) => s + (Number(v) || 0), 0);
+          const targetHp = Number(r.targetHp) || 70000;
+          const defeated = total >= targetHp;
           await fsPatch("raids/" + r._id, {
-            contributions: contribs,
-            currentDmg: total,
+            damageByUid,
+            totalDamage: total,
             status: defeated ? "defeated" : "active",
-            defeatedAt: defeated ? Date.now() : (Number(r.defeatedAt) || 0)
+            defeatedAt: defeated ? now : (Number(r.defeatedAt) || 0)
           });
-          hit++;
+          if (defeated) {
+            const bName = r.bossName || "Raid Boss";
+            defeatedList.push(bName);
+            const who = String(me.name || "").trim();
+            if (who) {
+              await fsAdd("posts", {
+                uid: a.uid,
+                who,
+                kind: "raid",
+                tag: "⚔️ SQUAD RAID DEFEATED",
+                title: "Defeated " + bName + "!",
+                sub: targetHp.toLocaleString("en-US") + " lbs squad HP shattered",
+                strain: "",
+                pr: "",
+                split: "",
+                detailJson: "",
+                targetUid: "",
+                createdAt: now,
+                claps: 0,
+                clappedBy: [],
+                reactions: { clap: 0, fire: 0, flex: 0, crown: 0 },
+                reactors: { clap: [], fire: [], flex: [], crown: [] },
+                comments: []
+              }).catch(() => {});
+            }
+          }
+          updated++;
         }
-        dispatch("chalked-crew-raid-dmg", { ok: true, dealt: add, raidsHit: hit });
+        dispatch("chalked-crew-raid-dmg", { ok: true, updated, defeated: defeatedList });
       } catch (e) {
         dispatch("chalked-crew-raid-dmg", { ok: false, error: e.message || "Raid damage failed" });
       }
     }
   };
 })();
-
 </script>
 <script>try{var __s=JSON.parse(localStorage.getItem("chalked_settings_v1")||"{}");var __ht=function(){var d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,dy=d.getDate();if((m===6&&dy>=27)||(m===7&&dy<=4))return"july4";if(m===10&&dy>=24&&dy<=31)return"halloween";if(m===11){var f1=new Date(y,10,1).getDay(),tg=1+((4-f1+7)%7)+21;if(dy>=tg-7&&dy<=tg)return"autumn"}if(m===12&&dy>=18&&dy<=25)return"christmas";if((m===12&&dy>=26)||(m===1&&dy===1))return"newyear";return null}();var __hids=["christmas","halloween","july4","autumn","newyear"];var __eff=__hids.indexOf(__s.theme)>=0?__s.theme:(__s.autoHoliday!==false&&__ht?__ht:(__s.theme||"classic"));document.documentElement.setAttribute("data-theme",__eff);if(__s.oledBlack)document.documentElement.setAttribute("data-oled","1");if(__s.batterySaver)document.documentElement.setAttribute("data-battery-saver","1");window.__chalkedEffectiveTheme=__eff;window.__chalkedFigureStyle=__s.figure||"classic";window.__chalkedBatterySaver=!!__s.batterySaver}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Schoolbell&display=swap" rel="stylesheet">
