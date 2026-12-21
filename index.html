@@ -2265,25 +2265,25 @@
 }
 @keyframes chalkedHrPulse{0%,100%{transform:scale(1)}14%{transform:scale(1.22)}28%{transform:scale(1)}42%{transform:scale(1.12)}56%{transform:scale(1)}}.chalked-hr-beat{display:inline-block;animation:chalkedHrPulse var(--beat-dur,0.8s) ease-in-out infinite;transform-origin:center}
 
-/* ===== v4.19.2 Star Wars Theme (Jedi / Sith) ===== */
+/* ===== v4.19.3 Star Wars Theme (Jedi / Sith) ===== */
 [data-theme=starwars]{--board:#070b16;--board-rgb:7 11 22;--panel:#0c1324;--ink:#070b16;--chalk:#f0f6ff;--chalk-rgb:240 246 255;--yellow:#facc15;--yellow-rgb:250 204 21;--blue:#38bdf8;--blue-rgb:56 189 248;--pink:#ef4444;--pink-rgb:239 68 68;--ledge1:#1e293b;--ledge2:#0f172a;--input-bg:rgba(12,19,36,.86);--card-bg:rgba(12,19,36,.78);--card-border:rgba(56,189,248,.34)}
 [data-theme=starwars] .chalkboard-surface{background-color:var(--board)!important;background-image:radial-gradient(1px 1px at 14% 22%,rgba(255,255,255,.75) 60%,transparent),radial-gradient(1px 1px at 78% 18%,rgba(186,230,253,.8) 60%,transparent),radial-gradient(1.5px 1.5px at 42% 38%,rgba(255,255,255,.65) 55%,transparent),radial-gradient(1px 1px at 88% 58%,rgba(250,204,21,.75) 60%,transparent),radial-gradient(1px 1px at 26% 74%,rgba(255,255,255,.6) 55%,transparent),radial-gradient(circle at 80% 15%,rgba(56,189,248,.14),transparent 46%)!important}
 [data-theme=starwars][data-sw-side=sith]{--board:#10070a;--board-rgb:16 7 10;--panel:#1c0b10;--ink:#10070a;--chalk:#fff1f2;--chalk-rgb:255 241 242;--blue:#ef4444;--blue-rgb:239 68 68;--card-bg:rgba(28,11,16,.78);--card-border:rgba(239,68,68,.38)}
 [data-theme=starwars][data-sw-side=sith] .chalkboard-surface{background-image:radial-gradient(1px 1px at 16% 24%,rgba(255,255,255,.65) 55%,transparent),radial-gradient(1px 1px at 72% 16%,rgba(254,202,202,.7) 55%,transparent),radial-gradient(1.5px 1.5px at 48% 42%,rgba(255,255,255,.55) 50%,transparent),radial-gradient(1px 1px at 86% 62%,rgba(250,204,21,.65) 55%,transparent),radial-gradient(circle at 82% 18%,rgba(239,68,68,.16),transparent 46%)!important}
 
-/* ===== v4.19.2 Just the Chalk Barebones Mode ===== */
+/* ===== v4.19.3 Just the Chalk Barebones Mode ===== */
 [data-just-chalk="1"] .dust,[data-just-chalk="1"] .streaks{display:none!important}
 [data-just-chalk="1"] .chalkboard-surface{background-image:none!important}
 [data-just-chalk="1"] *{animation-duration:.01ms!important;transition-duration:.01ms!important}
 
-/* ===== v4.19.2 700ms Hold-to-Drag Reorder (scroll-safe) ===== */
+/* ===== v4.19.3 700ms Hold-to-Drag Reorder (scroll-safe) ===== */
 .chalk-reorder-item{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .chalk-hold-bar{position:absolute;left:0;bottom:0;height:3px;width:0%;background:#7bed9f;pointer-events:none;border-radius:999px}
 .chalk-reorder-item.holding .chalk-hold-bar{width:100%;transition:width 500ms linear}
 .chalk-reorder-item.dragging{background:rgba(246,224,94,.20)!important;border-color:#f6e05e!important;box-shadow:0 14px 32px rgba(0,0,0,.62)!important;z-index:50!important;opacity:.96;overflow:visible!important;touch-action:none!important;transition:none!important}
 .chalk-reorder-item.sibling-shift{transition:transform 170ms cubic-bezier(.2,0,0,1)!important}
 
-/* ===== v4.19.2 Sauna & Dead Hang Animations ===== */
+/* ===== v4.19.3 Sauna & Dead Hang Animations ===== */
 @keyframes chalkSaunaSteam{0%{transform:translateY(8px) scaleX(.92);opacity:0}20%{opacity:.78}75%{opacity:.45}100%{transform:translateY(-28px) scaleX(1.18);opacity:0}}
 .chalk-steam-1{animation:chalkSaunaSteam 3.2s ease-in-out infinite}
 .chalk-steam-2{animation:chalkSaunaSteam 3.8s ease-in-out .9s infinite}
@@ -2307,9 +2307,15 @@
 .chalk-reorder-item.is-placeholder::after{content:"Drop here";color:rgba(123,237,159,.9);font-size:12px;font-weight:800}
 .chalk-ex-row{content-visibility:auto;contain-intrinsic-size:0 220px}
 
-/* ===== v4.19.1 Collapse ALL Workouts on Hold-to-Drag + Smooth Sliding ===== */
+/* ===== v4.19.3 Top-Level Fixed Collapse-All Reorder Sheet (Zero z-index / Stacking Bugs) ===== */
+.chalk-reorder-sheet{position:fixed;inset:0;z-index:9990;background:var(--board,#0b2316);display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top, 0px)) 16px 24px;touch-action:none;overflow:hidden}
+.chalk-reorder-sheet-hdr{display:flex;align-items:center;justify-content:space-between;padding:0 2px 14px;border-bottom:1.5px dashed rgba(243,244,239,.18);margin-bottom:14px;font-weight:800;font-size:14px;color:#f6e05e}
+.chalk-reorder-sheet-list{display:flex;flex-direction:column;gap:10px;position:relative}
+.chalk-sheet-row{height:52px;min-height:52px;padding:0 14px;border-radius:14px;border:1.5px dashed rgba(243,244,239,.34);background:rgba(255,255,255,.06);color:#f3f4ef;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;font-size:16px;transition:transform 180ms cubic-bezier(.2,0,0,1);will-change:transform;box-sizing:border-box}
+.chalk-sheet-row.is-slot{border:2px dashed rgba(123,237,159,.88);background:rgba(123,237,159,.12);justify-content:center;color:rgba(123,237,159,.95);font-size:12px;font-weight:800}
+.chalk-drag-ghost{position:fixed;z-index:9999;pointer-events:none;background:#1a2b22;border:2px solid #f6e05e;border-radius:14px;padding:0 14px;box-shadow:0 16px 36px rgba(0,0,0,.78);display:flex;align-items:center;justify-content:space-between;color:#f6e05e;font-weight:900;font-size:16px;box-sizing:border-box}
 
-/* ===== v4.19.2 Zero-Jump Collapse-All Drag Fix ===== */
+/* ===== v4.19.3 Zero-Jump Collapse-All Drag Fix ===== */
 .chalk-ex-list.reordering .chalk-ex-row:not(.is-placeholder){padding:10px 14px!important;min-height:48px!important;height:48px!important;display:flex!important;align-items:center!important;overflow:hidden!important;content-visibility:visible!important;transition:transform 190ms cubic-bezier(.2,0,0,1)!important;will-change:transform}
 .chalk-reorder-backdrop{position:fixed;inset:0;z-index:88;background:var(--board,#101718);opacity:.96;pointer-events:none}
 .chalk-ex-list.reordering-fixed{position:fixed!important;left:14px!important;right:14px!important;top:calc(54px + env(safe-area-inset-top, 0px))!important;z-index:90!important;margin:0!important;padding:12px 0!important;display:flex!important;flex-direction:column!important;gap:10px!important;max-height:calc(100vh - 90px)!important;overflow:hidden!important;touch-action:none!important}
@@ -4900,7 +4906,7 @@ function __ChalkedUpdateBanner({toast}){
         setUpd(d);
         setDismissed("");
       }else if(d.manual&&toast){
-        toast(`You're on the latest Chalked (v${d.currentVersion||"4.19.2"}) ✓`);
+        toast(`You're on the latest Chalked (v${d.currentVersion||"4.19.3"}) ✓`);
       }
     };
     let onProg=ev=>{
@@ -4957,7 +4963,7 @@ function __ChalkedUpdateBanner({toast}){
         c.createElement("div",null,
           c.createElement("h1",{className:"font-chalk-heading text-4xl text-[#f3f4ef] leading-tight"},"Chalked ",c.createElement("span",{className:"text-[#f6e05e]"},`v${upd.latestVersion}`)),
           c.createElement("div",{className:"flex items-center gap-2 mt-1.5 font-chalk-body text-xs"},
-            c.createElement("span",{className:"px-2 py-0.5 rounded-md bg-black/30 border border-[#f3f4ef]/20 text-[#f3f4ef]/65"},`Current: v${upd.currentVersion||"4.19.2"}`),
+            c.createElement("span",{className:"px-2 py-0.5 rounded-md bg-black/30 border border-[#f3f4ef]/20 text-[#f3f4ef]/65"},`Current: v${upd.currentVersion||"4.19.3"}`),
             c.createElement("span",{className:"text-[#f6e05e] font-bold"},"→"),
             c.createElement("span",{className:"px-2 py-0.5 rounded-md font-bold",style:{background:"rgba(74,222,128,.15)",border:"1px solid rgba(74,222,128,.45)",color:"#4ade80"}},`New: v${upd.latestVersion}`)
           )
@@ -4996,7 +5002,7 @@ function __ChalkedUpdateBanner({toast}){
           )
         ),
         c.createElement("button",{type:"button",disabled:dl.active,onClick:startDl,className:"w-full py-3.5 rounded-2xl bg-[#f6e05e] text-[#142019] font-chalk-heading text-2xl shadow-lg disabled:opacity-60"},dl.active?`Downloading… ${dl.pct}%`:`⬇ Update Now (Install v${upd.latestVersion})`),
-        c.createElement("p",{className:"text-center font-chalk-body text-xs text-[#f3f4ef]/55"},`Installs cleanly over v${upd.currentVersion||"4.19.2"} • All workouts & badges stay safe`),
+        c.createElement("p",{className:"text-center font-chalk-body text-xs text-[#f3f4ef]/55"},`Installs cleanly over v${upd.currentVersion||"4.19.3"} • All workouts & badges stay safe`),
         !dl.active&&c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}},
           c.createElement("button",{type:"button",onClick:()=>setDismissed(upd.latestVersion),className:"py-2 rounded-xl border border-[#f3f4ef]/25 font-chalk-body text-xs text-[#f3f4ef]/85"},"Remind Me Later"),
           c.createElement("button",{type:"button",onClick:skipVer,className:"py-2 rounded-xl border border-[#f3f4ef]/15 font-chalk-body text-xs text-[#f3f4ef]/55"},"Skip This Version")
@@ -5046,8 +5052,8 @@ function __ChalkedFeedbackModal({toast}){
         return;
       }catch{}
     }
-    let subj=encodeURIComponent(`[Chalked v4.19.2] ${cat}`);
-    let diag=incl?`\n\n---\nApp: Chalked v4.19.2\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
+    let subj=encodeURIComponent(`[Chalked v4.19.3] ${cat}`);
+    let diag=incl?`\n\n---\nApp: Chalked v4.19.3\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
     let body=encodeURIComponent(text+diag);
     window.location.href=`mailto:limitlesswick@gmail.com?subject=${subj}&body=${body}`;
     toast&&toast("Opening email app…");
@@ -7157,7 +7163,7 @@ function __ChalkedCindyModal({open,settings:K,onClose,onLogCardio,toast}){
 }
 
 
-// ===== v4.19.2 LIVE BLE HEART RATE (Android Native 0x180D / 0x2A37) =====
+// ===== v4.19.3 LIVE BLE HEART RATE (Android Native 0x180D / 0x2A37) =====
 function __chalkedHrZone(bpm,age){
   let max=Math.max(120,220-(Number(age)||30));
   let pct=bpm/max;
@@ -7355,7 +7361,7 @@ function __ChalkedBleHrModal({settings,toast}){
 }
 
 
-// ===== v4.19.2 SCROLL-SAFE 700ms HOLD-TO-DRAG REORDER =====
+// ===== v4.19.3 SCROLL-SAFE 700ms HOLD-TO-DRAG REORDER =====
 function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReorder, ignoreSelector, labelText){
   if(e.button!==void 0&&e.button!==0)return;
   if(ignoreSelector&&e.target&&e.target.closest&&e.target.closest(ignoreSelector))return;
@@ -7366,12 +7372,13 @@ function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReord
   let getY=ev=>(ev.touches&&ev.touches[0])?ev.touches[0].clientY:(ev.changedTouches&&ev.changedTouches[0])?ev.changedTouches[0].clientY:ev.clientY;
   let getX=ev=>(ev.touches&&ev.touches[0])?ev.touches[0].clientX:(ev.changedTouches&&ev.changedTouches[0])?ev.changedTouches[0].clientX:ev.clientX;
   let startX=getX(e),startY=getY(e),lastY=startY,dragging=!1,cancelled=!1;
-  let ghost=null,backdrop=null,hdr=null,savedScrollY=0,savedMinH="";
-  let rows=[],midpoints=[],slotPitch=58,targetIdx=startIdx,ch=48;
+  let sheet=null,ghost=null,savedScrollY=0;
+  let sheetRows=[],midpoints=[],slotPitch=62,targetIdx=startIdx,ch=52;
   let lockScroll=on=>{document.documentElement.style.overflow=on?"hidden":"";document.body.style.overflow=on?"hidden":""};
-  let title=labelText||(el.querySelector&&el.querySelector("h2,h3,span.truncate,.font-chalk-heading")?.textContent)||"Moving";
+  let extractTitle=node=>((node.querySelector&&node.querySelector("h2,h3,span.truncate,.font-chalk-heading")?.textContent)||"Workout").trim();
+  let title=labelText||extractTitle(el);
   let applyShifts=toIdx=>{
-    rows.forEach((r,i)=>{
+    sheetRows.forEach((r,i)=>{
       if(i===startIdx){
         let phShift=(toIdx-startIdx)*slotPitch;
         r.style.transform=phShift?`translateY(${phShift}px)`:"";
@@ -7388,38 +7395,44 @@ function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReord
     if(cancelled)return;
     dragging=!0;
     savedScrollY=window.scrollY;
-    savedMinH=listEl.style.minHeight;
     lockScroll(!0);
     window.__chalkedSuppressClickUntil=Date.now()+450;
     el.classList.remove("holding");
-    if(isExList){
-      // Zero-jump: mount backdrop + promote list to fixed full-screen collapsed sheet!
-      backdrop=document.createElement("div");
-      backdrop.className="chalk-reorder-backdrop";
-      document.body.appendChild(backdrop);
-      hdr=document.createElement("div");
-      hdr.className="chalk-reorder-header";
-      hdr.innerHTML=`<span>↕ Drag to Reorder</span><span style="color:#7bed9f;font-size:11px">Release to drop</span>`;
-      document.body.appendChild(hdr);
-      listEl.classList.add("reordering-fixed");
-    }else{
-      listEl.classList.add("reordering");
-    }
-    el.classList.add("is-placeholder");
-    void listEl.offsetHeight;
-    rows=Array.from(listEl.querySelectorAll(itemSelector));
-    let rects=rows.map(r=>r.getBoundingClientRect());
+    let origItems=Array.from(listEl.querySelectorAll(itemSelector));
+    sheet=document.createElement("div");
+    sheet.className="chalk-reorder-sheet";
+    let hdr=document.createElement("div");
+    hdr.className="chalk-reorder-sheet-hdr font-chalk-body";
+    hdr.innerHTML=`<span>↕ ${isExList?"Reorder Exercises":"Reorder Workouts"}</span><span style="color:#7bed9f;font-size:12px">Release to drop</span>`;
+    sheet.appendChild(hdr);
+    let sList=document.createElement("div");
+    sList.className="chalk-reorder-sheet-list";
+    origItems.forEach((it,i)=>{
+      let row=document.createElement("div");
+      row.className="chalk-sheet-row font-chalk-body"+(i===startIdx?" is-slot":"");
+      if(i===startIdx){
+        row.textContent="Drop here";
+      }else{
+        let nm=extractTitle(it);
+        row.innerHTML=`<span style="display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden"><span style="opacity:.45">⋮⋮</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nm.replace(/[<>]/g,"")}</span></span><span style="opacity:.4;font-size:12px">${i+1}</span>`;
+      }
+      sList.appendChild(row);
+      sheetRows.push(row);
+    });
+    sheet.appendChild(sList);
+    document.body.appendChild(sheet);
+    void sheet.offsetHeight;
+    let rects=sheetRows.map(r=>r.getBoundingClientRect());
     midpoints=rects.map(rc=>rc.top+rc.height/2);
-    slotPitch=rects.length>1?Math.abs(rects[1].top-rects[0].top):(ch+10);
-    // Anchor ghost right onto the collapsed row's actual slot so midpoints & ghost stay 1:1!
-    let anchorRect=rects[startIdx]||el.getBoundingClientRect();
+    slotPitch=rects.length>1?Math.abs(rects[1].top-rects[0].top):62;
+    let anchor=rects[startIdx]||{left:16,top:120,width:window.innerWidth-32,height:ch};
     ghost=document.createElement("div");
-    ghost.className="chalk-drag-ghost";
-    ghost.style.width=anchorRect.width+"px";
-    ghost.style.left=anchorRect.left+"px";
+    ghost.className="chalk-drag-ghost font-chalk-body";
+    ghost.style.width=anchor.width+"px";
+    ghost.style.left=anchor.left+"px";
     ghost.style.height=ch+"px";
-    ghost.style.top=anchorRect.top+"px";
-    ghost.innerHTML=`<span style="display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden"><span style="opacity:.6">⋮⋮</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${String(title).replace(/[<>]/g,"")}</span></span><span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:900;background:#f6e05e;color:#101718">Moving</span>`;
+    ghost.style.top=anchor.top+"px";
+    ghost.innerHTML=`<span style="display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden"><span style="opacity:.65">⋮⋮</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${String(title).replace(/[<>]/g,"")}</span></span><span style="padding:2px 9px;border-radius:999px;font-size:11px;font-weight:900;background:#f6e05e;color:#0b2316">Moving</span>`;
     document.body.appendChild(ghost);
     try{navigator.vibrate&&navigator.vibrate(25)}catch{}
   },700);
@@ -7437,14 +7450,10 @@ function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReord
   };
   let onEnd=()=>{
     clearTimeout(graceTimer);clearTimeout(holdTimer);
-    rows.forEach(r=>{r.style.transform=""});
-    el.classList.remove("holding","is-placeholder");
-    listEl.classList.remove("reordering","reordering-fixed");
-    listEl.style.minHeight=savedMinH;
+    el.classList.remove("holding");
     lockScroll(!1);
-    if(backdrop){backdrop.remove();backdrop=null}
-    if(hdr){hdr.remove();hdr=null}
     if(ghost){ghost.remove();ghost=null}
+    if(sheet){sheet.remove();sheet=null}
     window.removeEventListener("mousemove",onMove);
     window.removeEventListener("mouseup",onEnd);
     window.removeEventListener("touchmove",onMove);
@@ -7452,7 +7461,7 @@ function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReord
     window.removeEventListener("touchcancel",onEnd);
     if(dragging){
       if(targetIdx!==startIdx)onReorder(startIdx,targetIdx);
-      if(isExList)requestAnimationFrame(()=>{window.scrollTo(0,savedScrollY)});
+      requestAnimationFrame(()=>{window.scrollTo(0,savedScrollY)});
     }
   };
   window.addEventListener("mousemove",onMove);
@@ -7462,7 +7471,7 @@ function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReord
   window.addEventListener("touchcancel",onEnd);
 }
 
-// ===== v4.19.2 SAUNA SESSION MODAL (Countdown Timer + Wood Sauna Box Chalk Figure) =====
+// ===== v4.19.3 SAUNA SESSION MODAL (Countdown Timer + Wood Sauna Box Chalk Figure) =====
 function __ChalkedSaunaModal({open,onClose,onLog}){
   let CIRC=2*Math.PI*52;
   let [mins,setMins]=L(15);
@@ -7575,7 +7584,7 @@ function __ChalkedSaunaModal({open,onClose,onLog}){
   );
 }
 
-// ===== v4.19.2 DEAD HANG MODAL (Custom Countdown / Max Hang Timer + Chalk Hanging Figure) =====
+// ===== v4.19.3 DEAD HANG MODAL (Custom Countdown / Max Hang Timer + Chalk Hanging Figure) =====
 function __ChalkedDeadHangModal({open,onClose,onLog}){
   let CIRC=2*Math.PI*52;
   let [mode,setMode]=L("countdown");
@@ -7710,7 +7719,11 @@ function __ChalkedDeadHangModal({open,onClose,onLog}){
 }
 
 const __CHALKED_RELEASE_NOTES=[
-  {ver:"v4.19.2",date:"Current",title:"Zero-Jump Collapse-All Drag Fix",items:[
+  {ver:"v4.19.3",date:"Current",title:"Clean Top-Level Reorder Sheet Fix",items:[
+    "Fixed the backdrop covering collapsed exercise cards by rendering a clean top-level reorder sheet directly on document.body (zero z-index or stacking conflicts).",
+    "All exercises show clearly as crisp collapsed title rows, siblings glide smoothly out of the way, and your scroll position is restored on drop."
+  ]},
+  {ver:"v4.19.2",date:"Dec 2026",title:"Zero-Jump Collapse-All Drag Fix",items:[
     "Fixed background jumping when holding an exercise mid-page by opening a locked full-screen collapsed reorder sheet.",
     "Ghost title bar now anchors 1:1 with the collapsed row slot and siblings glide smoothly out of the way.",
     "Releasing restores your exact scroll position with all exercises expanded."
@@ -7780,7 +7793,7 @@ function __ChalkedReleaseNotesModal({open,onClose}){
       c.createElement("div",{className:"flex items-center justify-between gap-2 pb-2 border-b border-[#f3f4ef]/15"},
         c.createElement("div",null,
           c.createElement("h2",{className:"font-chalk-heading text-3xl text-[#f6e05e] leading-none"},"📋 Release Notes"),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] mt-1"},"Chalked v4.19.2 • What's New & Changelog")
+          c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] mt-1"},"Chalked v4.19.3 • What's New & Changelog")
         ),
         c.createElement("button",{type:"button",onClick:onClose,"aria-label":"Close release notes",className:"p-1.5 text-[#f3f4ef]/65 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-6 h-6"}))
       ),
@@ -12377,7 +12390,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
           c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Back to Home",className:"px-3 py-1.5 rounded-xl border border-[#f6e05e]/55 bg-[#f6e05e]/12 text-[#f6e05e] font-chalk-body text-xs font-bold"},"← Home"),
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings")
         ),
-        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.19.2")
+        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.19.3")
       ),
 
       // Workout History Shortcut Row
@@ -12595,7 +12608,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#f6e05e]"},"📋 Release Notes"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v4.19.2 & Changelog")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v4.19.3 & Changelog")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#f6e05e]"},"View ›")
       ),
@@ -12614,7 +12627,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#90cdf4]"},"Check for Updates"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.19.2 • GitHub Auto-Updater")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.19.3 • GitHub Auto-Updater")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#90cdf4]"},"Check ›")
       ),
