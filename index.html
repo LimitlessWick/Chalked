@@ -2265,25 +2265,25 @@
 }
 @keyframes chalkedHrPulse{0%,100%{transform:scale(1)}14%{transform:scale(1.22)}28%{transform:scale(1)}42%{transform:scale(1.12)}56%{transform:scale(1)}}.chalked-hr-beat{display:inline-block;animation:chalkedHrPulse var(--beat-dur,0.8s) ease-in-out infinite;transform-origin:center}
 
-/* ===== v4.19.0 Star Wars Theme (Jedi / Sith) ===== */
+/* ===== v4.19.1 Star Wars Theme (Jedi / Sith) ===== */
 [data-theme=starwars]{--board:#070b16;--board-rgb:7 11 22;--panel:#0c1324;--ink:#070b16;--chalk:#f0f6ff;--chalk-rgb:240 246 255;--yellow:#facc15;--yellow-rgb:250 204 21;--blue:#38bdf8;--blue-rgb:56 189 248;--pink:#ef4444;--pink-rgb:239 68 68;--ledge1:#1e293b;--ledge2:#0f172a;--input-bg:rgba(12,19,36,.86);--card-bg:rgba(12,19,36,.78);--card-border:rgba(56,189,248,.34)}
 [data-theme=starwars] .chalkboard-surface{background-color:var(--board)!important;background-image:radial-gradient(1px 1px at 14% 22%,rgba(255,255,255,.75) 60%,transparent),radial-gradient(1px 1px at 78% 18%,rgba(186,230,253,.8) 60%,transparent),radial-gradient(1.5px 1.5px at 42% 38%,rgba(255,255,255,.65) 55%,transparent),radial-gradient(1px 1px at 88% 58%,rgba(250,204,21,.75) 60%,transparent),radial-gradient(1px 1px at 26% 74%,rgba(255,255,255,.6) 55%,transparent),radial-gradient(circle at 80% 15%,rgba(56,189,248,.14),transparent 46%)!important}
 [data-theme=starwars][data-sw-side=sith]{--board:#10070a;--board-rgb:16 7 10;--panel:#1c0b10;--ink:#10070a;--chalk:#fff1f2;--chalk-rgb:255 241 242;--blue:#ef4444;--blue-rgb:239 68 68;--card-bg:rgba(28,11,16,.78);--card-border:rgba(239,68,68,.38)}
 [data-theme=starwars][data-sw-side=sith] .chalkboard-surface{background-image:radial-gradient(1px 1px at 16% 24%,rgba(255,255,255,.65) 55%,transparent),radial-gradient(1px 1px at 72% 16%,rgba(254,202,202,.7) 55%,transparent),radial-gradient(1.5px 1.5px at 48% 42%,rgba(255,255,255,.55) 50%,transparent),radial-gradient(1px 1px at 86% 62%,rgba(250,204,21,.65) 55%,transparent),radial-gradient(circle at 82% 18%,rgba(239,68,68,.16),transparent 46%)!important}
 
-/* ===== v4.19.0 Just the Chalk Barebones Mode ===== */
+/* ===== v4.19.1 Just the Chalk Barebones Mode ===== */
 [data-just-chalk="1"] .dust,[data-just-chalk="1"] .streaks{display:none!important}
 [data-just-chalk="1"] .chalkboard-surface{background-image:none!important}
 [data-just-chalk="1"] *{animation-duration:.01ms!important;transition-duration:.01ms!important}
 
-/* ===== v4.19.0 700ms Hold-to-Drag Reorder (scroll-safe) ===== */
+/* ===== v4.19.1 700ms Hold-to-Drag Reorder (scroll-safe) ===== */
 .chalk-reorder-item{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .chalk-hold-bar{position:absolute;left:0;bottom:0;height:3px;width:0%;background:#7bed9f;pointer-events:none;border-radius:999px}
 .chalk-reorder-item.holding .chalk-hold-bar{width:100%;transition:width 500ms linear}
 .chalk-reorder-item.dragging{background:rgba(246,224,94,.20)!important;border-color:#f6e05e!important;box-shadow:0 14px 32px rgba(0,0,0,.62)!important;z-index:50!important;opacity:.96;overflow:visible!important;touch-action:none!important;transition:none!important}
 .chalk-reorder-item.sibling-shift{transition:transform 170ms cubic-bezier(.2,0,0,1)!important}
 
-/* ===== v4.19.0 Sauna & Dead Hang Animations ===== */
+/* ===== v4.19.1 Sauna & Dead Hang Animations ===== */
 @keyframes chalkSaunaSteam{0%{transform:translateY(8px) scaleX(.92);opacity:0}20%{opacity:.78}75%{opacity:.45}100%{transform:translateY(-28px) scaleX(1.18);opacity:0}}
 .chalk-steam-1{animation:chalkSaunaSteam 3.2s ease-in-out infinite}
 .chalk-steam-2{animation:chalkSaunaSteam 3.8s ease-in-out .9s infinite}
@@ -2306,6 +2306,18 @@
 .chalk-reorder-item.is-placeholder>*{display:none!important}
 .chalk-reorder-item.is-placeholder::after{content:"Drop here";color:rgba(123,237,159,.9);font-size:12px;font-weight:800}
 .chalk-ex-row{content-visibility:auto;contain-intrinsic-size:0 220px}
+
+/* ===== v4.19.1 Collapse ALL Workouts on Hold-to-Drag + Smooth Sliding ===== */
+.chalk-ex-list.reordering .chalk-ex-row:not(.is-placeholder){padding:10px 14px!important;min-height:48px!important;height:48px!important;display:flex!important;align-items:center!important;overflow:hidden!important;content-visibility:visible!important;transition:transform 190ms cubic-bezier(.2,0,0,1)!important;will-change:transform}
+.chalk-ex-list.reordering .chalk-ex-row:not(.is-placeholder)>:not(:first-child){display:none!important}
+.chalk-ex-list.reordering .chalk-ex-row:not(.is-placeholder)>:first-child{margin-bottom:0!important;width:100%!important;align-items:center!important}
+.chalk-ex-list.reordering .chalk-ex-row:not(.is-placeholder)>:first-child>:not(:first-child){display:none!important}
+.chalk-ex-list.reordering .chalk-ex-row:not(.is-placeholder) h2{font-size:1.15rem!important;line-height:1.2!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chalk-ex-list.reordering .chalk-ex-row:not(.is-placeholder) p[data-testid="ss-label"],
+.chalk-ex-list.reordering .chalk-ex-row:not(.is-placeholder)>:first-child>div>div{display:none!important}
+.chalk-reorder-item.is-placeholder{transition:transform 190ms cubic-bezier(.2,0,0,1)!important;will-change:transform}
+.chalk-split-list.reordering .chalk-split-row:not(.is-placeholder){transition:transform 190ms cubic-bezier(.2,0,0,1)!important;will-change:transform}
+
 
 </style>
 <style>
@@ -4874,7 +4886,7 @@ function __ChalkedUpdateBanner({toast}){
         setUpd(d);
         setDismissed("");
       }else if(d.manual&&toast){
-        toast(`You're on the latest Chalked (v${d.currentVersion||"4.19.0"}) ✓`);
+        toast(`You're on the latest Chalked (v${d.currentVersion||"4.19.1"}) ✓`);
       }
     };
     let onProg=ev=>{
@@ -4931,7 +4943,7 @@ function __ChalkedUpdateBanner({toast}){
         c.createElement("div",null,
           c.createElement("h1",{className:"font-chalk-heading text-4xl text-[#f3f4ef] leading-tight"},"Chalked ",c.createElement("span",{className:"text-[#f6e05e]"},`v${upd.latestVersion}`)),
           c.createElement("div",{className:"flex items-center gap-2 mt-1.5 font-chalk-body text-xs"},
-            c.createElement("span",{className:"px-2 py-0.5 rounded-md bg-black/30 border border-[#f3f4ef]/20 text-[#f3f4ef]/65"},`Current: v${upd.currentVersion||"4.19.0"}`),
+            c.createElement("span",{className:"px-2 py-0.5 rounded-md bg-black/30 border border-[#f3f4ef]/20 text-[#f3f4ef]/65"},`Current: v${upd.currentVersion||"4.19.1"}`),
             c.createElement("span",{className:"text-[#f6e05e] font-bold"},"→"),
             c.createElement("span",{className:"px-2 py-0.5 rounded-md font-bold",style:{background:"rgba(74,222,128,.15)",border:"1px solid rgba(74,222,128,.45)",color:"#4ade80"}},`New: v${upd.latestVersion}`)
           )
@@ -4970,7 +4982,7 @@ function __ChalkedUpdateBanner({toast}){
           )
         ),
         c.createElement("button",{type:"button",disabled:dl.active,onClick:startDl,className:"w-full py-3.5 rounded-2xl bg-[#f6e05e] text-[#142019] font-chalk-heading text-2xl shadow-lg disabled:opacity-60"},dl.active?`Downloading… ${dl.pct}%`:`⬇ Update Now (Install v${upd.latestVersion})`),
-        c.createElement("p",{className:"text-center font-chalk-body text-xs text-[#f3f4ef]/55"},`Installs cleanly over v${upd.currentVersion||"4.19.0"} • All workouts & badges stay safe`),
+        c.createElement("p",{className:"text-center font-chalk-body text-xs text-[#f3f4ef]/55"},`Installs cleanly over v${upd.currentVersion||"4.19.1"} • All workouts & badges stay safe`),
         !dl.active&&c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}},
           c.createElement("button",{type:"button",onClick:()=>setDismissed(upd.latestVersion),className:"py-2 rounded-xl border border-[#f3f4ef]/25 font-chalk-body text-xs text-[#f3f4ef]/85"},"Remind Me Later"),
           c.createElement("button",{type:"button",onClick:skipVer,className:"py-2 rounded-xl border border-[#f3f4ef]/15 font-chalk-body text-xs text-[#f3f4ef]/55"},"Skip This Version")
@@ -5020,8 +5032,8 @@ function __ChalkedFeedbackModal({toast}){
         return;
       }catch{}
     }
-    let subj=encodeURIComponent(`[Chalked v4.19.0] ${cat}`);
-    let diag=incl?`\n\n---\nApp: Chalked v4.19.0\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
+    let subj=encodeURIComponent(`[Chalked v4.19.1] ${cat}`);
+    let diag=incl?`\n\n---\nApp: Chalked v4.19.1\nScreen: ${window.innerWidth}x${window.innerHeight}`:"";
     let body=encodeURIComponent(text+diag);
     window.location.href=`mailto:limitlesswick@gmail.com?subject=${subj}&body=${body}`;
     toast&&toast("Opening email app…");
@@ -7131,7 +7143,7 @@ function __ChalkedCindyModal({open,settings:K,onClose,onLogCardio,toast}){
 }
 
 
-// ===== v4.19.0 LIVE BLE HEART RATE (Android Native 0x180D / 0x2A37) =====
+// ===== v4.19.1 LIVE BLE HEART RATE (Android Native 0x180D / 0x2A37) =====
 function __chalkedHrZone(bpm,age){
   let max=Math.max(120,220-(Number(age)||30));
   let pct=bpm/max;
@@ -7329,7 +7341,7 @@ function __ChalkedBleHrModal({settings,toast}){
 }
 
 
-// ===== v4.19.0 SCROLL-SAFE 700ms HOLD-TO-DRAG REORDER =====
+// ===== v4.19.1 SCROLL-SAFE 700ms HOLD-TO-DRAG REORDER =====
 function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReorder, ignoreSelector, labelText){
   if(e.button!==void 0&&e.button!==0)return;
   if(ignoreSelector&&e.target&&e.target.closest&&e.target.closest(ignoreSelector))return;
@@ -7339,8 +7351,22 @@ function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReord
   let getY=ev=>(ev.touches&&ev.touches[0])?ev.touches[0].clientY:(ev.changedTouches&&ev.changedTouches[0])?ev.changedTouches[0].clientY:ev.clientY;
   let getX=ev=>(ev.touches&&ev.touches[0])?ev.touches[0].clientX:(ev.changedTouches&&ev.changedTouches[0])?ev.changedTouches[0].clientX:ev.clientX;
   let startX=getX(e),startY=getY(e),lastY=startY,dragging=!1,cancelled=!1,ghost=null;
+  let rows=[],midpoints=[],slotPitch=56,targetIdx=startIdx,ch=48;
   let lockScroll=on=>{document.documentElement.style.overflow=on?"hidden":"";document.body.style.overflow=on?"hidden":""};
   let title=labelText||(el.querySelector&&el.querySelector("h2,h3,span.truncate,.font-chalk-heading")?.textContent)||"Moving";
+  let applyShifts=toIdx=>{
+    rows.forEach((r,i)=>{
+      if(i===startIdx){
+        let phShift=(toIdx-startIdx)*slotPitch;
+        r.style.transform=phShift?`translateY(${phShift}px)`:"";
+        return;
+      }
+      let sh=0;
+      if(startIdx<toIdx&&i>startIdx&&i<=toIdx)sh=-slotPitch;
+      else if(startIdx>toIdx&&i>=toIdx&&i<startIdx)sh=slotPitch;
+      r.style.transform=sh?`translateY(${sh}px)`:"";
+    });
+  };
   let graceTimer=setTimeout(()=>{if(cancelled)return;el.classList.remove("holding");void el.offsetWidth;el.classList.add("holding")},200);
   let holdTimer=setTimeout(()=>{
     if(cancelled)return;
@@ -7348,34 +7374,43 @@ function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReord
     lockScroll(!0);
     window.__chalkedSuppressClickUntil=Date.now()+450;
     el.classList.remove("holding");
-    let rect=el.getBoundingClientRect(),ch=52;
+    let rect=el.getBoundingClientRect();
+    listEl.classList.add("reordering");
+    el.classList.add("is-placeholder");
+    void listEl.offsetHeight;
+    rows=Array.from(listEl.querySelectorAll(itemSelector));
+    let rects=rows.map(r=>r.getBoundingClientRect());
+    midpoints=rects.map(rc=>rc.top+rc.height/2);
+    slotPitch=rects.length>1?Math.abs(rects[1].top-rects[0].top):(ch+8);
+    let listRect=listEl.getBoundingClientRect();
+    let gTop=Math.max(listRect.top,Math.min(listRect.bottom-ch,lastY-ch/2));
     ghost=document.createElement("div");
     ghost.className="chalk-drag-ghost";
     ghost.style.width=rect.width+"px";
     ghost.style.left=rect.left+"px";
     ghost.style.height=ch+"px";
-    ghost.style.top=(lastY-ch/2)+"px";
+    ghost.style.top=gTop+"px";
     ghost.innerHTML=`<span style="display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden"><span style="opacity:.6">⋮⋮</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${String(title).replace(/[<>]/g,"")}</span></span><span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:900;background:#f6e05e;color:#101718">Moving</span>`;
     document.body.appendChild(ghost);
-    el.classList.add("is-placeholder");
     try{navigator.vibrate&&navigator.vibrate(25)}catch{}
   },700);
   let onMove=mv=>{
     let x=getX(mv),y=getY(mv);lastY=y;
     if(!dragging){if(Math.hypot(x-startX,y-startY)>10){cancelled=!0;clearTimeout(graceTimer);clearTimeout(holdTimer);el.classList.remove("holding")}return}
     if(mv.cancelable)try{mv.preventDefault()}catch{}
-    if(ghost)ghost.style.top=(y-26)+"px";
-    let sibs=Array.from(listEl.querySelectorAll(itemSelector)).filter(x=>x!==el);
-    let ins=!1;
-    for(let sb of sibs){
-      let sr=sb.getBoundingClientRect();
-      if(y<sr.top+sr.height/2){if(el.nextSibling!==sb)listEl.insertBefore(el,sb);ins=!0;break}
+    if(ghost)ghost.style.top=(y-ch/2)+"px";
+    let best=startIdx;
+    for(let i=0;i<midpoints.length;i++){
+      if(i<startIdx&&y<midpoints[i]){best=i;break}
+      if(i>startIdx&&y>midpoints[i])best=i;
     }
-    if(!ins&&listEl.lastElementChild!==el)listEl.appendChild(el);
+    if(best!==targetIdx){targetIdx=best;applyShifts(targetIdx)}
   };
   let onEnd=()=>{
     clearTimeout(graceTimer);clearTimeout(holdTimer);
+    rows.forEach(r=>{r.style.transform=""});
     el.classList.remove("holding","is-placeholder");
+    listEl.classList.remove("reordering");
     lockScroll(!1);
     window.removeEventListener("mousemove",onMove);
     window.removeEventListener("mouseup",onEnd);
@@ -7383,11 +7418,7 @@ function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReord
     window.removeEventListener("touchend",onEnd);
     window.removeEventListener("touchcancel",onEnd);
     if(ghost){ghost.remove();ghost=null}
-    if(dragging){
-      let all=Array.from(listEl.querySelectorAll(itemSelector));
-      let newIdx=all.indexOf(el);
-      if(newIdx!==-1&&newIdx!==startIdx)onReorder(startIdx,newIdx);
-    }
+    if(dragging&&targetIdx!==startIdx)onReorder(startIdx,targetIdx);
   };
   window.addEventListener("mousemove",onMove);
   window.addEventListener("mouseup",onEnd);
@@ -7396,7 +7427,7 @@ function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReord
   window.addEventListener("touchcancel",onEnd);
 }
 
-// ===== v4.19.0 SAUNA SESSION MODAL (Countdown Timer + Wood Sauna Box Chalk Figure) =====
+// ===== v4.19.1 SAUNA SESSION MODAL (Countdown Timer + Wood Sauna Box Chalk Figure) =====
 function __ChalkedSaunaModal({open,onClose,onLog}){
   let CIRC=2*Math.PI*52;
   let [mins,setMins]=L(15);
@@ -7509,7 +7540,7 @@ function __ChalkedSaunaModal({open,onClose,onLog}){
   );
 }
 
-// ===== v4.19.0 DEAD HANG MODAL (Custom Countdown / Max Hang Timer + Chalk Hanging Figure) =====
+// ===== v4.19.1 DEAD HANG MODAL (Custom Countdown / Max Hang Timer + Chalk Hanging Figure) =====
 function __ChalkedDeadHangModal({open,onClose,onLog}){
   let CIRC=2*Math.PI*52;
   let [mode,setMode]=L("countdown");
@@ -7644,7 +7675,12 @@ function __ChalkedDeadHangModal({open,onClose,onLog}){
 }
 
 const __CHALKED_RELEASE_NOTES=[
-  {ver:"v4.19.0",date:"Current",title:"Chalky Icon, Smoothness Pack, Live Crew Alerts & Full-Page Timed Workouts",items:[
+  {ver:"v4.19.1",date:"Current",title:"Collapse All Exercises on Hold-to-Drag",items:[
+    "Holding any exercise card for 0.7s now collapses ALL exercises in the split down to compact title rows so you can easily move lifts between any two workouts.",
+    "Other collapsed rows and the Drop here slot now smoothly slide out of the way in real time as you drag.",
+    "Releasing expands every card back open in the new order with zero jump."
+  ]},
+  {ver:"v4.19.0",date:"Dec 2026",title:"Chalky Icon, Smoothness Pack, Live Crew Alerts & Full-Page Timed Workouts",items:[
     "New Chalkbites-style Option C Chalky app icon (#233D31 slate, wobbly double strokes & extra dry chalk grain) on Android & iOS PWA.",
     "Unified flat split dropdown: C.I.N.D.Y., HIIT Timer, Dead Hang & Sauna now sit right in the main list and open as dedicated full-page workout sections.",
     "Verified Collapse-to-Title 700ms Hold-to-Drag: floating collapsed title bar ghost + in-DOM Drop here slot with scroll lock while dragging (no instant grab).",
@@ -7704,7 +7740,7 @@ function __ChalkedReleaseNotesModal({open,onClose}){
       c.createElement("div",{className:"flex items-center justify-between gap-2 pb-2 border-b border-[#f3f4ef]/15"},
         c.createElement("div",null,
           c.createElement("h2",{className:"font-chalk-heading text-3xl text-[#f6e05e] leading-none"},"📋 Release Notes"),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] mt-1"},"Chalked v4.19.0 • What's New & Changelog")
+          c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] mt-1"},"Chalked v4.19.1 • What's New & Changelog")
         ),
         c.createElement("button",{type:"button",onClick:onClose,"aria-label":"Close release notes",className:"p-1.5 text-[#f3f4ef]/65 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-6 h-6"}))
       ),
@@ -12301,7 +12337,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
           c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Back to Home",className:"px-3 py-1.5 rounded-xl border border-[#f6e05e]/55 bg-[#f6e05e]/12 text-[#f6e05e] font-chalk-body text-xs font-bold"},"← Home"),
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings")
         ),
-        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.19.0")
+        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.19.1")
       ),
 
       // Workout History Shortcut Row
@@ -12519,7 +12555,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#f6e05e]"},"📋 Release Notes"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v4.19.0 & Changelog")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v4.19.1 & Changelog")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#f6e05e]"},"View ›")
       ),
@@ -12538,7 +12574,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#90cdf4]"},"Check for Updates"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.19.0 • GitHub Auto-Updater")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.19.1 • GitHub Auto-Updater")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#90cdf4]"},"Check ›")
       ),
