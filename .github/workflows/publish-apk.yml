@@ -1,0 +1,37 @@
+name: Publish APK to vNEW Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apk/*.apk"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Upload newest APK to vNEW release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(ls -t apk/*.apk | head -n 1)
+          NAME=$(basename "$APK")
+          VER=$(echo "$NAME" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1)
+          echo "Publishing $NAME (v$VER) to vNEW..."
+          OLD_ASSETS=$(gh release view vNEW --json assets --jq '.assets[].name')
+          for A in $OLD_ASSETS; do
+            if [ "$A" != "$NAME" ] && [[ "$A" == *.apk ]]; then
+              gh release delete-asset vNEW "$A" --yes || true
+            fi
+          done
+          gh release upload vNEW "$APK" --clobber
+          if [ -n "$VER" ]; then
+            gh release edit vNEW --title "Chalked v$VER" --notes "Chalked v$VER — auto-published via GitHub Actions."
+          fi
