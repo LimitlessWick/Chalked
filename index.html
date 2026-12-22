@@ -1879,9 +1879,14 @@ button{cursor:pointer}
   .fold-split-inner{grid-template-columns:1fr 1fr}
 }
 .fold-modal-grid{display:grid;grid-template-columns:1fr;gap:1.25rem}
+.fold-settings-grid,.fold-themes-grid,.fold-crew-feed-grid{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
 .fold-show-wide{display:none}
 @media (min-width:660px){
-  .fold-modal-wide{max-width:68rem!important}
+  .fold-modal-wide{max-width:58rem!important}
+  .fold-settings-shell,.fold-themes-shell,.fold-crew-shell,.fold-boss-shell{max-width:56rem!important}
+  .fold-settings-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .fold-themes-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .fold-crew-feed-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
   .fold-modal-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
   .fold-lib-box{max-width:64rem!important;height:84vh!important}
   .fold-lib-grid{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;flex:1;min-height:0}
@@ -5989,7 +5994,7 @@ function __ChalkedBossModal({history:st,sessionVol,settings:K}){
   let pct=Math.min(100,Math.round((lifetime/boss.target)*100));
 
   return c.createElement("div",{role:"dialog","aria-label":"Boss Battles",className:"fixed inset-0 z-50 chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"env(safe-area-inset-bottom, 0px)"}},
-    c.createElement("div",{className:"max-w-3xl mx-auto px-4 sm:px-6 py-5 space-y-4"},
+    c.createElement("div",{className:"max-w-3xl fold-boss-shell mx-auto px-4 sm:px-6 py-5 space-y-4"},
       c.createElement("div",{className:"flex items-center justify-between gap-3"},
         c.createElement("div",null,
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e]"},"Boss Battles"),
@@ -11852,7 +11857,7 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
   let selFriend=selUid?friends.find(f=>f.uid===selUid):null;
 
   return c.createElement("div",{role:"dialog","aria-label":"Gym Crew",className:"fixed inset-0 z-50 chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"calc(1.5rem + env(safe-area-inset-bottom, 0px))"}},
-    c.createElement("div",{className:"max-w-xl mx-auto px-4 sm:px-6 py-5 space-y-4"},
+    c.createElement("div",{className:"max-w-xl fold-crew-shell mx-auto px-4 sm:px-6 py-5 space-y-4"},
       // Header
       c.createElement("div",{className:"flex items-center justify-between gap-2"},
         c.createElement("div",null,
@@ -11975,7 +11980,7 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
                 ),
 
                 visibleFeed.length===0&&c.createElement("p",{className:"text-center font-chalk-body text-sm text-[#f3f4ef]/60 py-8"},feedFilter==="friends"?"No friend posts yet.":feedFilter==="prs"?"No PRs logged yet.":feedFilter==="live"?"No live check-ins yet.":feedFilter==="raids"?"No raid updates yet.":"Finish a workout or add friends to see activity here."),
-                c.createElement("div",{className:"space-y-3.5"},
+                c.createElement("div",{className:"fold-crew-feed-grid"},
                   visibleFeed.map(post=>{
                     let reacts=post.reactions||{clap:post.claps||0,fire:0,flex:0,crown:0};
                     let myR=new Set(post.myReactions||(post.clapped?["clap"]:[]));
@@ -12553,7 +12558,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
   let eff=__chalkedEffectiveThemeId(K);
 
   return c.createElement("div",{role:"dialog","aria-label":"Themes",className:"fixed inset-0 z-50 chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"env(safe-area-inset-bottom, 0px)"}},
-    c.createElement("div",{className:"max-w-xl mx-auto px-4 sm:px-6 py-5"},
+    c.createElement("div",{className:"max-w-xl fold-themes-shell mx-auto px-4 sm:px-6 py-5"},
       c.createElement("div",{className:"flex items-center justify-between gap-2"},
         c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"8px"}},
           openCatObj&&c.createElement("button",{type:"button",onClick:()=>setThemeCat(null),style:{padding:"5px 10px",borderRadius:"10px",border:"1.5px dashed rgb(var(--chalk-rgb) / .35)",background:"rgba(0,0,0,.22)",color:"var(--chalk)",fontSize:"13px",fontWeight:"700",cursor:"pointer"},className:"font-chalk-body"},"← Categories"),
@@ -12571,7 +12576,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       ),
 
       !openCatObj
-        ? c.createElement("div",{style:{marginTop:"14px",display:"flex",flexDirection:"column",gap:"10px"}},
+        ? c.createElement("div",{className:"fold-themes-grid",style:{marginTop:"14px"}},
             cats.map(cat=>c.createElement("button",{
               key:cat.id,type:"button",onClick:()=>setThemeCat(cat.id),
               "aria-label":`Category ${cat.name}`,
@@ -12626,18 +12631,19 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
   let rowBtn={width:"100%",padding:"10px 14px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",textAlign:"left"};
   let tileBtn={border:"1.5px dashed rgb(var(--chalk-rgb) / .32)",background:"rgba(0,0,0,.22)",borderRadius:"14px",padding:"10px 12px",textAlign:"left"};
   return c.createElement("div",{"data-testid":"settings-page",role:"region","aria-label":"Settings",className:"chalkboard-surface fixed inset-0 overflow-y-auto",style:{zIndex:55,paddingTop:"calc(1rem + env(safe-area-inset-top, 0px))",paddingBottom:"calc(2.5rem + env(safe-area-inset-bottom, 0px))"}},
-    c.createElement("div",{className:"w-full max-w-3xl mx-auto px-4 sm:px-6"},
+    c.createElement("div",{className:"w-full max-w-3xl fold-settings-shell mx-auto px-4 sm:px-6"},
       // Full-Page Settings Header
       c.createElement("div",{className:"flex items-center justify-between pb-3 mb-4 border-b border-dashed border-[#f3f4ef]/20"},
         c.createElement("div",{className:"flex items-center gap-3"},
           c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Back to Home",className:"px-3 py-1.5 rounded-xl border border-[#f6e05e]/55 bg-[#f6e05e]/12 text-[#f6e05e] font-chalk-body text-xs font-bold"},"← Home"),
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings")
         ),
-        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.20.0")
+        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v4.22.0")
       ),
 
+      c.createElement("div",{className:"fold-settings-grid"},
       // Workout History Shortcut Row
-      c.createElement("div",{style:{marginBottom:"10px"}},
+      c.createElement("div",null,
         c.createElement("button",{type:"button",onClick:()=>{Ae(!1),Ki(!0)},style:{...grpCard,...rowBtn}},
           c.createElement("div",null,
             c.createElement("div",{className:"font-chalk-body text-base leading-tight"},"Workout History"),
@@ -12648,7 +12654,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       ),
 
       // SECTION 2: COLLAPSIBLE ACCORDION — LOOK & FEEL
-      c.createElement("div",{style:{marginBottom:"10px"}},
+      c.createElement("div",null,
         c.createElement("div",{style:grpCard},
           c.createElement("button",{type:"button",onClick:()=>setLookAcc(s=>!s),"aria-expanded":lookAcc,style:rowBtn},
             c.createElement("div",null,
@@ -12688,7 +12694,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       ),
 
       // SECTION 3A: COLLAPSIBLE ACCORDION — WORKOUT
-      c.createElement("div",{style:{marginBottom:"10px"}},
+      c.createElement("div",null,
         c.createElement("div",{style:grpCard},
           c.createElement("button",{type:"button",onClick:()=>setWkAcc(s=>!s),"aria-expanded":wkAcc,style:rowBtn},
             c.createElement("div",null,
@@ -12741,7 +12747,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       ),
 
       // SECTION 3B: COLLAPSIBLE ACCORDION — ALERTS & NOTIFICATIONS
-      c.createElement("div",{style:{marginBottom:"10px"}},
+      c.createElement("div",null,
         c.createElement("div",{style:grpCard},
           c.createElement("button",{type:"button",onClick:()=>setAlAcc(s=>!s),"aria-expanded":alAcc,style:rowBtn},
             c.createElement("div",null,
@@ -12841,11 +12847,11 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
         type:"button",
         "data-testid":"tile-release-notes",
         onClick:()=>setRelNotesOpen(!0),
-        style:{...grpCard,...rowBtn,marginTop:"10px",borderColor:"rgb(var(--yellow-rgb) / .45)"}
+        style:{...grpCard,...rowBtn,borderColor:"rgb(var(--yellow-rgb) / .45)"}
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#f6e05e]"},"📋 Release Notes"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v4.20.0 & Changelog")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v4.22.0 & Changelog")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#f6e05e]"},"View ›")
       ),
@@ -12860,11 +12866,11 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
             Ml("Auto-updater runs inside the Android APK");
           }
         },
-        style:{...grpCard,...rowBtn,marginTop:"10px",borderColor:"rgb(var(--blue-rgb) / .45)"}
+        style:{...grpCard,...rowBtn,borderColor:"rgb(var(--blue-rgb) / .45)"}
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#90cdf4]"},"Check for Updates"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.20.0 • GitHub Auto-Updater")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v4.22.0 • GitHub Auto-Updater")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#90cdf4]"},"Check ›")
       ),
@@ -12874,7 +12880,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
           Ae(!1);
           window.dispatchEvent(new CustomEvent("chalked-open-feedback"));
         },
-        style:{...grpCard,...rowBtn,marginTop:"10px",borderColor:"rgb(var(--yellow-rgb) / .45)"}
+        style:{...grpCard,...rowBtn,borderColor:"rgb(var(--yellow-rgb) / .45)"}
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#f6e05e]"},"💬 Send Feedback"),
@@ -12892,13 +12898,14 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
             window.open(url,"_blank","noopener,noreferrer");
           }
         },
-        style:{...grpCard,...rowBtn,marginTop:"10px",borderColor:"rgba(0,214,50,.5)",background:"rgba(0,214,50,.08)"}
+        style:{...grpCard,...rowBtn,borderColor:"rgba(0,214,50,.5)",background:"rgba(0,214,50,.08)"}
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight",style:{color:"#7bed9f"}},"💚 Support Chalked"),
           c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/70"},"Tip via Cash App • $ChalkedFitness")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm",style:{color:"#7bed9f"}},"Tip ›")
+      )
       )
     )
   );
