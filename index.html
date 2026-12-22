@@ -4,874 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chalked</title>
-<meta name="theme-color" content="#0d2217">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Chalked">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-
-
-
-<script>
-(function(){
-  if (window.ChalkedNative) return;
-  const API_KEY = "AIzaSyDCx3_RpVs08yH2xcITpbEi1oE4gwa4mWQ";
-  const PROJECT_ID = "chalked-d6219";
-  const DB_BASE = "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents";
-  const AUTH_KEY = "chalked_fb_auth_v1";
-  const VALID_REACTIONS = ["clap", "fire", "flex", "crown"];
-
-  function dispatch(name, obj) {
-    try {
-      window.dispatchEvent(new CustomEvent(name, { detail: obj }));
-    } catch (e) {}
-  }
-
-  function loadAuth() {
-    try { return JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch { return null; }
-  }
-  function saveAuth(a) {
-    try { localStorage.setItem(AUTH_KEY, JSON.stringify(a)); } catch {}
-  }
-
-  let authPromise = null;
-  async function ensureAuth() {
-    let a = loadAuth();
-    const now = Date.now();
-    if (a && a.uid && a.idToken && a.expiresAt && now < a.expiresAt - 60000) return a;
-    if (authPromise) return authPromise;
-    authPromise = (async () => {
-      try {
-        if (a && a.refreshToken) {
-          const r = await fetch("https://securetoken.googleapis.com/v1/token?key=" + API_KEY, {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(a.refreshToken)
-          });
-          if (r.ok) {
-            const j = await r.json();
-            const next = {
-              uid: j.user_id || a.uid,
-              idToken: j.id_token,
-              refreshToken: j.refresh_token || a.refreshToken,
-              expiresAt: Date.now() + (Number(j.expires_in) || 3600) * 1000
-            };
-            saveAuth(next);
-            return next;
-          }
-        }
-        const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + API_KEY, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ returnSecureToken: true })
-        });
-        if (!r.ok) throw new Error("Firebase Anonymous Auth failed (" + r.status + ")");
-        const j = await r.json();
-        const next = {
-          uid: j.localId,
-          idToken: j.idToken,
-          refreshToken: j.refreshToken,
-          expiresAt: Date.now() + (Number(j.expiresIn) || 3600) * 1000
-        };
-        saveAuth(next);
-        return next;
-      } finally {
-        authPromise = null;
-      }
-    })();
-    return authPromise;
-  }
-
-  function toFs(v) {
-    if (v === null || v === undefined) return { nullValue: null };
-    if (typeof v === "boolean") return { booleanValue: v };
-    if (typeof v === "number") {
-      return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-    }
-    if (typeof v === "string") return { stringValue: v };
-    if (Array.isArray(v)) return { arrayValue: { values: v.map(toFs) } };
-    if (typeof v === "object") {
-      const fields = {};
-      for (const k of Object.keys(v)) fields[k] = toFs(v[k]);
-      return { mapValue: { fields } };
-    }
-    return { stringValue: String(v) };
-  }
-
-  function fromFs(val) {
-    if (!val || typeof val !== "object") return undefined;
-    if ("stringValue" in val) return val.stringValue;
-    if ("integerValue" in val) return Number(val.integerValue);
-    if ("doubleValue" in val) return Number(val.doubleValue);
-    if ("booleanValue" in val) return !!val.booleanValue;
-    if ("nullValue" in val) return null;
-    if ("arrayValue" in val) return (val.arrayValue.values || []).map(fromFs);
-    if ("mapValue" in val) {
-      const out = {};
-      const f = val.mapValue.fields || {};
-      for (const k of Object.keys(f)) out[k] = fromFs(f[k]);
-      return out;
-    }
-    return undefined;
-  }
-
-  function docToObj(doc) {
-    if (!doc || !doc.name) return null;
-    const id = doc.name.split("/").pop();
-    const out = { _id: id };
-    const f = doc.fields || {};
-    for (const k of Object.keys(f)) out[k] = fromFs(f[k]);
-    return out;
-  }
-
-  async function fsGet(path) {
-    const a = await ensureAuth();
-    const r = await fetch(DB_BASE + "/" + path, {
-      headers: { Authorization: "Bearer " + a.idToken }
-    });
-    if (r.status === 404) return null;
-    if (!r.ok) throw new Error("Firestore GET " + path + " failed (" + r.status + ")");
-    return docToObj(await r.json());
-  }
-
-  async function fsPatch(path, data) {
-    const a = await ensureAuth();
-    const keys = Object.keys(data);
-    const mask = keys.map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
-    const fields = {};
-    for (const k of keys) fields[k] = toFs(data[k]);
-    const r = await fetch(DB_BASE + "/" + path + "?" + mask, {
-      method: "PATCH",
-      headers: { Authorization: "Bearer " + a.idToken, "Content-Type": "application/json" },
-      body: JSON.stringify({ fields })
-    });
-    if (!r.ok) throw new Error("Firestore PATCH " + path + " failed (" + r.status + ")");
-    return docToObj(await r.json());
-  }
-
-  async function fsAdd(collection, data) {
-    const a = await ensureAuth();
-    const fields = {};
-    for (const k of Object.keys(data)) fields[k] = toFs(data[k]);
-    const r = await fetch(DB_BASE + "/" + collection, {
-      method: "POST",
-      headers: { Authorization: "Bearer " + a.idToken, "Content-Type": "application/json" },
-      body: JSON.stringify({ fields })
-    });
-    if (!r.ok) throw new Error("Firestore POST " + collection + " failed (" + r.status + ")");
-    return docToObj(await r.json());
-  }
-
-  async function fsQuery(structuredQuery) {
-    const a = await ensureAuth();
-    const r = await fetch(DB_BASE + ":runQuery", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + a.idToken, "Content-Type": "application/json" },
-      body: JSON.stringify({ structuredQuery })
-    });
-    if (!r.ok) throw new Error("Firestore query failed (" + r.status + ")");
-    const arr = await r.json();
-    return (arr || []).filter(x => x && x.document).map(x => docToObj(x.document));
-  }
-
-  function isoWeekKey(d) {
-    const dt = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-    const day = dt.getUTCDay() || 7;
-    dt.setUTCDate(dt.getUTCDate() + 4 - day);
-    const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
-    const wk = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
-    return dt.getUTCFullYear() + "-W" + String(wk).padStart(2, "0");
-  }
-
-  function computeDuoStreak(myWeeks, friendWeeks) {
-    const mine = new Set(Array.isArray(myWeeks) ? myWeeks : []);
-    const theirs = new Set(Array.isArray(friendWeeks) ? friendWeeks : []);
-    let d = new Date();
-    const cur = isoWeekKey(d);
-    if (!(mine.has(cur) && theirs.has(cur))) d.setDate(d.getDate() - 7);
-    let streak = 0;
-    for (let i = 0; i < 60; i++) {
-      const k = isoWeekKey(d);
-      if (mine.has(k) && theirs.has(k)) { streak++; d.setDate(d.getDate() - 7); }
-      else break;
-    }
-    return streak;
-  }
-
-  function randCode() {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let s = "";
-    for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
-    return "CHALK-" + s;
-  }
-
-  async function allocateCode(uid, displayName) {
-    for (let i = 0; i < 8; i++) {
-      const code = randCode();
-      const ex = await fsGet("codes/" + code);
-      if (!ex) {
-        await fsPatch("codes/" + code, { uid, name: displayName, createdAt: Date.now() });
-        return code;
-      }
-    }
-    const fb = randCode();
-    await fsPatch("codes/" + fb, { uid, name: displayName, createdAt: Date.now() });
-    return fb;
-  }
-
-  function asStringList(raw) {
-    return Array.isArray(raw) ? raw.filter(x => typeof x === "string" && x.length > 0) : [];
-  }
-
-  function parsePostDoc(p, myUid) {
-    const legacyClapsArr = Array.isArray(p.claps) ? p.claps : [];
-    const clappedBy = asStringList(p.clappedBy);
-    const rawReactions = (p.reactions && typeof p.reactions === "object") ? p.reactions : {};
-    const rawReactors = (p.reactors && typeof p.reactors === "object") ? p.reactors : {};
-
-    const reactions = {};
-    const myReactions = [];
-    for (const key of VALID_REACTIONS) {
-      const legacyArr = Array.isArray(rawReactions[key]) ? asStringList(rawReactions[key]) : [];
-      const reactorsForKey = [...new Set([...asStringList(rawReactors[key]), ...legacyArr])];
-      const fallbackCount = key === "clap"
-        ? (typeof p.claps === "number" ? p.claps : legacyClapsArr.length)
-        : 0;
-      const rawNum = typeof rawReactions[key] === "number" ? rawReactions[key] : fallbackCount;
-      reactions[key] = Math.max(Number(rawNum) || 0, reactorsForKey.length);
-      const reacted = reactorsForKey.includes(myUid) ||
-        (key === "clap" && (clappedBy.includes(myUid) || legacyClapsArr.includes(myUid)));
-      if (reacted) myReactions.push(key);
-    }
-
-    const rawComments = Array.isArray(p.comments) ? p.comments : [];
-    const comments = [];
-    for (const item of rawComments.slice(-12)) {
-      if (!item || typeof item !== "object") continue;
-      const text = String(item.text || "").trim();
-      if (!text) continue;
-      comments.push({
-        uid: String(item.uid || ""),
-        who: String(item.who || item.name || "Lifter"),
-        text,
-        at: Number(item.at) || 0
-      });
-    }
-
-    return {
-      id: p._id,
-      uid: p.uid || "",
-      who: p.who || p.name || "Lifter",
-      kind: p.kind || p.type || "workout",
-      tag: p.tag || "SESSION LOGGED",
-      title: p.title || p.headline || "",
-      sub: p.sub || "",
-      strain: p.strain || "",
-      pr: p.pr || "",
-      split: p.split || "",
-      detailJson: p.detailJson || p.exercisesJson || "",
-      targetUid: p.targetUid || "",
-      createdAt: Number(p.createdAt) || 0,
-      claps: Number(reactions.clap) || 0,
-      clapped: myReactions.includes("clap"),
-      reactions,
-      myReactions,
-      comments
-    };
-  }
-
-  function parseRaidDoc(r) {
-    const accepted = asStringList(r.acceptedUids);
-    const invited = asStringList(r.invitedUids);
-    const rawDmg = (r.damageByUid && typeof r.damageByUid === "object")
-      ? r.damageByUid
-      : ((r.contributions && typeof r.contributions === "object") ? r.contributions : {});
-    const rawNames = (r.namesByUid && typeof r.namesByUid === "object")
-      ? r.namesByUid
-      : ((r.memberNames && typeof r.memberNames === "object") ? r.memberNames : {});
-
-    const damageByUid = {};
-    let sumDmg = 0;
-    for (const k of Object.keys(rawDmg)) {
-      const n = Number(rawDmg[k]) || 0;
-      damageByUid[k] = n;
-      sumDmg += n;
-    }
-    const namesByUid = {};
-    for (const k of Object.keys(rawNames)) {
-      if (rawNames[k] != null) namesByUid[k] = String(rawNames[k]);
-    }
-    const totalDamage = Number(
-      r.totalDamage != null ? r.totalDamage : (r.currentDmg != null ? r.currentDmg : sumDmg)
-    ) || 0;
-
-    return {
-      id: r._id,
-      hostUid: r.hostUid || "",
-      hostName: r.hostName || "Crew",
-      bossName: r.bossName || "Iron Titan",
-      bossIcon: r.bossIcon || "🐉",
-      tier: r.tier || "standard",
-      perLifterHp: Number(r.perLifterHp) || 35000,
-      targetHp: Number(r.targetHp) || 70000,
-      totalDamage,
-      status: r.status || "active",
-      createdAt: Number(r.createdAt) || 0,
-      expiresAt: Number(r.expiresAt) || 0,
-      defeatedAt: Number(r.defeatedAt) || 0,
-      acceptedUids: accepted,
-      invitedUids: invited,
-      damageByUid,
-      namesByUid
-    };
-  }
-
-  async function buildSnapshot(uid, code, name, excludeRaidId) {
-    const me = await fsGet("users/" + uid) || {};
-    const myWeeks = Array.isArray(me.activeWeeks) ? me.activeWeeks : [];
-    const friendUids = [...new Set(Array.isArray(me.friends) ? me.friends : [])].filter(x => x && x !== uid);
-    const avatarsByUid = {};
-    const mottosByUid = {};
-    if (me.avatar) avatarsByUid[uid] = me.avatar;
-    if (me.motto) mottosByUid[uid] = me.motto;
-
-    const friends = [];
-    for (const fUid of friendUids.slice(0, 25)) {
-      try {
-        const fs = await fsGet("users/" + fUid);
-        if (!fs) continue;
-        if (fs.avatar) avatarsByUid[fUid] = fs.avatar;
-        if (fs.motto) mottosByUid[fUid] = fs.motto;
-        friends.push({
-          uid: fUid,
-          name: fs.name || "Friend",
-          code: fs.code || "",
-          avatar: fs.avatar || "",
-          motto: fs.motto || "",
-          goal: fs.goal || "",
-          streak: Number(fs.streak) || 0,
-          duoStreak: computeDuoStreak(myWeeks, fs.activeWeeks),
-          bossName: fs.bossName || "",
-          bossCount: Number(fs.bossCount) || 0,
-          lifetimeVol: Number(fs.lifetimeVol) || 0,
-          workouts: Number(fs.workouts) || 0,
-          badgesJson: fs.badgesJson || "[]",
-          splitName: fs.splitName || "",
-          splitJson: fs.splitJson || "",
-          liveAt: Number(fs.liveAt) || 0,
-          liveSplit: fs.liveSplit || "",
-          updatedAt: Number(fs.updatedAt) || 0
-        });
-      } catch {}
-    }
-
-    const feedUids = [...new Set([uid, ...friendUids])].slice(0, 30);
-    let feed = [];
-    try {
-      const inUids = feedUids.slice(0, 10);
-      const docs = await fsQuery({
-        from: [{ collectionId: "posts" }],
-        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "IN", value: { arrayValue: { values: inUids.map(toFs) } } } },
-        limit: 40
-      });
-      feed = docs.map(d => parsePostDoc(d, uid)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
-    } catch {
-      const merged = [];
-      for (const targetUid of feedUids.slice(0, 15)) {
-        try {
-          const docs = await fsQuery({
-            from: [{ collectionId: "posts" }],
-            where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: toFs(targetUid) } },
-            limit: 8
-          });
-          for (const d of docs) merged.push(parsePostDoc(d, uid));
-        } catch {}
-      }
-      feed = merged.sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
-    }
-
-    let raids = [];
-    try {
-      const now = Date.now();
-      const sevenDaysAgo = now - 7 * 24 * 3600 * 1000;
-      const docs = await fsQuery({
-        from: [{ collectionId: "raids" }],
-        where: { fieldFilter: { field: { fieldPath: "memberUids" }, op: "ARRAY_CONTAINS", value: toFs(uid) } },
-        limit: 20
-      });
-      raids = docs.map(parseRaidDoc).filter(r => {
-        if (excludeRaidId && r.id === excludeRaidId) return false;
-        if (r.status === "cancelled") return false;
-        const inRaid = r.acceptedUids.includes(uid) || r.invitedUids.includes(uid);
-        if (!inRaid) return false;
-        return (r.status === "active" && (!r.expiresAt || r.expiresAt > now - 86400000)) ||
-               (r.status === "defeated" && r.defeatedAt > sevenDaysAgo);
-      }).sort((a, b) => (a.status === "active" ? 0 : 1) - (b.status === "active" ? 0 : 1) || b.createdAt - a.createdAt);
-    } catch {}
-
-    return {
-      ok: true,
-      ready: true,
-      uid,
-      code: code || me.code || "",
-      name: name || me.name || "",
-      liveAt: Number(me.liveAt) || 0,
-      liveSplit: me.liveSplit || "",
-      lastHypeAt: Number(me.lastHypeAt) || 0,
-      lastHypeFrom: me.lastHypeFrom || "",
-      avatarsByUid,
-      mottosByUid,
-      friends,
-      feed,
-      raids
-    };
-  }
-
-  window.ChalkedNative = {
-    copyText(text) {
-      try { navigator.clipboard && navigator.clipboard.writeText(String(text || "")); return true; } catch { return false; }
-    },
-    async crewSync(profileJson) {
-      try {
-        const a = await ensureAuth();
-        const input = JSON.parse(profileJson || "{}");
-        const cleanName = String(input.name || "").trim().slice(0, 24);
-        const existing = await fsGet("users/" + a.uid) || {};
-        let code = existing.code || "";
-        let savedName = existing.name || "";
-        if (cleanName) savedName = cleanName;
-        if (!savedName) {
-          return dispatch("chalked-crew-data", { ok: true, ready: false, uid: a.uid, code, name: "", friends: [], feed: [], raids: [] });
-        }
-        if (!code) code = await allocateCode(a.uid, savedName);
-        else if (cleanName) await fsPatch("codes/" + code, { uid: a.uid, name: savedName }).catch(() => {});
-
-        let activeWeeks = [];
-        try { activeWeeks = [...new Set(JSON.parse(input.activeWeeksJson || "[]"))].slice(0, 60); } catch {}
-        const updates = {
-          uid: a.uid, code, name: savedName,
-          motto: String(input.motto || "").trim().slice(0, 52),
-          goal: String(input.goal || "").trim().slice(0, 24),
-          avatar: String(input.avatar || "").slice(0, 18000),
-          streak: Number(input.streak) || 0,
-          bossName: String(input.bossName || ""),
-          bossCount: Number(input.bossCount) || 0,
-          lifetimeVol: Number(input.lifetimeVol) || 0,
-          workouts: Number(input.workouts) || 0,
-          badgesJson: String(input.badgesJson || "[]").slice(0, 2500),
-          splitName: String(input.splitName || ""),
-          splitJson: String(input.splitJson || "").slice(0, 12000),
-          activeWeeks,
-          updatedAt: Date.now()
-        };
-        if (!existing.uid) updates.friends = [];
-        await fsPatch("users/" + a.uid, updates);
-        dispatch("chalked-crew-data", await buildSnapshot(a.uid, code, savedName));
-      } catch (e) {
-        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not connect to Gym Crew" });
-      }
-    },
-    async crewAddFriend(rawCode) {
-      try {
-        const a = await ensureAuth();
-        let cleaned = String(rawCode || "").trim().toUpperCase();
-        if (!cleaned.startsWith("CHALK-") && cleaned.length === 4) cleaned = "CHALK-" + cleaned;
-        const codeDoc = await fsGet("codes/" + cleaned);
-        if (!codeDoc || !codeDoc.uid) return dispatch("chalked-crew-add", { ok: false, error: "No lifter found with code " + cleaned });
-        const fUid = codeDoc.uid;
-        if (fUid === a.uid) return dispatch("chalked-crew-add", { ok: false, error: "That's your own Friend Code!" });
-        const me = await fsGet("users/" + a.uid) || {};
-        const fr = await fsGet("users/" + fUid) || {};
-        const myF = [...new Set([...(Array.isArray(me.friends) ? me.friends : []), fUid])];
-        const frF = [...new Set([...(Array.isArray(fr.friends) ? fr.friends : []), a.uid])];
-        await fsPatch("users/" + a.uid, { friends: myF });
-        await fsPatch("users/" + fUid, { friends: frF }).catch(() => {});
-        const snap = await buildSnapshot(a.uid, me.code || "", me.name || "");
-        const addedName = codeDoc.name || fr.name || "Friend";
-        dispatch("chalked-crew-add", { ...snap, addedName });
-        dispatch("chalked-crew-data", snap);
-      } catch (e) {
-        dispatch("chalked-crew-add", { ok: false, error: e.message || "Could not add friend" });
-      }
-    },
-    async crewRemoveFriend(friendUid) {
-      try {
-        const a = await ensureAuth();
-        const me = await fsGet("users/" + a.uid) || {};
-        const myF = (Array.isArray(me.friends) ? me.friends : []).filter(x => x !== friendUid);
-        await fsPatch("users/" + a.uid, { friends: myF });
-        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", me.name || ""));
-      } catch (e) {
-        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not remove friend" });
-      }
-    },
-    async crewPublishPost(postJson) {
-      try {
-        const a = await ensureAuth();
-        const me = await fsGet("users/" + a.uid) || {};
-        const who = String(me.name || "").trim();
-        if (!who) {
-          return dispatch("chalked-crew-post", { ok: false, skipped: true });
-        }
-        const inp = JSON.parse(postJson || "{}");
-        const kind = String(inp.kind || inp.type || "workout");
-        const split = String(inp.split || "").trim().slice(0, 40);
-        const title = String(inp.title || inp.headline || "Finished a workout!").slice(0, 140);
-        const sub = String(inp.sub || "").slice(0, 180);
-        const now = Date.now();
-        await fsAdd("posts", {
-          uid: a.uid,
-          who,
-          kind,
-          tag: String(inp.tag || "SESSION LOGGED"),
-          title,
-          sub,
-          strain: String(inp.strain || "").slice(0, 16),
-          pr: String(inp.pr || "").slice(0, 48),
-          split,
-          detailJson: String(inp.detailJson || inp.exercisesJson || "").slice(0, 6000),
-          targetUid: String(inp.targetUid || "").trim().slice(0, 64),
-          createdAt: now,
-          claps: 0,
-          clappedBy: [],
-          reactions: { clap: 0, fire: 0, flex: 0, crown: 0 },
-          reactors: { clap: [], fire: [], flex: [], crown: [] },
-          comments: []
-        });
-        if (kind === "chalkup" || kind === "checkin") {
-          await fsPatch("users/" + a.uid, {
-            liveAt: now,
-            liveSplit: split || title.slice(0, 36)
-          }).catch(() => {});
-        } else if (kind === "workout" || !!inp.clearLive) {
-          await fsPatch("users/" + a.uid, { liveAt: 0, liveSplit: "" }).catch(() => {});
-        }
-        const snap = await buildSnapshot(a.uid, me.code || "", who);
-        dispatch("chalked-crew-post", { ok: true });
-        dispatch("chalked-crew-data", snap);
-      } catch (e) {
-        dispatch("chalked-crew-post", { ok: false, error: e.message || "Post failed" });
-      }
-    },
-    async crewSetLive(splitName, active) {
-      try {
-        const a = await ensureAuth();
-        const me = await fsGet("users/" + a.uid) || {};
-        if (!String(me.name || "").trim()) {
-          return dispatch("chalked-crew-live", { ok: false, skipped: true });
-        }
-        const now = active ? Date.now() : 0;
-        const cleanSplit = active ? String(splitName || "Workout").trim().slice(0, 36) : "";
-        await fsPatch("users/" + a.uid, { liveAt: now, liveSplit: cleanSplit });
-        dispatch("chalked-crew-live", { ok: true, active: !!active, liveAt: now, liveSplit: cleanSplit });
-      } catch (e) {
-        dispatch("chalked-crew-live", { ok: false, error: e.message || "Live update failed" });
-      }
-    },
-    async crewHype(friendUid, friendName, splitName) {
-      try {
-        const cleanTarget = String(friendUid || "").trim();
-        if (!cleanTarget) return dispatch("chalked-crew-hype", { ok: false, error: "Missing friend ID" });
-        const a = await ensureAuth();
-        const me = await fsGet("users/" + a.uid) || {};
-        const who = String(me.name || "").trim();
-        if (!who) return dispatch("chalked-crew-hype", { ok: false, error: "Set up your Gym Crew profile first" });
-        const cleanFriend = String(friendName || "your crew").trim().slice(0, 24) || "your crew";
-        const cleanSplit = String(splitName || "").trim().slice(0, 36);
-        const now = Date.now();
-        const subMsg = cleanSplit ? "Send it on " + cleanSplit + "! 🔥" : "Keep pushing — finish strong! 🔥";
-        await fsAdd("posts", {
-          uid: a.uid,
-          who,
-          kind: "hype",
-          targetUid: cleanTarget,
-          tag: "⚡ MID-WORKOUT HYPE",
-          title: "Hyped " + cleanFriend + " mid-session!",
-          sub: subMsg,
-          strain: "",
-          pr: "",
-          split: cleanSplit,
-          detailJson: "",
-          createdAt: now,
-          claps: 0,
-          clappedBy: [],
-          reactions: { clap: 0, fire: 0, flex: 0, crown: 0 },
-          reactors: { clap: [], fire: [], flex: [], crown: [] },
-          comments: []
-        });
-        await fsPatch("users/" + cleanTarget, { lastHypeAt: now, lastHypeFrom: who }).catch(() => {});
-        dispatch("chalked-crew-hype", { ok: true, friendUid: cleanTarget, friendName: cleanFriend });
-      } catch (e) {
-        dispatch("chalked-crew-hype", { ok: false, error: e.message || "Hype failed" });
-      }
-    },
-    async crewReact(postId, rawKey) {
-      try {
-        const a = await ensureAuth();
-        const kLower = String(rawKey || "clap").toLowerCase();
-        const key = VALID_REACTIONS.includes(kLower) ? kLower : "clap";
-        const post = await fsGet("posts/" + postId);
-        if (!post) return dispatch("chalked-crew-react", { ok: false, error: "Post not found" });
-
-        const rawReactions = (post.reactions && typeof post.reactions === "object") ? post.reactions : {};
-        const rawReactors = (post.reactors && typeof post.reactors === "object") ? post.reactors : {};
-        const legacyClapsArr = Array.isArray(post.claps) ? asStringList(post.claps) : [];
-        const clappedBy = new Set([...asStringList(post.clappedBy), ...legacyClapsArr]);
-
-        const reactions = {};
-        const reactors = {};
-        for (const rk of VALID_REACTIONS) {
-          const legacyArr = Array.isArray(rawReactions[rk]) ? asStringList(rawReactions[rk]) : [];
-          const list = [...new Set([...asStringList(rawReactors[rk]), ...legacyArr])];
-          reactors[rk] = list;
-          const fallback = rk === "clap"
-            ? (typeof post.claps === "number" ? post.claps : legacyClapsArr.length)
-            : 0;
-          const num = typeof rawReactions[rk] === "number" ? rawReactions[rk] : fallback;
-          reactions[rk] = Math.max(Number(num) || 0, list.length);
-        }
-
-        const keySet = new Set(reactors[key]);
-        if (key === "clap") for (const u of clappedBy) keySet.add(u);
-        const adding = !keySet.has(a.uid);
-        if (adding) keySet.add(a.uid); else keySet.delete(a.uid);
-        reactors[key] = [...keySet];
-        reactions[key] = Math.max(0, reactors[key].length);
-
-        const patch = { reactions, reactors };
-        if (key === "clap") {
-          patch.claps = reactions.clap;
-          patch.clappedBy = reactors.clap;
-        }
-        await fsPatch("posts/" + postId, patch);
-        dispatch("chalked-crew-react", { ok: true, postId, key, active: adding });
-        const me = await fsGet("users/" + a.uid) || {};
-        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", me.name || ""));
-      } catch (e) {
-        dispatch("chalked-crew-react", { ok: false, error: e.message || "Reaction failed" });
-      }
-    },
-    async crewComment(postId, rawText) {
-      try {
-        const clean = String(rawText || "").replace(/\s+/g, " ").trim().slice(0, 100);
-        if (!clean) return dispatch("chalked-crew-comment", { ok: false, error: "Empty comment" });
-        const a = await ensureAuth();
-        const me = await fsGet("users/" + a.uid) || {};
-        const who = String(me.name || "").trim() || "Lifter";
-        const post = await fsGet("posts/" + postId);
-        if (!post) return;
-        const comments = Array.isArray(post.comments) ? [...post.comments] : [];
-        const now = Date.now();
-        const entry = { uid: a.uid, who, text: clean, at: now };
-        comments.push(entry);
-        await fsPatch("posts/" + postId, { comments: comments.slice(-30) });
-        dispatch("chalked-crew-comment", { ok: true, postId, comment: entry });
-        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", who));
-      } catch (e) {
-        dispatch("chalked-crew-comment", { ok: false, error: e.message || "Comment failed" });
-      }
-    },
-    async crewCreateRaid(raidJson) {
-      try {
-        const a = await ensureAuth();
-        const me = await fsGet("users/" + a.uid) || {};
-        const myName = String(me.name || "").trim() || "Host";
-        const input = JSON.parse(raidJson || "{}");
-        const bossName = String(input.bossName || "Iron Titan").trim().slice(0, 32) || "Iron Titan";
-        const bossIcon = String(input.bossIcon || "🐉").slice(0, 8) || "🐉";
-        const tier = String(input.tier || "standard").toLowerCase();
-        const perLifterHp = tier === "chill" ? 25000
-          : (tier === "beast" ? 55000 : Math.min(80000, Math.max(15000, Number(input.perLifterHp) || 35000)));
-        const invitedUids = Array.isArray(input.invitedUids)
-          ? [...new Set(input.invitedUids)].filter(x => x && x !== a.uid)
-          : [];
-        const memberUids = [...new Set([a.uid, ...invitedUids])];
-        const namesByUid = { [a.uid]: myName };
-        for (const fUid of invitedUids.slice(0, 10)) {
-          try {
-            const f = await fsGet("users/" + fUid);
-            namesByUid[fUid] = (f && f.name) ? f.name : "Friend";
-          } catch {}
-        }
-        const squadSize = Math.max(1, 1 + invitedUids.length);
-        const now = Date.now();
-        await fsAdd("raids", {
-          hostUid: a.uid,
-          hostName: myName,
-          bossName,
-          bossIcon,
-          tier,
-          perLifterHp,
-          targetHp: squadSize * perLifterHp,
-          totalDamage: 0,
-          status: "active",
-          createdAt: now,
-          expiresAt: now + 7 * 24 * 3600 * 1000,
-          defeatedAt: 0,
-          memberUids,
-          acceptedUids: [a.uid],
-          invitedUids,
-          damageByUid: { [a.uid]: 0 },
-          namesByUid
-        });
-        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", myName));
-      } catch (e) {
-        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not start raid" });
-      }
-    },
-    async crewRespondRaid(raidId, accept) {
-      try {
-        const a = await ensureAuth();
-        const me = await fsGet("users/" + a.uid) || {};
-        const myName = String(me.name || "").trim() || "Lifter";
-        const r = await fsGet("raids/" + raidId);
-        if (r) {
-          const invited = asStringList(r.invitedUids).filter(x => x !== a.uid);
-          const accepted = [...new Set(asStringList(r.acceptedUids))];
-          const members = [...new Set(asStringList(r.memberUids))];
-          const perLifter = Number(r.perLifterHp) || 35000;
-          if (accept) {
-            if (!accepted.includes(a.uid)) accepted.push(a.uid);
-            if (!members.includes(a.uid)) members.push(a.uid);
-            const namesByUid = { ...(r.namesByUid || r.memberNames || {}) };
-            namesByUid[a.uid] = myName;
-            const damageByUid = { ...(r.damageByUid || r.contributions || {}) };
-            if (damageByUid[a.uid] == null) damageByUid[a.uid] = 0;
-            await fsPatch("raids/" + raidId, {
-              invitedUids: invited,
-              acceptedUids: accepted,
-              memberUids: members,
-              namesByUid,
-              damageByUid
-            });
-          } else {
-            const nextMembers = members.filter(x => x !== a.uid);
-            const newTargetHp = Math.max(1, accepted.length + invited.length) * perLifter;
-            const curDmg = Number(r.totalDamage != null ? r.totalDamage : r.currentDmg) || 0;
-            const upd = { invitedUids: invited, memberUids: nextMembers, targetHp: newTargetHp };
-            if (curDmg >= newTargetHp && r.status === "active") {
-              upd.status = "defeated";
-              upd.defeatedAt = Date.now();
-            }
-            await fsPatch("raids/" + raidId, upd);
-          }
-        }
-        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", myName));
-      } catch (e) {
-        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not respond to raid" });
-      }
-    },
-    async crewLeaveRaid(raidId) {
-      try {
-        const a = await ensureAuth();
-        const me = await fsGet("users/" + a.uid) || {};
-        const myName = String(me.name || "").trim() || "Lifter";
-        const r = await fsGet("raids/" + raidId);
-        if (r) {
-          const invited = asStringList(r.invitedUids).filter(x => x !== a.uid);
-          const accepted = asStringList(r.acceptedUids).filter(x => x !== a.uid);
-          const members = asStringList(r.memberUids).filter(x => x !== a.uid);
-          const perLifter = Number(r.perLifterHp) || 35000;
-          if (accepted.length === 0 && invited.length === 0) {
-            await fsPatch("raids/" + raidId, {
-              status: "cancelled",
-              invitedUids: [],
-              acceptedUids: [],
-              memberUids: []
-            });
-          } else {
-            const newTargetHp = Math.max(1, accepted.length + invited.length) * perLifter;
-            const curDmg = Number(r.totalDamage != null ? r.totalDamage : r.currentDmg) || 0;
-            const upd = {
-              invitedUids: invited,
-              acceptedUids: accepted,
-              memberUids: members,
-              targetHp: newTargetHp
-            };
-            if (curDmg >= newTargetHp && r.status === "active") {
-              upd.status = "defeated";
-              upd.defeatedAt = Date.now();
-            }
-            await fsPatch("raids/" + raidId, upd);
-          }
-        }
-        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", myName, raidId));
-      } catch (e) {
-        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not leave raid" });
-      }
-    },
-    async crewDealRaidDamage(lbs) {
-      try {
-        const add = Math.max(0, Math.round(Number(lbs) || 0));
-        if (!add) return dispatch("chalked-crew-raid-dmg", { ok: true, updated: 0, defeated: [] });
-        const a = await ensureAuth();
-        const me = await fsGet("users/" + a.uid) || {};
-        const now = Date.now();
-        const docs = await fsQuery({
-          from: [{ collectionId: "raids" }],
-          where: { fieldFilter: { field: { fieldPath: "memberUids" }, op: "ARRAY_CONTAINS", value: toFs(a.uid) } },
-          limit: 15
-        });
-        let updated = 0;
-        const defeatedList = [];
-        for (const r of docs) {
-          if (r.status !== "active") continue;
-          if (Number(r.expiresAt) > 0 && Number(r.expiresAt) < now) continue;
-          if (!asStringList(r.acceptedUids).includes(a.uid)) continue;
-          const damageByUid = { ...(r.damageByUid || r.contributions || {}) };
-          damageByUid[a.uid] = (Number(damageByUid[a.uid]) || 0) + add;
-          const total = Object.values(damageByUid).reduce((s, v) => s + (Number(v) || 0), 0);
-          const targetHp = Number(r.targetHp) || 70000;
-          const defeated = total >= targetHp;
-          await fsPatch("raids/" + r._id, {
-            damageByUid,
-            totalDamage: total,
-            status: defeated ? "defeated" : "active",
-            defeatedAt: defeated ? now : (Number(r.defeatedAt) || 0)
-          });
-          if (defeated) {
-            const bName = r.bossName || "Raid Boss";
-            defeatedList.push(bName);
-            const who = String(me.name || "").trim();
-            if (who) {
-              await fsAdd("posts", {
-                uid: a.uid,
-                who,
-                kind: "raid",
-                tag: "⚔️ SQUAD RAID DEFEATED",
-                title: "Defeated " + bName + "!",
-                sub: targetHp.toLocaleString("en-US") + " lbs squad HP shattered",
-                strain: "",
-                pr: "",
-                split: "",
-                detailJson: "",
-                targetUid: "",
-                createdAt: now,
-                claps: 0,
-                clappedBy: [],
-                reactions: { clap: 0, fire: 0, flex: 0, crown: 0 },
-                reactors: { clap: [], fire: [], flex: [], crown: [] },
-                comments: []
-              }).catch(() => {});
-            }
-          }
-          updated++;
-        }
-        dispatch("chalked-crew-raid-dmg", { ok: true, updated, defeated: defeatedList });
-      } catch (e) {
-        dispatch("chalked-crew-raid-dmg", { ok: false, error: e.message || "Raid damage failed" });
-      }
-    }
-  };
-})();
-</script>
 <script>try{var __s=JSON.parse(localStorage.getItem("chalked_settings_v1")||"{}");var __ht=function(){var d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,dy=d.getDate();if((m===6&&dy>=27)||(m===7&&dy<=4))return"july4";if(m===10&&dy>=24&&dy<=31)return"halloween";if(m===11){var f1=new Date(y,10,1).getDay(),tg=1+((4-f1+7)%7)+21;if(dy>=tg-7&&dy<=tg)return"autumn"}if(m===12&&dy>=18&&dy<=25)return"christmas";if((m===12&&dy>=26)||(m===1&&dy===1))return"newyear";return null}();var __hids=["christmas","halloween","july4","autumn","newyear"];var __eff=__hids.indexOf(__s.theme)>=0?__s.theme:(__s.autoHoliday!==false&&__ht?__ht:(__s.theme||"classic"));document.documentElement.setAttribute("data-theme",__eff);if(__s.oledBlack)document.documentElement.setAttribute("data-oled","1");if(__s.batterySaver)document.documentElement.setAttribute("data-battery-saver","1");window.__chalkedEffectiveTheme=__eff;window.__chalkedFigureStyle=__s.figure||"classic";window.__chalkedBatterySaver=!!__s.batterySaver}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Schoolbell&display=swap" rel="stylesheet">
-<style>@font-face{font-family:'Caveat Brush';src:local('Caveat Brush'),url('CaveatBrush-Regular.ttf') format('truetype');font-display:swap}
-@font-face{font-family:'Schoolbell';src:local('Schoolbell'),url('Schoolbell-Regular.ttf') format('truetype');font-display:swap}
+<style>@font-face{font-family:'Caveat Brush';src:local('Caveat Brush'),url('fonts/CaveatBrush-Regular.ttf') format('truetype');font-display:swap}
+@font-face{font-family:'Schoolbell';src:local('Schoolbell'),url('fonts/Schoolbell-Regular.ttf') format('truetype');font-display:swap}
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
 @layer theme, base, components, utilities;
@@ -2776,6 +1912,889 @@ button{cursor:pointer}
 [data-oled="1"] .swipes,[data-oled="1"] .smudge,[data-oled="1"] .streaks,[data-oled="1"] .grain,[data-oled="1"] .dust{display:none!important}
 [data-battery-saver="1"] .chalk-live-banner,[data-battery-saver="1"] .chalk-live-dot,[data-battery-saver="1"] .chalk-note-pulse,[data-battery-saver="1"] .chalk-eq-bar,[data-battery-saver="1"] .chalk-raid-pulse,[data-battery-saver="1"] .chalk-crew-pulse{animation:none!important}
 </style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chalked">
+<meta name="theme-color" content="#0d2217">
+<script>
+(function(){
+  if (window.ChalkedNative) return;
+  const API_KEY = "AIzaSyDCx3_RpVs08yH2xcITpbEi1oE4gwa4mWQ";
+  const PROJECT_ID = "chalked-d6219";
+  const DB_BASE = "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents";
+  const AUTH_KEY = "chalked_fb_auth_v1";
+  const VALID_REACTIONS = ["clap", "fire", "flex", "crown"];
+
+  function dispatch(name, obj) {
+    try {
+      window.dispatchEvent(new CustomEvent(name, { detail: obj }));
+    } catch (e) {}
+  }
+
+  function loadAuth() {
+    try { return JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch { return null; }
+  }
+  function saveAuth(a) {
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(a)); } catch {}
+  }
+
+  let authPromise = null;
+  async function ensureAuth() {
+    let a = loadAuth();
+    const now = Date.now();
+    if (a && a.uid && a.idToken && a.expiresAt && now < a.expiresAt - 60000) return a;
+    if (authPromise) return authPromise;
+    authPromise = (async () => {
+      try {
+        if (a && a.refreshToken) {
+          const r = await fetch("https://securetoken.googleapis.com/v1/token?key=" + API_KEY, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(a.refreshToken)
+          });
+          if (r.ok) {
+            const j = await r.json();
+            const next = {
+              uid: j.user_id || a.uid,
+              idToken: j.id_token,
+              refreshToken: j.refresh_token || a.refreshToken,
+              expiresAt: Date.now() + (Number(j.expires_in) || 3600) * 1000
+            };
+            saveAuth(next);
+            return next;
+          }
+        }
+        const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + API_KEY, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ returnSecureToken: true })
+        });
+        if (!r.ok) throw new Error("Firebase Anonymous Auth failed (" + r.status + ")");
+        const j = await r.json();
+        const next = {
+          uid: j.localId,
+          idToken: j.idToken,
+          refreshToken: j.refreshToken,
+          expiresAt: Date.now() + (Number(j.expiresIn) || 3600) * 1000
+        };
+        saveAuth(next);
+        return next;
+      } finally {
+        authPromise = null;
+      }
+    })();
+    return authPromise;
+  }
+
+  function toFs(v) {
+    if (v === null || v === undefined) return { nullValue: null };
+    if (typeof v === "boolean") return { booleanValue: v };
+    if (typeof v === "number") {
+      return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+    }
+    if (typeof v === "string") return { stringValue: v };
+    if (Array.isArray(v)) return { arrayValue: { values: v.map(toFs) } };
+    if (typeof v === "object") {
+      const fields = {};
+      for (const k of Object.keys(v)) fields[k] = toFs(v[k]);
+      return { mapValue: { fields } };
+    }
+    return { stringValue: String(v) };
+  }
+
+  function fromFs(val) {
+    if (!val || typeof val !== "object") return undefined;
+    if ("stringValue" in val) return val.stringValue;
+    if ("integerValue" in val) return Number(val.integerValue);
+    if ("doubleValue" in val) return Number(val.doubleValue);
+    if ("booleanValue" in val) return !!val.booleanValue;
+    if ("nullValue" in val) return null;
+    if ("arrayValue" in val) return (val.arrayValue.values || []).map(fromFs);
+    if ("mapValue" in val) {
+      const out = {};
+      const f = val.mapValue.fields || {};
+      for (const k of Object.keys(f)) out[k] = fromFs(f[k]);
+      return out;
+    }
+    return undefined;
+  }
+
+  function docToObj(doc) {
+    if (!doc || !doc.name) return null;
+    const id = doc.name.split("/").pop();
+    const out = { _id: id };
+    const f = doc.fields || {};
+    for (const k of Object.keys(f)) out[k] = fromFs(f[k]);
+    return out;
+  }
+
+  async function fsGet(path) {
+    const a = await ensureAuth();
+    const r = await fetch(DB_BASE + "/" + path, {
+      headers: { Authorization: "Bearer " + a.idToken }
+    });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("Firestore GET " + path + " failed (" + r.status + ")");
+    return docToObj(await r.json());
+  }
+
+  async function fsPatch(path, data) {
+    const a = await ensureAuth();
+    const keys = Object.keys(data);
+    const mask = keys.map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
+    const fields = {};
+    for (const k of keys) fields[k] = toFs(data[k]);
+    const r = await fetch(DB_BASE + "/" + path + "?" + mask, {
+      method: "PATCH",
+      headers: { Authorization: "Bearer " + a.idToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ fields })
+    });
+    if (!r.ok) throw new Error("Firestore PATCH " + path + " failed (" + r.status + ")");
+    return docToObj(await r.json());
+  }
+
+  async function fsAdd(collection, data) {
+    const a = await ensureAuth();
+    const fields = {};
+    for (const k of Object.keys(data)) fields[k] = toFs(data[k]);
+    const r = await fetch(DB_BASE + "/" + collection, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + a.idToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ fields })
+    });
+    if (!r.ok) throw new Error("Firestore POST " + collection + " failed (" + r.status + ")");
+    return docToObj(await r.json());
+  }
+
+  async function fsQuery(structuredQuery) {
+    const a = await ensureAuth();
+    const r = await fetch(DB_BASE + ":runQuery", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + a.idToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ structuredQuery })
+    });
+    if (!r.ok) throw new Error("Firestore query failed (" + r.status + ")");
+    const arr = await r.json();
+    return (arr || []).filter(x => x && x.document).map(x => docToObj(x.document));
+  }
+
+  function isoWeekKey(d) {
+    const dt = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const day = dt.getUTCDay() || 7;
+    dt.setUTCDate(dt.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+    const wk = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+    return dt.getUTCFullYear() + "-W" + String(wk).padStart(2, "0");
+  }
+
+  function computeDuoStreak(myWeeks, friendWeeks) {
+    const mine = new Set(Array.isArray(myWeeks) ? myWeeks : []);
+    const theirs = new Set(Array.isArray(friendWeeks) ? friendWeeks : []);
+    let d = new Date();
+    const cur = isoWeekKey(d);
+    if (!(mine.has(cur) && theirs.has(cur))) d.setDate(d.getDate() - 7);
+    let streak = 0;
+    for (let i = 0; i < 60; i++) {
+      const k = isoWeekKey(d);
+      if (mine.has(k) && theirs.has(k)) { streak++; d.setDate(d.getDate() - 7); }
+      else break;
+    }
+    return streak;
+  }
+
+  function randCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = "";
+    for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return "CHALK-" + s;
+  }
+
+  async function allocateCode(uid, displayName) {
+    for (let i = 0; i < 8; i++) {
+      const code = randCode();
+      const ex = await fsGet("codes/" + code);
+      if (!ex) {
+        await fsPatch("codes/" + code, { uid, name: displayName, createdAt: Date.now() });
+        return code;
+      }
+    }
+    const fb = randCode();
+    await fsPatch("codes/" + fb, { uid, name: displayName, createdAt: Date.now() });
+    return fb;
+  }
+
+  function asStringList(raw) {
+    return Array.isArray(raw) ? raw.filter(x => typeof x === "string" && x.length > 0) : [];
+  }
+
+  function parsePostDoc(p, myUid) {
+    const legacyClapsArr = Array.isArray(p.claps) ? p.claps : [];
+    const clappedBy = asStringList(p.clappedBy);
+    const rawReactions = (p.reactions && typeof p.reactions === "object") ? p.reactions : {};
+    const rawReactors = (p.reactors && typeof p.reactors === "object") ? p.reactors : {};
+
+    const reactions = {};
+    const myReactions = [];
+    for (const key of VALID_REACTIONS) {
+      const legacyArr = Array.isArray(rawReactions[key]) ? asStringList(rawReactions[key]) : [];
+      const reactorsForKey = [...new Set([...asStringList(rawReactors[key]), ...legacyArr])];
+      const fallbackCount = key === "clap"
+        ? (typeof p.claps === "number" ? p.claps : legacyClapsArr.length)
+        : 0;
+      const rawNum = typeof rawReactions[key] === "number" ? rawReactions[key] : fallbackCount;
+      reactions[key] = Math.max(Number(rawNum) || 0, reactorsForKey.length);
+      const reacted = reactorsForKey.includes(myUid) ||
+        (key === "clap" && (clappedBy.includes(myUid) || legacyClapsArr.includes(myUid)));
+      if (reacted) myReactions.push(key);
+    }
+
+    const rawComments = Array.isArray(p.comments) ? p.comments : [];
+    const comments = [];
+    for (const item of rawComments.slice(-12)) {
+      if (!item || typeof item !== "object") continue;
+      const text = String(item.text || "").trim();
+      if (!text) continue;
+      comments.push({
+        uid: String(item.uid || ""),
+        who: String(item.who || item.name || "Lifter"),
+        text,
+        at: Number(item.at) || 0
+      });
+    }
+
+    return {
+      id: p._id,
+      uid: p.uid || "",
+      who: p.who || p.name || "Lifter",
+      kind: p.kind || p.type || "workout",
+      tag: p.tag || "SESSION LOGGED",
+      title: p.title || p.headline || "",
+      sub: p.sub || "",
+      strain: p.strain || "",
+      pr: p.pr || "",
+      split: p.split || "",
+      detailJson: p.detailJson || p.exercisesJson || "",
+      targetUid: p.targetUid || "",
+      createdAt: Number(p.createdAt) || 0,
+      claps: Number(reactions.clap) || 0,
+      clapped: myReactions.includes("clap"),
+      reactions,
+      myReactions,
+      comments
+    };
+  }
+
+  function parseRaidDoc(r) {
+    const accepted = asStringList(r.acceptedUids);
+    const invited = asStringList(r.invitedUids);
+    const rawDmg = (r.damageByUid && typeof r.damageByUid === "object")
+      ? r.damageByUid
+      : ((r.contributions && typeof r.contributions === "object") ? r.contributions : {});
+    const rawNames = (r.namesByUid && typeof r.namesByUid === "object")
+      ? r.namesByUid
+      : ((r.memberNames && typeof r.memberNames === "object") ? r.memberNames : {});
+
+    const damageByUid = {};
+    let sumDmg = 0;
+    for (const k of Object.keys(rawDmg)) {
+      const n = Number(rawDmg[k]) || 0;
+      damageByUid[k] = n;
+      sumDmg += n;
+    }
+    const namesByUid = {};
+    for (const k of Object.keys(rawNames)) {
+      if (rawNames[k] != null) namesByUid[k] = String(rawNames[k]);
+    }
+    const totalDamage = Number(
+      r.totalDamage != null ? r.totalDamage : (r.currentDmg != null ? r.currentDmg : sumDmg)
+    ) || 0;
+
+    return {
+      id: r._id,
+      hostUid: r.hostUid || "",
+      hostName: r.hostName || "Crew",
+      bossName: r.bossName || "Iron Titan",
+      bossIcon: r.bossIcon || "🐉",
+      tier: r.tier || "standard",
+      perLifterHp: Number(r.perLifterHp) || 35000,
+      targetHp: Number(r.targetHp) || 70000,
+      totalDamage,
+      status: r.status || "active",
+      createdAt: Number(r.createdAt) || 0,
+      expiresAt: Number(r.expiresAt) || 0,
+      defeatedAt: Number(r.defeatedAt) || 0,
+      acceptedUids: accepted,
+      invitedUids: invited,
+      damageByUid,
+      namesByUid
+    };
+  }
+
+  async function buildSnapshot(uid, code, name, excludeRaidId, cachedMe) {
+    const me = cachedMe || await fsGet("users/" + uid) || {};
+    const myWeeks = Array.isArray(me.activeWeeks) ? me.activeWeeks : [];
+    const friendUids = [...new Set(Array.isArray(me.friends) ? me.friends : [])].filter(x => x && x !== uid);
+    const avatarsByUid = {};
+    const mottosByUid = {};
+    if (me.avatar) avatarsByUid[uid] = me.avatar;
+    if (me.motto) mottosByUid[uid] = me.motto;
+
+    const friendResults = await Promise.all(
+      friendUids.slice(0, 25).map(async fUid => {
+        try {
+          const fs = await fsGet("users/" + fUid);
+          return fs ? { fUid, fs } : null;
+        } catch {
+          return null;
+        }
+      })
+    );
+    const friends = [];
+    for (const pair of friendResults) {
+      if (!pair) continue;
+      const { fUid, fs } = pair;
+      if (fs.avatar) avatarsByUid[fUid] = fs.avatar;
+      if (fs.motto) mottosByUid[fUid] = fs.motto;
+      friends.push({
+        uid: fUid,
+        name: fs.name || "Friend",
+        code: fs.code || "",
+        avatar: fs.avatar || "",
+        motto: fs.motto || "",
+        goal: fs.goal || "",
+        streak: Number(fs.streak) || 0,
+        duoStreak: computeDuoStreak(myWeeks, fs.activeWeeks),
+        bossName: fs.bossName || "",
+        bossCount: Number(fs.bossCount) || 0,
+        lifetimeVol: Number(fs.lifetimeVol) || 0,
+        workouts: Number(fs.workouts) || 0,
+        badgesJson: fs.badgesJson || "[]",
+        splitName: fs.splitName || "",
+        splitJson: fs.splitJson || "",
+        liveAt: Number(fs.liveAt) || 0,
+        liveSplit: fs.liveSplit || "",
+        updatedAt: Number(fs.updatedAt) || 0
+      });
+    }
+
+    const feedUids = [...new Set([uid, ...friendUids])].slice(0, 30);
+    const uidChunks = [];
+    for (let i = 0; i < feedUids.length; i += 10) uidChunks.push(feedUids.slice(i, i + 10));
+    let feed = [];
+    try {
+      const chunkDocs = await Promise.all(
+        uidChunks.map(chunk =>
+          fsQuery({
+            from: [{ collectionId: "posts" }],
+            where: { fieldFilter: { field: { fieldPath: "uid" }, op: "IN", value: { arrayValue: { values: chunk.map(toFs) } } } },
+            orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }],
+            limit: 30
+          })
+        )
+      );
+      const seenIds = new Set();
+      const merged = [];
+      for (const arr of chunkDocs) {
+        for (const d of arr) {
+          if (!d || seenIds.has(d._id)) continue;
+          seenIds.add(d._id);
+          merged.push(parsePostDoc(d, uid));
+        }
+      }
+      feed = merged.sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+    } catch {
+      const perUid = await Promise.all(
+        feedUids.slice(0, 15).map(async targetUid => {
+          try {
+            const docs = await fsQuery({
+              from: [{ collectionId: "posts" }],
+              where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: toFs(targetUid) } },
+              limit: 8
+            });
+            return docs.map(d => parsePostDoc(d, uid));
+          } catch {
+            return [];
+          }
+        })
+      );
+      feed = perUid.flat().sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+    }
+
+    let raids = [];
+    try {
+      const now = Date.now();
+      const sevenDaysAgo = now - 7 * 24 * 3600 * 1000;
+      const docs = await fsQuery({
+        from: [{ collectionId: "raids" }],
+        where: { fieldFilter: { field: { fieldPath: "memberUids" }, op: "ARRAY_CONTAINS", value: toFs(uid) } },
+        limit: 20
+      });
+      raids = docs.map(parseRaidDoc).filter(r => {
+        if (excludeRaidId && r.id === excludeRaidId) return false;
+        if (r.status === "cancelled") return false;
+        const inRaid = r.acceptedUids.includes(uid) || r.invitedUids.includes(uid);
+        if (!inRaid) return false;
+        return (r.status === "active" && (!r.expiresAt || r.expiresAt > now - 86400000)) ||
+               (r.status === "defeated" && r.defeatedAt > sevenDaysAgo);
+      }).sort((a, b) => (a.status === "active" ? 0 : 1) - (b.status === "active" ? 0 : 1) || b.createdAt - a.createdAt);
+    } catch {}
+
+    return {
+      ok: true,
+      ready: true,
+      uid,
+      code: code || me.code || "",
+      name: name || me.name || "",
+      liveAt: Number(me.liveAt) || 0,
+      liveSplit: me.liveSplit || "",
+      lastHypeAt: Number(me.lastHypeAt) || 0,
+      lastHypeFrom: me.lastHypeFrom || "",
+      avatarsByUid,
+      mottosByUid,
+      friends,
+      feed,
+      raids
+    };
+  }
+
+  window.ChalkedNative = {
+    copyText(text) {
+      try { navigator.clipboard && navigator.clipboard.writeText(String(text || "")); return true; } catch { return false; }
+    },
+    async crewSync(profileJson) {
+      try {
+        const a = await ensureAuth();
+        const input = JSON.parse(profileJson || "{}");
+        const cleanName = String(input.name || "").trim().slice(0, 24);
+        const existing = await fsGet("users/" + a.uid) || {};
+        let code = existing.code || "";
+        let savedName = existing.name || "";
+        if (cleanName) savedName = cleanName;
+        if (!savedName) {
+          return dispatch("chalked-crew-data", { ok: true, ready: false, uid: a.uid, code, name: "", friends: [], feed: [], raids: [] });
+        }
+        if (!code) code = await allocateCode(a.uid, savedName);
+        else if (cleanName) await fsPatch("codes/" + code, { uid: a.uid, name: savedName }).catch(() => {});
+
+        let activeWeeks = [];
+        try { activeWeeks = [...new Set(JSON.parse(input.activeWeeksJson || "[]"))].slice(0, 60); } catch {}
+        const updates = {
+          uid: a.uid, code, name: savedName,
+          motto: String(input.motto || "").trim().slice(0, 52),
+          goal: String(input.goal || "").trim().slice(0, 24),
+          avatar: String(input.avatar || "").slice(0, 18000),
+          streak: Number(input.streak) || 0,
+          bossName: String(input.bossName || ""),
+          bossCount: Number(input.bossCount) || 0,
+          lifetimeVol: Number(input.lifetimeVol) || 0,
+          workouts: Number(input.workouts) || 0,
+          badgesJson: String(input.badgesJson || "[]").slice(0, 2500),
+          splitName: String(input.splitName || ""),
+          splitJson: String(input.splitJson || "").slice(0, 12000),
+          activeWeeks,
+          updatedAt: Date.now()
+        };
+        if (!existing.uid) updates.friends = [];
+        await fsPatch("users/" + a.uid, updates);
+        dispatch("chalked-crew-data", await buildSnapshot(a.uid, code, savedName));
+      } catch (e) {
+        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not connect to Gym Crew" });
+      }
+    },
+    async crewAddFriend(rawCode) {
+      try {
+        const a = await ensureAuth();
+        let cleaned = String(rawCode || "").trim().toUpperCase();
+        if (!cleaned.startsWith("CHALK-") && cleaned.length === 4) cleaned = "CHALK-" + cleaned;
+        const codeDoc = await fsGet("codes/" + cleaned);
+        if (!codeDoc || !codeDoc.uid) return dispatch("chalked-crew-add", { ok: false, error: "No lifter found with code " + cleaned });
+        const fUid = codeDoc.uid;
+        if (fUid === a.uid) return dispatch("chalked-crew-add", { ok: false, error: "That's your own Friend Code!" });
+        const me = await fsGet("users/" + a.uid) || {};
+        const fr = await fsGet("users/" + fUid) || {};
+        const myF = [...new Set([...(Array.isArray(me.friends) ? me.friends : []), fUid])];
+        const frF = [...new Set([...(Array.isArray(fr.friends) ? fr.friends : []), a.uid])];
+        await fsPatch("users/" + a.uid, { friends: myF });
+        await fsPatch("users/" + fUid, { friends: frF }).catch(() => {});
+        const snap = await buildSnapshot(a.uid, me.code || "", me.name || "", null, { ...me, friends: myF });
+        const addedName = codeDoc.name || fr.name || "Friend";
+        dispatch("chalked-crew-add", { ...snap, addedName });
+        dispatch("chalked-crew-data", snap);
+      } catch (e) {
+        dispatch("chalked-crew-add", { ok: false, error: e.message || "Could not add friend" });
+      }
+    },
+    async crewRemoveFriend(friendUid) {
+      try {
+        const a = await ensureAuth();
+        const me = await fsGet("users/" + a.uid) || {};
+        const myF = (Array.isArray(me.friends) ? me.friends : []).filter(x => x !== friendUid);
+        await fsPatch("users/" + a.uid, { friends: myF });
+        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", me.name || "", null, { ...me, friends: myF }));
+      } catch (e) {
+        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not remove friend" });
+      }
+    },
+    async crewPublishPost(postJson) {
+      try {
+        const a = await ensureAuth();
+        const me = await fsGet("users/" + a.uid) || {};
+        const who = String(me.name || "").trim();
+        if (!who) {
+          return dispatch("chalked-crew-post", { ok: false, skipped: true });
+        }
+        const inp = JSON.parse(postJson || "{}");
+        const kind = String(inp.kind || inp.type || "workout");
+        const split = String(inp.split || "").trim().slice(0, 40);
+        const title = String(inp.title || inp.headline || "Finished a workout!").slice(0, 140);
+        const sub = String(inp.sub || "").slice(0, 180);
+        const now = Date.now();
+        await fsAdd("posts", {
+          uid: a.uid,
+          who,
+          kind,
+          tag: String(inp.tag || "SESSION LOGGED"),
+          title,
+          sub,
+          strain: String(inp.strain || "").slice(0, 16),
+          pr: String(inp.pr || "").slice(0, 48),
+          split,
+          detailJson: String(inp.detailJson || inp.exercisesJson || "").slice(0, 6000),
+          targetUid: String(inp.targetUid || "").trim().slice(0, 64),
+          createdAt: now,
+          claps: 0,
+          clappedBy: [],
+          reactions: { clap: 0, fire: 0, flex: 0, crown: 0 },
+          reactors: { clap: [], fire: [], flex: [], crown: [] },
+          comments: []
+        });
+        let nextMe = me;
+        if (kind === "chalkup" || kind === "checkin") {
+          const livePatch = { liveAt: now, liveSplit: split || title.slice(0, 36) };
+          await fsPatch("users/" + a.uid, livePatch).catch(() => {});
+          nextMe = { ...me, ...livePatch };
+        } else if (kind === "workout" || !!inp.clearLive) {
+          await fsPatch("users/" + a.uid, { liveAt: 0, liveSplit: "" }).catch(() => {});
+          nextMe = { ...me, liveAt: 0, liveSplit: "" };
+        }
+        const snap = await buildSnapshot(a.uid, me.code || "", who, null, nextMe);
+        dispatch("chalked-crew-post", { ok: true });
+        dispatch("chalked-crew-data", snap);
+      } catch (e) {
+        dispatch("chalked-crew-post", { ok: false, error: e.message || "Post failed" });
+      }
+    },
+    async crewSetLive(splitName, active) {
+      try {
+        const a = await ensureAuth();
+        const me = await fsGet("users/" + a.uid) || {};
+        if (!String(me.name || "").trim()) {
+          return dispatch("chalked-crew-live", { ok: false, skipped: true });
+        }
+        const now = active ? Date.now() : 0;
+        const cleanSplit = active ? String(splitName || "Workout").trim().slice(0, 36) : "";
+        await fsPatch("users/" + a.uid, { liveAt: now, liveSplit: cleanSplit });
+        dispatch("chalked-crew-live", { ok: true, active: !!active, liveAt: now, liveSplit: cleanSplit });
+      } catch (e) {
+        dispatch("chalked-crew-live", { ok: false, error: e.message || "Live update failed" });
+      }
+    },
+    async crewHype(friendUid, friendName, splitName) {
+      try {
+        const cleanTarget = String(friendUid || "").trim();
+        if (!cleanTarget) return dispatch("chalked-crew-hype", { ok: false, error: "Missing friend ID" });
+        const a = await ensureAuth();
+        const me = await fsGet("users/" + a.uid) || {};
+        const who = String(me.name || "").trim();
+        if (!who) return dispatch("chalked-crew-hype", { ok: false, error: "Set up your Gym Crew profile first" });
+        const cleanFriend = String(friendName || "your crew").trim().slice(0, 24) || "your crew";
+        const cleanSplit = String(splitName || "").trim().slice(0, 36);
+        const now = Date.now();
+        const subMsg = cleanSplit ? "Send it on " + cleanSplit + "! 🔥" : "Keep pushing — finish strong! 🔥";
+        await fsAdd("posts", {
+          uid: a.uid,
+          who,
+          kind: "hype",
+          targetUid: cleanTarget,
+          tag: "⚡ MID-WORKOUT HYPE",
+          title: "Hyped " + cleanFriend + " mid-session!",
+          sub: subMsg,
+          strain: "",
+          pr: "",
+          split: cleanSplit,
+          detailJson: "",
+          createdAt: now,
+          claps: 0,
+          clappedBy: [],
+          reactions: { clap: 0, fire: 0, flex: 0, crown: 0 },
+          reactors: { clap: [], fire: [], flex: [], crown: [] },
+          comments: []
+        });
+        await fsPatch("users/" + cleanTarget, { lastHypeAt: now, lastHypeFrom: who }).catch(() => {});
+        dispatch("chalked-crew-hype", { ok: true, friendUid: cleanTarget, friendName: cleanFriend });
+      } catch (e) {
+        dispatch("chalked-crew-hype", { ok: false, error: e.message || "Hype failed" });
+      }
+    },
+    async crewReact(postId, rawKey) {
+      try {
+        const a = await ensureAuth();
+        const kLower = String(rawKey || "clap").toLowerCase();
+        const key = VALID_REACTIONS.includes(kLower) ? kLower : "clap";
+        const post = await fsGet("posts/" + postId);
+        if (!post) return dispatch("chalked-crew-react", { ok: false, error: "Post not found" });
+
+        const rawReactions = (post.reactions && typeof post.reactions === "object") ? post.reactions : {};
+        const rawReactors = (post.reactors && typeof post.reactors === "object") ? post.reactors : {};
+        const legacyClapsArr = Array.isArray(post.claps) ? asStringList(post.claps) : [];
+        const clappedBy = new Set([...asStringList(post.clappedBy), ...legacyClapsArr]);
+
+        const reactions = {};
+        const reactors = {};
+        for (const rk of VALID_REACTIONS) {
+          const legacyArr = Array.isArray(rawReactions[rk]) ? asStringList(rawReactions[rk]) : [];
+          const list = [...new Set([...asStringList(rawReactors[rk]), ...legacyArr])];
+          reactors[rk] = list;
+          const fallback = rk === "clap"
+            ? (typeof post.claps === "number" ? post.claps : legacyClapsArr.length)
+            : 0;
+          const num = typeof rawReactions[rk] === "number" ? rawReactions[rk] : fallback;
+          reactions[rk] = Math.max(Number(num) || 0, list.length);
+        }
+
+        const keySet = new Set(reactors[key]);
+        if (key === "clap") for (const u of clappedBy) keySet.add(u);
+        const adding = !keySet.has(a.uid);
+        if (adding) keySet.add(a.uid); else keySet.delete(a.uid);
+        reactors[key] = [...keySet];
+        reactions[key] = Math.max(0, reactors[key].length);
+
+        const patch = { reactions, reactors };
+        if (key === "clap") {
+          patch.claps = reactions.clap;
+          patch.clappedBy = reactors.clap;
+        }
+        await fsPatch("posts/" + postId, patch);
+        dispatch("chalked-crew-react", { ok: true, postId, key, active: adding });
+      } catch (e) {
+        dispatch("chalked-crew-react", { ok: false, error: e.message || "Reaction failed" });
+      }
+    },
+    async crewComment(postId, rawText) {
+      try {
+        const clean = String(rawText || "").replace(/\s+/g, " ").trim().slice(0, 100);
+        if (!clean) return dispatch("chalked-crew-comment", { ok: false, error: "Empty comment" });
+        const a = await ensureAuth();
+        const [meDoc, post] = await Promise.all([fsGet("users/" + a.uid), fsGet("posts/" + postId)]);
+        const me = meDoc || {};
+        const who = String(me.name || "").trim() || "Lifter";
+        if (!post) return dispatch("chalked-crew-comment", { ok: false, error: "Post not found" });
+        const comments = Array.isArray(post.comments) ? [...post.comments] : [];
+        const now = Date.now();
+        const entry = { uid: a.uid, who, text: clean, at: now };
+        comments.push(entry);
+        await fsPatch("posts/" + postId, { comments: comments.slice(-30) });
+        dispatch("chalked-crew-comment", { ok: true, postId, comment: entry });
+      } catch (e) {
+        dispatch("chalked-crew-comment", { ok: false, error: e.message || "Comment failed" });
+      }
+    },
+    async crewCreateRaid(raidJson) {
+      try {
+        const a = await ensureAuth();
+        const me = await fsGet("users/" + a.uid) || {};
+        const myName = String(me.name || "").trim() || "Host";
+        const input = JSON.parse(raidJson || "{}");
+        const bossName = String(input.bossName || "Iron Titan").trim().slice(0, 32) || "Iron Titan";
+        const bossIcon = String(input.bossIcon || "🐉").slice(0, 8) || "🐉";
+        const tier = String(input.tier || "standard").toLowerCase();
+        const perLifterHp = tier === "chill" ? 25000
+          : (tier === "beast" ? 55000 : Math.min(80000, Math.max(15000, Number(input.perLifterHp) || 35000)));
+        const invitedUids = Array.isArray(input.invitedUids)
+          ? [...new Set(input.invitedUids)].filter(x => x && x !== a.uid)
+          : [];
+        const memberUids = [...new Set([a.uid, ...invitedUids])];
+        const namesByUid = { [a.uid]: myName };
+        for (const fUid of invitedUids.slice(0, 10)) {
+          try {
+            const f = await fsGet("users/" + fUid);
+            namesByUid[fUid] = (f && f.name) ? f.name : "Friend";
+          } catch {}
+        }
+        const squadSize = Math.max(1, 1 + invitedUids.length);
+        const now = Date.now();
+        await fsAdd("raids", {
+          hostUid: a.uid,
+          hostName: myName,
+          bossName,
+          bossIcon,
+          tier,
+          perLifterHp,
+          targetHp: squadSize * perLifterHp,
+          totalDamage: 0,
+          status: "active",
+          createdAt: now,
+          expiresAt: now + 7 * 24 * 3600 * 1000,
+          defeatedAt: 0,
+          memberUids,
+          acceptedUids: [a.uid],
+          invitedUids,
+          damageByUid: { [a.uid]: 0 },
+          namesByUid
+        });
+        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", myName));
+      } catch (e) {
+        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not start raid" });
+      }
+    },
+    async crewRespondRaid(raidId, accept) {
+      try {
+        const a = await ensureAuth();
+        const me = await fsGet("users/" + a.uid) || {};
+        const myName = String(me.name || "").trim() || "Lifter";
+        const r = await fsGet("raids/" + raidId);
+        if (r) {
+          const invited = asStringList(r.invitedUids).filter(x => x !== a.uid);
+          const accepted = [...new Set(asStringList(r.acceptedUids))];
+          const members = [...new Set(asStringList(r.memberUids))];
+          const perLifter = Number(r.perLifterHp) || 35000;
+          if (accept) {
+            if (!accepted.includes(a.uid)) accepted.push(a.uid);
+            if (!members.includes(a.uid)) members.push(a.uid);
+            const namesByUid = { ...(r.namesByUid || r.memberNames || {}) };
+            namesByUid[a.uid] = myName;
+            const damageByUid = { ...(r.damageByUid || r.contributions || {}) };
+            if (damageByUid[a.uid] == null) damageByUid[a.uid] = 0;
+            await fsPatch("raids/" + raidId, {
+              invitedUids: invited,
+              acceptedUids: accepted,
+              memberUids: members,
+              namesByUid,
+              damageByUid
+            });
+          } else {
+            const nextMembers = members.filter(x => x !== a.uid);
+            const newTargetHp = Math.max(1, accepted.length + invited.length) * perLifter;
+            const curDmg = Number(r.totalDamage != null ? r.totalDamage : r.currentDmg) || 0;
+            const upd = { invitedUids: invited, memberUids: nextMembers, targetHp: newTargetHp };
+            if (curDmg >= newTargetHp && r.status === "active") {
+              upd.status = "defeated";
+              upd.defeatedAt = Date.now();
+            }
+            await fsPatch("raids/" + raidId, upd);
+          }
+        }
+        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", myName));
+      } catch (e) {
+        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not respond to raid" });
+      }
+    },
+    async crewLeaveRaid(raidId) {
+      try {
+        const a = await ensureAuth();
+        const me = await fsGet("users/" + a.uid) || {};
+        const myName = String(me.name || "").trim() || "Lifter";
+        const r = await fsGet("raids/" + raidId);
+        if (r) {
+          const invited = asStringList(r.invitedUids).filter(x => x !== a.uid);
+          const accepted = asStringList(r.acceptedUids).filter(x => x !== a.uid);
+          const members = asStringList(r.memberUids).filter(x => x !== a.uid);
+          const perLifter = Number(r.perLifterHp) || 35000;
+          if (accepted.length === 0 && invited.length === 0) {
+            await fsPatch("raids/" + raidId, {
+              status: "cancelled",
+              invitedUids: [],
+              acceptedUids: [],
+              memberUids: []
+            });
+          } else {
+            const newTargetHp = Math.max(1, accepted.length + invited.length) * perLifter;
+            const curDmg = Number(r.totalDamage != null ? r.totalDamage : r.currentDmg) || 0;
+            const upd = {
+              invitedUids: invited,
+              acceptedUids: accepted,
+              memberUids: members,
+              targetHp: newTargetHp
+            };
+            if (curDmg >= newTargetHp && r.status === "active") {
+              upd.status = "defeated";
+              upd.defeatedAt = Date.now();
+            }
+            await fsPatch("raids/" + raidId, upd);
+          }
+        }
+        dispatch("chalked-crew-data", await buildSnapshot(a.uid, me.code || "", myName, raidId));
+      } catch (e) {
+        dispatch("chalked-crew-data", { ok: false, error: e.message || "Could not leave raid" });
+      }
+    },
+    async crewDealRaidDamage(lbs) {
+      try {
+        const add = Math.max(0, Math.round(Number(lbs) || 0));
+        if (!add) return dispatch("chalked-crew-raid-dmg", { ok: true, updated: 0, defeated: [] });
+        const a = await ensureAuth();
+        const me = await fsGet("users/" + a.uid) || {};
+        const now = Date.now();
+        const docs = await fsQuery({
+          from: [{ collectionId: "raids" }],
+          where: { fieldFilter: { field: { fieldPath: "memberUids" }, op: "ARRAY_CONTAINS", value: toFs(a.uid) } },
+          limit: 15
+        });
+        let updated = 0;
+        const defeatedList = [];
+        for (const r of docs) {
+          if (r.status !== "active") continue;
+          if (Number(r.expiresAt) > 0 && Number(r.expiresAt) < now) continue;
+          if (!asStringList(r.acceptedUids).includes(a.uid)) continue;
+          const damageByUid = { ...(r.damageByUid || r.contributions || {}) };
+          damageByUid[a.uid] = (Number(damageByUid[a.uid]) || 0) + add;
+          const total = Object.values(damageByUid).reduce((s, v) => s + (Number(v) || 0), 0);
+          const targetHp = Number(r.targetHp) || 70000;
+          const defeated = total >= targetHp;
+          await fsPatch("raids/" + r._id, {
+            damageByUid,
+            totalDamage: total,
+            status: defeated ? "defeated" : "active",
+            defeatedAt: defeated ? now : (Number(r.defeatedAt) || 0)
+          });
+          if (defeated) {
+            const bName = r.bossName || "Raid Boss";
+            defeatedList.push(bName);
+            const who = String(me.name || "").trim();
+            if (who) {
+              await fsAdd("posts", {
+                uid: a.uid,
+                who,
+                kind: "raid",
+                tag: "⚔️ SQUAD RAID DEFEATED",
+                title: "Defeated " + bName + "!",
+                sub: targetHp.toLocaleString("en-US") + " lbs squad HP shattered",
+                strain: "",
+                pr: "",
+                split: "",
+                detailJson: "",
+                targetUid: "",
+                createdAt: now,
+                claps: 0,
+                clappedBy: [],
+                reactions: { clap: 0, fire: 0, flex: 0, crown: 0 },
+                reactors: { clap: [], fire: [], flex: [], crown: [] },
+                comments: []
+              }).catch(() => {});
+            }
+          }
+          updated++;
+        }
+        dispatch("chalked-crew-raid-dmg", { ok: true, updated, defeated: defeatedList });
+      } catch (e) {
+        dispatch("chalked-crew-raid-dmg", { ok: false, error: e.message || "Raid damage failed" });
+      }
+    }
+  };
+})();
+</script>
 </head>
 <body>
 <div id="root"></div>
@@ -11268,6 +11287,33 @@ function __ChalkedCrewUrgentOverlay({settings:K,toast,hide}){
   );
 }
 
+function __chalkedComputeLiveFriends(friends,feed,avatarOf){
+  let nowMs=Date.now(),LIVE_WIN=3*3600*1000,CHK_WIN=2.5*3600*1000;
+  let lastDone={},lastChk={};
+  (feed||[]).forEach(p=>{
+    if(!p||!p.uid)return;
+    let ts=Number(p.createdAt)||0;
+    if(p.kind==="workout"||p.kind==="pr"||p.kind==="boss"){
+      if(ts>(lastDone[p.uid]||0))lastDone[p.uid]=ts;
+    }else if(p.kind==="checkin"||p.kind==="chalkup"){
+      if(!lastChk[p.uid]||ts>(lastChk[p.uid].createdAt||0))lastChk[p.uid]=p;
+    }
+  });
+  let out=[];
+  (friends||[]).forEach(f=>{
+    if(!f||!f.uid)return;
+    let fl=Number(f.liveAt)||0,dn=lastDone[f.uid]||0,ck=lastChk[f.uid]||null,ckAt=ck?Number(ck.createdAt)||0:0;
+    let byDoc=fl>0&&(nowMs-fl)<LIVE_WIN&&fl>=dn;
+    let byChk=ckAt>0&&(nowMs-ckAt)<CHK_WIN&&ckAt>dn;
+    if(byDoc||byChk){
+      let sp=(byDoc&&f.liveSplit)||(ck&&ck.split)||f.splitName||"the gym";
+      out.push({uid:f.uid,name:f.name||"Friend",avatar:f.avatar||(avatarOf?avatarOf(f.uid):""),split:sp,sinceAt:byDoc?fl:ckAt,duoStreak:f.duoStreak||0});
+    }
+  });
+  out.sort((a,b)=>b.sinceAt-a.sinceAt);
+  return out;
+}
+
 function __ChalkedCrewNotifPill({history:st,board,curSplit,badges,settings:K,toast,modalOpen,hide,workoutRunning}){
   let[data,setData]=L(()=>Al("chalked_crew_cache_v1",{ready:!1,uid:"",code:"",name:K.crewName||"",friends:[],feed:[],raids:[]}));
   let[trayOpen,setTrayOpen]=L(!1);
@@ -11410,26 +11456,13 @@ function __ChalkedCrewNotifPill({history:st,board,curSplit,badges,settings:K,toa
   });
 
   // 4. Live Friends in the Gym Now
-  let lastDone={},lastChk={};
-  feed.forEach(p=>{
-    if(!p||!p.uid)return;
-    let ts=Number(p.createdAt)||0;
-    if(p.kind==="workout"||p.kind==="pr"||p.kind==="boss"){if(ts>(lastDone[p.uid]||0))lastDone[p.uid]=ts}
-    else if(p.kind==="checkin"||p.kind==="chalkup"){if(!lastChk[p.uid]||ts>(lastChk[p.uid].createdAt||0))lastChk[p.uid]=p}
-  });
-  friends.forEach(f=>{
-    let fl=Number(f.liveAt)||0,dn=lastDone[f.uid]||0,ck=lastChk[f.uid]||null,ckAt=ck?Number(ck.createdAt)||0:0;
-    let byDoc=fl>0&&(nowMs-fl)<LIVE_WIN&&fl>=dn;
-    let byChk=ckAt>0&&(nowMs-ckAt)<CHK_WIN&&ckAt>dn;
-    if(byDoc||byChk){
-      let sp=(byDoc&&f.liveSplit)||(ck&&ck.split)||f.splitName||"the gym";
-      alerts.push({
-        id:"live-"+f.uid,kind:"live",icon:"⚡",col:"#7bed9f",rail:"#7bed9f",
-        title:`${f.name||"Friend"} is live · ${sp}`,
-        sub:`In the gym ${__chalkedRelTime(byDoc?fl:ckAt)}`,
-        tab:"feed",liveFriend:{uid:f.uid,name:f.name||"Friend",split:sp}
-      });
-    }
+  __chalkedComputeLiveFriends(friends,feed).forEach(lf=>{
+    alerts.push({
+      id:"live-"+lf.uid,kind:"live",icon:"⚡",col:"#7bed9f",rail:"#7bed9f",
+      title:`${lf.name} is live · ${lf.split}`,
+      sub:`In the gym ${__chalkedRelTime(lf.sinceAt)}`,
+      tab:"feed",liveFriend:{uid:lf.uid,name:lf.name,split:lf.split}
+    });
   });
 
   // 5. New Friend Feed Posts (Hype pings targeting me, PRs, Bosses, Workouts, Rallies)
@@ -11601,6 +11634,7 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
   let[feedFilter,setFeedFilter]=L("all");
   let[openPostId,setOpenPostId]=L(null);
   let[hypedUids,setHypedUids]=L({});
+  let[syncedAt,setSyncedAt]=L(0);
 
   // Co-Op Raid builder state
   let[raidBuilder,setRaidBuilder]=L(!1);
@@ -11628,7 +11662,7 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
       setLoading(!1);
       let d=ev&&ev.detail;if(!d)return;
       if(d.ok){
-        setData(d);Pl("chalked_crew_cache_v1",d);
+        setData(d);setSyncedAt(Date.now());Pl("chalked_crew_cache_v1",d);
         if(d.name&&d.name!==K.crewName)onSet("crewName",d.name);
         if(d.name)setNickInp(d.name);
       }else if(d.error)setErr(d.error);
@@ -11637,7 +11671,7 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
       setLoading(!1);
       let d=ev&&ev.detail;if(!d)return;
       if(d.ok){
-        setData(d);Pl("chalked_crew_cache_v1",d);
+        setData(d);setSyncedAt(Date.now());Pl("chalked_crew_cache_v1",d);
         setCodeInp("");setAddedBanner(`Added ${d.addedName||"friend"} to your Gym Crew!`);
         setTab("friends");
       }else if(d.error)setErr(d.error);
@@ -11712,9 +11746,6 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
     });
     if(window.ChalkedNative&&window.ChalkedNative.crewPublishPost){
       try{window.ChalkedNative.crewPublishPost(JSON.stringify(payload))}catch{}
-    }
-    if((payload.kind==="checkin"||payload.kind==="chalkup")&&window.ChalkedNative&&window.ChalkedNative.crewSetLive){
-      try{window.ChalkedNative.crewSetLive(payload.split||curSplit||"Workout",!0)}catch{}
     }
     toast&&toast(toastMsg||"Posted to Gym Crew!");
   };
@@ -11826,7 +11857,7 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
       c.createElement("div",{className:"flex items-center justify-between gap-2"},
         c.createElement("div",null,
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Gym Crew"),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] mt-1"},"Co-Op Raids • Reactions & Hype • Duo Streaks • No Leaderboard")
+          c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] mt-1"},loading?"Syncing crew…":(syncedAt?`Synced ${__chalkedRelTime(syncedAt)} • Cache-first`:"Co-Op Raids • Live Floor • Duo Streaks"))
         ),
         c.createElement("div",{className:"flex items-center gap-1.5"},
           data.ready&&c.createElement("button",{type:"button",onClick:()=>triggerSync(),disabled:loading,className:"px-2.5 py-1.5 rounded-lg border border-dashed border-[#90cdf4]/50 text-[#90cdf4] font-chalk-body text-xs"},loading?"Syncing…":"Refresh"),
@@ -11847,7 +11878,11 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
               c.createElement("button",{type:"submit",disabled:loading,style:{width:"100%",padding:"12px",borderRadius:"12px",background:"var(--yellow)",color:"#142019",fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"17px"}},loading?"Creating Code…":"Create My Friend Code")
             )
           )
-        : c.createElement(c.Fragment,null,
+        : (()=>{
+            let liveFriends=__chalkedComputeLiveFriends(friends,feed,avatarOf);
+            let liveByUid={};liveFriends.forEach(lf=>{liveByUid[lf.uid]=lf});
+            let floorList=[...friends].sort((a,b)=>(liveByUid[b.uid]?1:0)-(liveByUid[a.uid]?1:0)||(b.duoStreak||0)-(a.duoStreak||0));
+            return c.createElement(c.Fragment,null,
             // My Code Banner
             c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",padding:"10px 14px",borderRadius:"14px",background:"rgba(0,0,0,.25)",border:"1.5px dashed rgb(var(--yellow-rgb) / .42)"}},
               c.createElement("div",null,
@@ -11855,6 +11890,36 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
                 c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f6e05e] tracking-wider"},data.code||"CHALK-XXXX")
               ),
               c.createElement("button",{type:"button",onClick:copyCode,style:{padding:"6px 12px",borderRadius:"10px",border:"1px solid rgb(var(--yellow-rgb) / .55)",color:"var(--yellow)",fontFamily:"'Schoolbell',cursive",fontSize:"13px"}},"Copy Code")
+            ),
+
+            // Live Gym Floor Avatar Strip (replaces redundant stacked card in Feed)
+            floorList.length>0&&c.createElement("div",{className:"space-y-1.5"},
+              c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between"}},
+                c.createElement("span",{className:"font-chalk-body text-[11px] font-bold uppercase tracking-wider",style:{color:liveFriends.length?"#7bed9f":"rgba(243,244,239,.55)"}},liveFriends.length?`● Live Gym Floor (${liveFriends.length})`:"Gym Floor • Crew"),
+                c.createElement("span",{className:"font-chalk-body text-[10px] text-[#f3f4ef]/45"},liveFriends.length?"Tap live avatar to Hype ⚡":"Tap to view profile")
+              ),
+              c.createElement("div",{style:{display:"flex",gap:"10px",overflowX:"auto",paddingBottom:"4px"}},
+                floorList.map(f=>{
+                  let lf=liveByUid[f.uid]||null;
+                  let col=__chalkedCrewColor(f.uid,f.name);
+                  let hyped=!!(lf&&hypedUids[f.uid]);
+                  return c.createElement("button",{
+                    key:"floor-"+f.uid,
+                    type:"button",
+                    onClick:()=>{if(lf&&!hyped){sendHypePing(lf)}else{setTab("friends");setSelUid(f.uid)}},
+                    style:{flex:"0 0 auto",width:"68px",display:"flex",flexDirection:"column",alignItems:"center",gap:"3px",background:"transparent",border:"none",padding:"2px 0"}
+                  },
+                    c.createElement("div",{style:{position:"relative",padding:"2px",borderRadius:"999px",border:`2.5px solid ${lf?"#7bed9f":"rgba(243,244,239,.22)"}`,boxShadow:lf?"0 0 10px rgba(123,237,159,.45)":"none"}},
+                      __chalkedCrewAvatarEl(f.avatar||avatarOf(f.uid),f.name,42,lf?"#7bed9f":col.hex),
+                      lf
+                        ? c.createElement("span",{style:{position:"absolute",bottom:"-4px",left:"50%",transform:"translateX(-50%)",padding:"0 5px",borderRadius:"999px",fontSize:"9px",fontWeight:"800",background:hyped?"#142019":"#7bed9f",color:hyped?"#7bed9f":"#0c1e14",border:hyped?"1px solid #7bed9f":"none",whiteSpace:"nowrap"},className:"font-chalk-body"},hyped?"✓":"⚡")
+                        : (f.duoStreak>0&&c.createElement("span",{style:{position:"absolute",bottom:"-3px",right:"-4px",padding:"0 4px",borderRadius:"999px",fontSize:"9px",fontWeight:"700",background:"#142019",color:"#f6e05e",border:"1px solid rgba(246,224,94,.55)"},className:"font-chalk-body"},`🔥${f.duoStreak}`))
+                    ),
+                    c.createElement("span",{className:"font-chalk-body text-[11px] font-bold text-[#f3f4ef] truncate",style:{width:"100%",textAlign:"center"}},f.name||"Friend"),
+                    c.createElement("span",{className:"font-chalk-body text-[10px] truncate",style:{width:"100%",textAlign:"center",color:lf?"#7bed9f":"rgba(243,244,239,.5)"}},lf?(lf.split||"Live"):(f.splitName||"Crew"))
+                  );
+                })
+              )
             ),
 
             // 4 Tabs: Feed | Raids | Friends | Add
@@ -11867,47 +11932,27 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
               ].map(t=>c.createElement("button",{key:t.id,type:"button",onClick:()=>{setTab(t.id);setSelUid(null)},style:{padding:"8px 4px",borderRadius:"11px",border:`1.5px solid ${tab===t.id?"var(--yellow)":(t.id==="raids"&&pendingInvites.length?"var(--pink)":"rgb(var(--chalk-rgb) / .32)")}`,background:tab===t.id?"rgb(var(--yellow-rgb) / .15)":"rgba(0,0,0,.18)",color:tab===t.id?"var(--yellow)":(t.id==="raids"&&pendingInvites.length?"var(--pink)":"var(--chalk)"),fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"14px"}},t.lbl))
             ),
 
-            // TAB 1: LIVE FEED (Live "In the Gym" Banner + Filters + Expandable Workouts + Per-Person Cleanup)
+            // TAB 1: LIVE FEED (Filters + Expandable Workouts + Reactions & Comments)
             tab==="feed"&&(()=>{
-              let nowMs=Date.now(),LIVE_WIN=3*3600*1000,CHK_WIN=2.5*3600*1000;
-              let lastDoneByUid={},lastChkByUid={};
-              feed.forEach(p=>{
-                if(!p||!p.uid)return;
-                let ts=Number(p.createdAt)||0;
-                if(p.kind==="workout"||p.kind==="pr"||p.kind==="boss"){
-                  if(ts>(lastDoneByUid[p.uid]||0))lastDoneByUid[p.uid]=ts;
-                }else if(p.kind==="checkin"||p.kind==="chalkup"){
-                  if(!lastChkByUid[p.uid]||ts>(lastChkByUid[p.uid].createdAt||0))lastChkByUid[p.uid]=p;
-                }
-              });
-              let liveFriends=[];
-              friends.forEach(f=>{
-                let fLiveAt=Number(f.liveAt)||0;
-                let doneAt=lastDoneByUid[f.uid]||0;
-                let chk=lastChkByUid[f.uid]||null;
-                let chkAt=chk?Number(chk.createdAt)||0:0;
-                let activeByDoc=fLiveAt>0&&(nowMs-fLiveAt)<LIVE_WIN&&fLiveAt>=doneAt;
-                let activeByChk=chkAt>0&&(nowMs-chkAt)<CHK_WIN&&chkAt>doneAt;
-                if(activeByDoc||activeByChk){
-                  let sp=(activeByDoc&&f.liveSplit)||(chk&&chk.split)||f.splitName||"the gym";
-                  liveFriends.push({uid:f.uid,name:f.name||"Friend",avatar:f.avatar||avatarOf(f.uid),split:sp,sinceAt:activeByDoc?fLiveAt:chkAt,duoStreak:f.duoStreak||0});
-                }
-              });
-              liveFriends.sort((a,b)=>b.sinceAt-a.sinceAt);
-              let meLive=!!(data.liveAt&&(nowMs-Number(data.liveAt))<LIVE_WIN);
+              let nowMs=Date.now();
               let recentHypePost=feed.find(p=>p&&p.kind==="hype"&&p.targetUid&&p.targetUid===data.uid&&(nowMs-(Number(p.createdAt)||0))<2*3600*1000);
               let hypeFrom=(data.lastHypeAt&&(nowMs-Number(data.lastHypeAt))<2*3600*1000&&data.lastHypeFrom)||(recentHypePost&&recentHypePost.who)||"";
-              let myCol=__chalkedCrewColor(data.uid||"me",data.name||K.crewName||"You");
               let friendByUid={};friends.forEach(f=>{friendByUid[f.uid]=f});
               let isPrPost=p=>p&&(p.kind==="pr"||(!!p.pr&&!/Live Check-In|Squad Rally/i.test(p.pr)));
+              let isLivePost=p=>p&&(p.kind==="checkin"||p.kind==="chalkup"||p.kind==="hype");
+              let isRaidPost=p=>p&&(p.kind==="raid"||p.kind==="boss");
               let visibleFeed=feed.filter(p=>{
                 if(!p)return !1;
                 if(feedFilter==="friends")return p.uid!==data.uid&&p.uid!=="me";
                 if(feedFilter==="prs")return isPrPost(p);
+                if(feedFilter==="live")return isLivePost(p);
+                if(feedFilter==="raids")return isRaidPost(p);
                 return !0;
               });
               let friendsCnt=feed.filter(p=>p&&p.uid!==data.uid&&p.uid!=="me").length;
               let prsCnt=feed.filter(isPrPost).length;
+              let liveCnt=feed.filter(isLivePost).length;
+              let raidCnt=feed.filter(isRaidPost).length;
               return c.createElement("div",{className:"space-y-3"},
                 // Incoming Mid-Workout Hype Toast Banner (if someone hyped you!)
                 hypeFrom&&c.createElement("div",{className:"rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2",style:{border:"1.5px dashed rgb(var(--yellow-rgb) / .65)",background:"rgb(var(--yellow-rgb) / .12)"}},
@@ -11915,52 +11960,21 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
                   c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/70"},"Send it! 🔥")
                 ),
 
-                // #1 Live "In the Gym" Pulsing Status Banner (when friends are actively lifting)
-                liveFriends.length>0&&c.createElement("div",{className:"chalk-card chalk-live-banner rounded-2xl p-3.5 space-y-2.5",style:{border:"1.5px solid rgba(123,237,159,.75)",background:"rgba(123,237,159,.08)"}},
-                  c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
-                    c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"7px"}},
-                      c.createElement("span",{className:"chalk-live-dot",style:{width:"9px",height:"9px",borderRadius:"999px",background:"#7bed9f",display:"inline-block",boxShadow:"0 0 8px #7bed9f"}}),
-                      c.createElement("span",{className:"font-chalk-body text-xs font-bold uppercase tracking-wider",style:{color:"#7bed9f"}},"In the Gym Right Now")
-                    ),
-                    c.createElement("span",{style:{padding:"2px 8px",borderRadius:"999px",fontSize:"10px",fontWeight:"700",background:"rgba(123,237,159,.18)",border:"1px solid rgba(123,237,159,.5)",color:"#7bed9f"},className:"font-chalk-body"},`${liveFriends.length} Live`)
-                  ),
-                  c.createElement("div",{className:"space-y-2"},
-                    liveFriends.map(lf=>{
-                      let lCol=__chalkedCrewColor(lf.uid,lf.name);
-                      let hyped=!!hypedUids[lf.uid];
-                      return c.createElement("div",{key:"live-"+lf.uid,style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",padding:"8px 10px",borderRadius:"12px",background:"rgba(0,0,0,.3)",borderLeft:`3.5px solid ${lCol.hex}`,borderTop:"1px solid rgb(var(--chalk-rgb) / .1)",borderRight:"1px solid rgb(var(--chalk-rgb) / .1)",borderBottom:"1px solid rgb(var(--chalk-rgb) / .1)"}},
-                        c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"9px",minWidth:0,flex:1}},
-                          __chalkedCrewAvatarEl(lf.avatar,lf.name,36,lCol.hex),
-                          c.createElement("div",{style:{minWidth:0}},
-                            c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px",flexWrap:"wrap"}},
-                              c.createElement("span",{className:"font-chalk-heading text-lg leading-none",style:{color:lCol.hex}},lf.name),
-                              lf.duoStreak>0&&c.createElement("span",{style:{padding:"1px 6px",borderRadius:"999px",fontSize:"10px",fontWeight:"700",background:"rgba(123,237,159,.14)",border:"1px solid rgba(123,237,159,.45)",color:"#7bed9f"},className:"font-chalk-body"},`🔥 ${lf.duoStreak}w`)
-                            ),
-                            c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/80 truncate mt-0.5"},`Lifting ${lf.split} • ${__chalkedRelTime(lf.sinceAt)}`)
-                          )
-                        ),
-                        c.createElement("button",{type:"button",disabled:hyped,onClick:()=>sendHypePing(lf),style:{padding:"6px 11px",borderRadius:"10px",background:hyped?"rgba(123,237,159,.18)":"var(--yellow)",color:hyped?"#7bed9f":"#142019",border:hyped?"1px solid rgba(123,237,159,.55)":"none",fontSize:"12px",fontWeight:"800",flexShrink:0},className:"font-chalk-body"},hyped?"Hyped ✓":"Hype ⚡")
-                      );
-                    })
-                  )
+                // Feed Filter Chips: All | Live | PRs | Raids | Friends
+                c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px",overflowX:"auto",paddingBottom:"2px"}},
+                  [
+                    {id:"all",lbl:`All (${feed.length})`},
+                    {id:"live",lbl:`Live (${liveCnt})`},
+                    {id:"prs",lbl:`PRs 🏆 (${prsCnt})`},
+                    {id:"raids",lbl:`Raids (${raidCnt})`},
+                    {id:"friends",lbl:`Friends (${friendsCnt})`}
+                  ].map(fc=>{
+                    let on=feedFilter===fc.id;
+                    return c.createElement("button",{key:fc.id,type:"button",onClick:()=>setFeedFilter(fc.id),style:{flex:"0 0 auto",padding:"5px 12px",borderRadius:"999px",border:`1.5px solid ${on?"var(--yellow)":"rgb(var(--chalk-rgb) / .24)"}`,background:on?"rgb(var(--yellow-rgb) / .16)":"rgba(0,0,0,.22)",color:on?"var(--yellow)":"var(--chalk)",fontSize:"12px",fontWeight:"700",whiteSpace:"nowrap"},className:"font-chalk-body"},fc.lbl);
+                  })
                 ),
 
-                // Feed Filter Chips: All | Friends | PRs 🏆
-                c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",flexWrap:"wrap"}},
-                  c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px",flexWrap:"wrap"}},
-                    [
-                      {id:"all",lbl:`All (${feed.length})`},
-                      {id:"friends",lbl:`Friends (${friendsCnt})`},
-                      {id:"prs",lbl:`PRs 🏆 (${prsCnt})`}
-                    ].map(fc=>{
-                      let on=feedFilter===fc.id;
-                      return c.createElement("button",{key:fc.id,type:"button",onClick:()=>setFeedFilter(fc.id),style:{padding:"5px 12px",borderRadius:"999px",border:`1.5px solid ${on?"var(--yellow)":"rgb(var(--chalk-rgb) / .24)"}`,background:on?"rgb(var(--yellow-rgb) / .16)":"rgba(0,0,0,.22)",color:on?"var(--yellow)":"var(--chalk)",fontSize:"12px",fontWeight:"700"},className:"font-chalk-body"},fc.lbl);
-                    })
-                  ),
-                  c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/45"},"Tap card to open")
-                ),
-
-                visibleFeed.length===0&&c.createElement("p",{className:"text-center font-chalk-body text-sm text-[#f3f4ef]/60 py-8"},feedFilter==="friends"?"No friend posts yet.":feedFilter==="prs"?"No PRs logged yet.":"Finish a workout or add friends to see activity here."),
+                visibleFeed.length===0&&c.createElement("p",{className:"text-center font-chalk-body text-sm text-[#f3f4ef]/60 py-8"},feedFilter==="friends"?"No friend posts yet.":feedFilter==="prs"?"No PRs logged yet.":feedFilter==="live"?"No live check-ins yet.":feedFilter==="raids"?"No raid updates yet.":"Finish a workout or add friends to see activity here."),
                 c.createElement("div",{className:"space-y-3.5"},
                   visibleFeed.map(post=>{
                     let reacts=post.reactions||{clap:post.claps||0,fire:0,flex:0,crown:0};
@@ -12268,7 +12282,7 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
             tab==="add"&&c.createElement("div",{className:"space-y-4"},
               c.createElement("form",{onSubmit:ev=>{ev.preventDefault();let cStr=codeInp.trim();if(!cStr)return;if(window.ChalkedNative&&window.ChalkedNative.crewAddFriend){setLoading(!0);setErr("");try{window.ChalkedNative.crewAddFriend(cStr)}catch{setLoading(!1)}}},className:"chalk-card rounded-2xl p-4 space-y-3"},
                 c.createElement("h3",{className:"font-chalk-heading text-2xl text-[#f6e05e]"},"Add Friend by Code"),
-                c.createElement("input",{type:"text",maxLength:12,value:codeInp,onChange:ev=>setCodeInp(ev.target.value.toUpperCase()),placeholder:"CHALK-XXXX",className:"chalk-input w-full rounded-xl px-3.5 py-2.5 font-chalk-heading text-2xl tracking-widest uppercase"}),
+                c.createElement("input",{type:"text",maxLength:12,value:codeInp,onChange:ev=>setCodeInp(ev.target.value.toUpperCase()),placeholder:"4-char or CHALK-XXXX",className:"chalk-input w-full rounded-xl px-3.5 py-2.5 font-chalk-heading text-2xl tracking-widest uppercase"}),
                 c.createElement("button",{type:"submit",disabled:loading,style:{width:"100%",padding:"10px",borderRadius:"11px",background:"var(--yellow)",color:"#142019",fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"16px"}},loading?"Searching…":"Add to Gym Crew")
               ),
               c.createElement("div",{className:"chalk-card rounded-2xl p-4 divide-y divide-[#f3f4ef]/10"},
@@ -12276,7 +12290,8 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
                 c.createElement(Qi,{on:K.crewNotif!==!1,onChange:v=>{onSet("crewNotif",v);try{window.ChalkedNative&&window.ChalkedNative.setCrewNotifEnabled&&window.ChalkedNative.setCrewNotifEnabled(v)}catch{}},label:"Gym Crew Alerts",hint:"Notify me for friend workouts, PRs, and Raid invites"})
               )
             )
-          )
+          );
+          })()
     )
   );
 }
