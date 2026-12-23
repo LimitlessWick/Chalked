@@ -7995,6 +7995,12 @@ function __ChalkedDeadHangModal({open,onClose,onLog}){
 }
 
 const __CHALKED_RELEASE_NOTES=[
+  {ver:"v5.0.1",date:"Dec 2026",title:"Crate-Only Loot Locks & Level-Up Crates",items:[
+    "Fixed an issue where Rare, Epic, Mythic, and 1% Lava items could be tapped to unlock without a crate.",
+    "Only Common starter items are unlocked at the start — everything else must be pulled from PR Supply Crates.",
+    "Earned crates are now awarded automatically whenever you level up, hit a PR, defeat a Raid Boss, or finish 5 workouts.",
+    "Crates now prioritize unowned items first so you never waste pulls on duplicates."
+  ]},
   {ver:"v5.0.0",date:"Current",title:"My Gym Room, Cartoon Chalk Mascot, PR Crates & 1% Lava Relics",items:[
     "Added the new My Gym tile right next to Health Hub & Gym Crew (classic pull-up lifter stays untouched on the workout board!).",
     "Added your living isometric My Gym room cutout where your Cartoon Chalk Mascot roams between Barbell Mat, Chalk Stand, Water Cooler, Squat Rack, Boombox & Grumpy Kettlebell pet.",
@@ -10414,8 +10420,10 @@ const __CHALKED_V5_DEFAULT_STATE={
   lockerKit:{stack:"iron",sign:"chalk",pet:"kb"},
   owned:[
     "hat:band","back:none","armor:belt","eyes:smirk","prop:kb",
-    "stack:iron","sign:chalk","pet:kb"
+    "stack:iron","sign:chalk","pet:kb","pet:none"
   ],
+  crateOwned:[],
+  lastCrateLv:1,
   crates:1,
   prProg:0,
   wkProg:0,
@@ -10426,17 +10434,30 @@ const __CHALKED_V5_DEFAULT_STATE={
   offlineQueue:[]
 };
 function __chalkedV5State(){
+  let baseDef=JSON.parse(JSON.stringify(__CHALKED_V5_DEFAULT_STATE));
   let s=Al(__CHALKED_V5_KEY,null);
-  if(!s||typeof s!=="object")return JSON.parse(JSON.stringify(__CHALKED_V5_DEFAULT_STATE));
-  return{
-    ...JSON.parse(JSON.stringify(__CHALKED_V5_DEFAULT_STATE)),
+  if(!s||typeof s!=="object")return baseDef;
+  let merged={
+    ...baseDef,
     ...s,
-    avatarKit:{...__CHALKED_V5_DEFAULT_STATE.avatarKit,...(s.avatarKit||{})},
-    lockerKit:{...__CHALKED_V5_DEFAULT_STATE.lockerKit,...(s.lockerKit||{})},
-    owned:Array.isArray(s.owned)?Array.from(new Set([...__CHALKED_V5_DEFAULT_STATE.owned,...s.owned])):[...__CHALKED_V5_DEFAULT_STATE.owned],
+    avatarKit:{...baseDef.avatarKit,...(s.avatarKit||{})},
+    lockerKit:{...baseDef.lockerKit,...(s.lockerKit||{})},
+    owned:Array.isArray(s.owned)?Array.from(new Set([...baseDef.owned,...s.owned])):[...baseDef.owned],
+    crateOwned:Array.isArray(s.crateOwned)?Array.from(new Set(s.crateOwned)):[],
     mutedFriends:Array.isArray(s.mutedFriends)?s.mutedFriends:[],
     offlineQueue:Array.isArray(s.offlineQueue)?s.offlineQueue:[]
   };
+  try{
+    if(!localStorage.getItem("chalked_v501_lock_fix")){
+      let validOwned=new Set([...baseDef.owned,...merged.crateOwned]);
+      merged.owned=Array.from(validOwned);
+      Object.keys(baseDef.avatarKit).forEach(k=>{if(!validOwned.has(k+":"+merged.avatarKit[k]))merged.avatarKit[k]=baseDef.avatarKit[k]});
+      Object.keys(baseDef.lockerKit).forEach(k=>{if(!validOwned.has(k+":"+merged.lockerKit[k]))merged.lockerKit[k]=baseDef.lockerKit[k]});
+      localStorage.setItem("chalked_v501_lock_fix","1");
+      Pl(__CHALKED_V5_KEY,merged);
+    }
+  }catch{}
+  return merged;
 }
 function __chalkedV5Save(next){
   try{Pl(__CHALKED_V5_KEY,next);window.dispatchEvent(new CustomEvent("chalked-v5-changed",{detail:next}))}catch{}
@@ -10481,8 +10502,16 @@ function __chalkedV5AwardCrate(toast,reason,prHit){
   }else if(cur.wkProg>=5){
     cur.crates=(Number(cur.crates)||0)+1;cur.wkProg=0;earned=!0;
   }
+  let lvNow=__chalkedV5Level(Al(Ws,[]),cur.xp).level;
+  let lvUp=!1;
+  if(lvNow>(Number(cur.lastCrateLv)||1)){
+    let gain=lvNow-(Number(cur.lastCrateLv)||1);
+    cur.crates=(Number(cur.crates)||0)+gain;
+    cur.lastCrateLv=lvNow;
+    earned=!0;lvUp=!0;
+  }
   __chalkedV5Save(cur);
-  if(earned&&toast)toast(`🎁 Earned a PR Supply Crate! Open it in My Gym`);
+  if(earned&&toast)toast(lvUp?`⬆️ Level ${lvNow}! Earned a PR Supply Crate in My Gym`:`🎁 Earned a PR Supply Crate! Open it in My Gym`);
 }
 function __chalkedV5EnqueueOffline(label,kind,args){
   let cur=__chalkedV5State();
@@ -10697,10 +10726,19 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
   if(!open)return null;
 
   let save=next=>{setV5(next);__chalkedV5Save(next)};
+  let _findItem=(slot,id)=>{
+    let sl=[...__CHALKED_V5_AVATAR_SLOTS,...__CHALKED_V5_ROOM_SLOTS].find(x=>x.id===slot);
+    return sl&&sl.items.find(x=>x.id===id);
+  };
   let equip=(isRoom,slot,id)=>{
     let key=slot+":"+id;
+    if(!(v5.owned||[]).includes(key)){
+      let it=_findItem(slot,id);
+      if(it&&it.rarity==="lava")toast&&toast("🔒 1% Lava Relic — unlock from PR Supply Crates!");
+      else toast&&toast("🔒 Locked — unlock in PR Supply Crates (level up, PRs, or 5 workouts)!");
+      return;
+    }
     let next={...v5};
-    if(!next.owned.includes(key))next.owned=[...next.owned,key];
     if(isRoom)next.lockerKit={...next.lockerKit,[slot]:id};
     else next.avatarKit={...next.avatarKit,[slot]:id};
     save(next);
@@ -10714,16 +10752,21 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
       let pool=[...__CHALKED_V5_AVATAR_SLOTS,...__CHALKED_V5_ROOM_SLOTS].flatMap(sl=>sl.items.map(it=>({...it,slot:sl.id,isRoom:__CHALKED_V5_ROOM_SLOTS.some(r=>r.id===sl.id)})));
       let rolled=[];
       let owned=new Set(v5.owned||[]);
+      let cOwned=new Set(v5.crateOwned||[]);
+      let dupeXp=0;
       for(let i=0;i<3;i++){
         let rar=__chalkedV5RollRarity();
-        let sub=pool.filter(x=>x.rarity===rar);
-        let pick=(sub.length?sub:pool)[Math.floor(Math.random()*(sub.length?sub.length:pool.length))];
+        let subUnowned=pool.filter(x=>x.rarity===rar&&!owned.has(x.slot+":"+x.id));
+        let anyUnowned=pool.filter(x=>!owned.has(x.slot+":"+x.id));
+        let subAll=pool.filter(x=>x.rarity===rar);
+        let srcPool=subUnowned.length?subUnowned:(anyUnowned.length?anyUnowned:(subAll.length?subAll:pool));
+        let pick=srcPool[Math.floor(Math.random()*srcPool.length)];
         let k=pick.slot+":"+pick.id;
         let isNew=!owned.has(k);
-        owned.add(k);
+        if(isNew){owned.add(k);cOwned.add(k)}else{dupeXp+=25}
         rolled.push({...pick,isNew});
       }
-      let next={...v5,crates:Math.max(0,(v5.crates||1)-1),owned:Array.from(owned),xp:(Number(v5.xp)||0)+40};
+      let next={...v5,crates:Math.max(0,(v5.crates||1)-1),owned:Array.from(owned),crateOwned:Array.from(cOwned),xp:(Number(v5.xp)||0)+40+dupeXp};
       save(next);setDrops(rolled);setOpening(!1);
       if(rolled.some(x=>x.rarity==="lava"))toast&&toast("🔥 1% LAVA RELIC UNLOCKED!");
       else toast&&toast("🎁 PR Crate opened!");
@@ -10781,8 +10824,8 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
                 c.createElement("div",{className:"font-chalk-body text-xs uppercase tracking-wider text-[#90cdf4]"},sl.label),
                 c.createElement("div",{style:{display:"grid",gridTemplateColumns:`repeat(${Math.min(4,sl.items.length)},1fr)`,gap:"6px"}},
                   sl.items.map(it=>{
-                    let sel=v5.lockerKit[sl.id]===it.id,m=__CHALKED_V5_RARITY[it.rarity];
-                    return c.createElement("button",{key:it.id,type:"button",onClick:()=>equip(!0,sl.id,it.id),style:{padding:"7px 4px",borderRadius:"10px",border:`1.5px solid ${sel?m.col:"rgb(var(--chalk-rgb) / .2)"}`,background:sel?m.bg:"rgba(0,0,0,.22)",color:sel?m.col:"var(--chalk)",fontSize:"11px",fontWeight:"700"},className:"font-chalk-body truncate"},it.name);
+                    let sel=v5.lockerKit[sl.id]===it.id,owned=(v5.owned||[]).includes(sl.id+":"+it.id),m=__CHALKED_V5_RARITY[it.rarity];
+                    return c.createElement("button",{key:it.id,type:"button",onClick:()=>equip(!0,sl.id,it.id),style:{padding:"7px 4px",borderRadius:"10px",border:`1.5px ${owned?"solid":"dashed"} ${sel?m.col:(owned?"rgb(var(--chalk-rgb) / .24)":"rgb(var(--chalk-rgb) / .14)")}`,background:sel?m.bg:"rgba(0,0,0,.22)",color:sel?m.col:(owned?"var(--chalk)":"rgba(243,244,239,.45)"),opacity:owned?1:.62,fontSize:"11px",fontWeight:"700"},className:"font-chalk-body truncate"},owned?it.name:`🔒 ${it.name}`);
                   })
                 )
               ))
@@ -10804,11 +10847,11 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
           let sl=__CHALKED_V5_AVATAR_SLOTS.find(x=>x.id===slotPick)||__CHALKED_V5_AVATAR_SLOTS[0];
           return c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:"8px"}},
             sl.items.map(it=>{
-              let m=__CHALKED_V5_RARITY[it.rarity],sel=v5.avatarKit[sl.id]===it.id,owned=v5.owned.includes(sl.id+":"+it.id);
-              return c.createElement("button",{key:it.id,type:"button",onClick:()=>equip(!1,sl.id,it.id),className:`chalk-card rounded-2xl p-3 text-left ${it.rarity==="lava"&&sel?"chalk-lava-frame":""}`,style:{borderColor:sel?m.col:"rgb(var(--chalk-rgb) / .2)",background:sel?m.bg:"rgba(0,0,0,.25)"}},
+              let m=__CHALKED_V5_RARITY[it.rarity],sel=v5.avatarKit[sl.id]===it.id,owned=(v5.owned||[]).includes(sl.id+":"+it.id);
+              return c.createElement("button",{key:it.id,type:"button",onClick:()=>equip(!1,sl.id,it.id),className:`chalk-card rounded-2xl p-3 text-left ${it.rarity==="lava"&&sel?"chalk-lava-frame":""}`,style:{borderStyle:owned?"solid":"dashed",borderColor:sel?m.col:(owned?"rgb(var(--chalk-rgb) / .24)":"rgb(var(--chalk-rgb) / .14)"),background:sel?m.bg:"rgba(0,0,0,.25)",opacity:owned?1:.6}},
                 c.createElement("div",{className:"flex items-center justify-between gap-1 mb-1"},
                   c.createElement("span",{className:`text-[11px] px-1.5 py-0.5 rounded font-bold ${it.rarity==="lava"?"chalk-lava-badge":""}`,style:it.rarity==="lava"?{}:{color:m.col,background:m.bg}},m.label),
-                  c.createElement("span",{className:"font-chalk-body text-xs",style:{color:sel?"#7bed9f":"rgba(243,244,239,.6)"}},sel?"✓ Equipped":owned?"Owned":"Unlock")
+                  c.createElement("span",{className:"font-chalk-body text-xs",style:{color:sel?"#7bed9f":(owned?"rgba(243,244,239,.75)":"rgba(243,244,239,.5)")}},sel?"✓ Equipped":owned?"Owned":(it.rarity==="lava"?"🔒 1% Crate":"🔒 Crate"))
                 ),
                 c.createElement("div",{className:"font-chalk-body text-sm font-bold text-[#f3f4ef]"},it.name),
                 c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},`${m.rate} PR Crate drop`)
@@ -12542,7 +12585,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
           c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Back to Home",className:"px-3 py-1.5 rounded-xl border border-[#f6e05e]/55 bg-[#f6e05e]/12 text-[#f6e05e] font-chalk-body text-xs font-bold"},"← Home"),
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings")
         ),
-        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.0.0")
+        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.0.1")
       ),
 
       c.createElement("div",{className:"fold-settings-grid"},
@@ -12755,7 +12798,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#f6e05e]"},"📋 Release Notes"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v5.0.0 & Changelog")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v5.0.1 & Changelog")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#f6e05e]"},"View ›")
       ),
@@ -12774,7 +12817,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#90cdf4]"},"Check for Updates"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v5.0.0 • GitHub Auto-Updater")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v5.0.1 • GitHub Auto-Updater")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#90cdf4]"},"Check ›")
       ),
