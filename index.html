@@ -7779,7 +7779,15 @@ function __ChalkedSaunaModal({open,onClose,onLog}){
   let [running,setRunning]=L(!1);
   let [mode,setMode]=L("dry");
   let [tempF,setTempF]=L(180);
+  let [hr,setHr]=L(()=>window.__chalkedHrLive||{state:"idle",bpm:0,deviceName:""});
   ht(()=>{window.__chalkedSaunaOpen=!!open;return()=>{window.__chalkedSaunaOpen=!1}},[open]);
+  ht(()=>{
+    if(!open)return;
+    let onHr=ev=>{let d=ev&&ev.detail;if(d)setHr(prev=>({...prev,...d}))};
+    window.addEventListener("chalked-ble-hr",onHr);
+    if(__chalkedBleHrAvailable()){try{window.ChalkedNative.bleHrStatus&&window.ChalkedNative.bleHrStatus()}catch{}}
+    return()=>window.removeEventListener("chalked-ble-hr",onHr);
+  },[open]);
   ht(()=>{
     if(!open||!running)return;
     let id=setInterval(()=>{
@@ -7856,6 +7864,34 @@ function __ChalkedSaunaModal({open,onClose,onLog}){
             c.createElement("rect",{x:"26",y:"158",width:"168",height:"10",rx:"3",fill:"rgba(180,120,66,.34)",stroke:"#e6b07c",strokeWidth:"2.2"})
           )
         ),
+        // Big Live Heart Rate Readout
+        (()=>{
+          let conn=hr&&hr.state==="connected"&&Number(hr.bpm)>0;
+          let bpm=Number(hr&&hr.bpm)||0;
+          let z=!conn?{lbl:"Sensor Idle",col:"var(--chalk)",bg:"rgb(0 0 0 / .28)",bd:"rgb(var(--chalk-rgb) / .22)",spd:"1.8s"}
+            :bpm<110?{lbl:"Zone 1 • Warmup",col:"#90cdf4",bg:"rgb(144 205 244 / .14)",bd:"rgb(144 205 244 / .55)",spd:"1.15s"}
+            :bpm<130?{lbl:"Zone 2 • Easy Heat",col:"#4ade80",bg:"rgb(74 222 128 / .14)",bd:"rgb(74 222 128 / .58)",spd:"0.95s"}
+            :bpm<150?{lbl:"Zone 3 • Sauna Peak",col:"#f6e05e",bg:"rgb(246 224 94 / .16)",bd:"rgb(246 224 94 / .62)",spd:"0.75s"}
+            :bpm<170?{lbl:"Zone 4 • High Heat",col:"#fb923c",bg:"rgb(251 146 60 / .18)",bd:"rgb(251 146 60 / .68)",spd:"0.58s"}
+            :{lbl:"Zone 5 • Max Effort",col:"#f87171",bg:"rgb(248 113 113 / .2)",bd:"rgb(248 113 113 / .75)",spd:"0.45s"};
+          return c.createElement("button",{
+            type:"button",
+            onClick:()=>window.dispatchEvent(new Event("chalked-open-ble-hr")),
+            style:{width:"100%",borderRadius:"18px",padding:"12px 16px",background:z.bg,border:`2px solid ${z.bd}`,display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px",textAlign:"left"}
+          },
+            c.createElement("div",{className:"flex items-center gap-3 min-w-0"},
+              c.createElement("span",{style:{fontSize:"30px",lineHeight:"1",color:z.col,display:"inline-block",animation:conn?`chalkHrBeat ${z.spd} ease-in-out infinite`:"none"}},conn?"❤️":"♡"),
+              c.createElement("div",{className:"min-w-0"},
+                c.createElement("div",{className:"font-chalk-body text-xs uppercase font-bold tracking-wider",style:{color:z.col}},conn?z.lbl:"Live Heart Rate"),
+                c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65 truncate"},conn?(hr.deviceName||"Connected sensor"):"Tap to pair HR strap / watch")
+              )
+            ),
+            c.createElement("div",{style:{textAlign:"right",flexShrink:0}},
+              c.createElement("span",{className:"font-chalk-heading text-5xl leading-none",style:{color:conn?z.col:"rgb(var(--chalk-rgb) / .45)",fontVariantNumeric:"tabular-nums"}},conn?String(bpm):"--"),
+              c.createElement("span",{className:"font-chalk-body text-xs font-bold ml-1",style:{color:conn?z.col:"rgb(var(--chalk-rgb) / .45)"}},"BPM")
+            )
+          );
+        })(),
         // Countdown Ring
         c.createElement("div",{className:"flex justify-center"},
           c.createElement("div",{style:{position:"relative",width:"156px",height:"156px",display:"flex",alignItems:"center",justifyContent:"center"}},
@@ -8019,6 +8055,12 @@ function __ChalkedDeadHangModal({open,onClose,onLog}){
 }
 
 const __CHALKED_RELEASE_NOTES=[
+  {ver:"v5.3.0",date:"Dec 2026",title:"My Gym Room Overhaul, 41 Room Loot Items, Mythic Merge & Big Sauna HR",items:[
+    "Overhauled My Gym isometric room with textured walls (Chalkboard / Brick / Carbon / Basalt Forge), Raid Trophy Shelf, Wall Banner, Overhead Sign, Power Squat Rack, Bench, Plate Tree, Chalk Stand, Hydration Station, Audio Rig, Corner Pet & 7-station roaming mascot with quick-send buttons.",
+    "Expanded PR Supply Crate room loot pool to 10 slots / 41 items (strictly Common starters; Rare, Epic & Mythic crate-only).",
+    "Removed the separate Lava rarity tier and merged every formerly Lava item into Mythic (4 tiers: Common 55% · Rare 28% · Epic 13% · Mythic 4%) while keeping molten fire/orange/gold visuals.",
+    "Added a big, zone-color-coded live Heart Rate display card with pulsing heart icon right inside the Sauna modal."
+  ]},
   {ver:"v5.2.0",date:"Dec 2026",title:"Chalked 5.0 Big Update: Morning Chalk Brief & Android Notification Upgrade",items:[
     "In-App Morning Chalk Brief (Android + iOS PWA): Dismissible daily Home banner + full Body Battery, Sleep, RHR, HRV, Next Workout & Crew/Crate sheet.",
     "Kept the Android morning banner notification, fixed its cached snapshot_json fallback bug, and wired notification taps straight into the Morning Chalk Brief sheet.",
@@ -8772,7 +8814,7 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
         c.createElement("div",null,
           c.createElement("div",{className:"flex items-center gap-2"},
             c.createElement("span",{className:"font-chalk-heading text-3xl text-[#f6e05e] tracking-wide leading-none"},"CHALKED"),
-            c.createElement("span",{className:"font-chalk-body text-xs px-1.5 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.2")
+            c.createElement("span",{className:"font-chalk-body text-xs px-1.5 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.3")
           ),
           c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 mt-1"},mp)
         )
@@ -10436,20 +10478,20 @@ function __ChalkedHealthHubModal({history:st,settings:K,onSet,toast,liveStats}){
 /* ---- CHALKED v5.0.0: My Gym, Cartoon Chalk Mascot, PR Crates & 1% Lava Relics ---- */
 const __CHALKED_V5_KEY="chalked_v5_state_v1";
 const __CHALKED_V5_RARITY={
-  common:{label:"Common",col:"#cbd5e1",bg:"rgba(203,213,225,.14)",rate:"55%"},
-  rare:{label:"Rare",col:"#7dd3fc",bg:"rgba(125,211,252,.16)",rate:"28%"},
-  epic:{label:"Epic",col:"#f3d37a",bg:"rgba(243,211,122,.18)",rate:"13%"},
-  mythic:{label:"Mythic",col:"#ff8a65",bg:"rgba(255,138,101,.2)",rate:"3%"},
-  lava:{label:"Lava 1%",col:"#ff6b00",bg:"rgba(255,87,34,.25)",rate:"1%"}
+  common:{label:"Common",col:"#cbd5e1",bg:"rgb(203 213 225 / .14)",rate:"55%"},
+  rare:{label:"Rare",col:"#7dd3fc",bg:"rgb(125 211 252 / .16)",rate:"28%"},
+  epic:{label:"Epic",col:"#f3d37a",bg:"rgb(243 211 122 / .18)",rate:"13%"},
+  mythic:{label:"Mythic",col:"#ff6b00",bg:"rgb(255 87 34 / .24)",rate:"4%"}
 };
-const __CHALKED_V5_ORDER=["common","rare","epic","mythic","lava"];
+const __CHALKED_V5_ORDER=["common","rare","epic","mythic"];
 const __CHALKED_V5_STATIONS=[
-  {id:"barbell",x:0,y:0,bubble:"💪 Lifting"},
-  {id:"chalk",x:78,y:4,bubble:"💨 Chalking up"},
-  {id:"water",x:-10,y:-34,bubble:"💧 Sipping water"},
-  {id:"rack",x:46,y:-14,bubble:"👀 Checking rack"},
-  {id:"boom",x:84,y:-18,bubble:"🎵 Vibing"},
-  {id:"pet",x:36,y:12,bubble:"🐾 Hey lil KB"}
+  {id:"barbell",x:245,y:240,bubble:"💪 Lifting heavy!",label:"Lifting at platform"},
+  {id:"rack",x:158,y:185,bubble:"👀 Rack check",label:"Checking squat rack"},
+  {id:"bench",x:270,y:196,bubble:"😤 Ready to press",label:"Warming up on bench"},
+  {id:"chalk",x:342,y:222,bubble:"💨 Chalking up",label:"Chalking hands"},
+  {id:"water",x:392,y:184,bubble:"💧 Hydrating!",label:"Sipping water"},
+  {id:"boom",x:432,y:230,bubble:"🎵 PR Anthem",label:"Vibing by audio rig"},
+  {id:"pet",x:175,y:274,bubble:"🐾 Hey lil buddy",label:"Visiting corner pet"}
 ];
 const __CHALKED_V5_AVATAR_SLOTS=[
   {id:"hat",label:"Headgear",items:[
@@ -10457,59 +10499,105 @@ const __CHALKED_V5_AVATAR_SLOTS=[
     {id:"cap",name:"Backward Cap",rarity:"rare"},
     {id:"beanie",name:"Chalk Beanie",rarity:"rare"},
     {id:"viking",name:"Viking Helm",rarity:"epic"},
-    {id:"crown",name:"Molten Crown",rarity:"lava"}
+    {id:"crown",name:"Molten Crown",rarity:"mythic"}
   ]},
   {id:"back",label:"Back",items:[
     {id:"none",name:"None",rarity:"common"},
-    {id:"cape",name:"Molten War Cape",rarity:"lava"},
-    {id:"aura",name:"Flame Aura",rarity:"lava"},
-    {id:"plates",name:"Crossed Plates",rarity:"lava"},
-    {id:"banner",name:"War Banner Flag",rarity:"lava"}
+    {id:"cape",name:"Molten War Cape",rarity:"mythic"},
+    {id:"aura",name:"Flame Aura",rarity:"mythic"},
+    {id:"plates",name:"Crossed Plates",rarity:"mythic"},
+    {id:"banner",name:"War Banner Flag",rarity:"mythic"}
   ]},
   {id:"armor",label:"Pads",items:[
     {id:"belt",name:"Lifting Belt",rarity:"common"},
     {id:"wraps",name:"Wrist Wraps",rarity:"rare"},
     {id:"goldp",name:"Gold Pauldrons",rarity:"epic"},
-    {id:"lavap",name:"Lava Pads",rarity:"lava"}
+    {id:"lavap",name:"Lava Pads",rarity:"mythic"}
   ]},
   {id:"eyes",label:"Eyes",items:[
     {id:"smirk",name:"Smirk",rarity:"common"},
     {id:"shades",name:"Chalk Shades",rarity:"rare"},
     {id:"hype",name:"Star Eyes",rarity:"epic"},
-    {id:"fire",name:"Fire Eyes",rarity:"lava"}
+    {id:"fire",name:"Fire Eyes",rarity:"mythic"}
   ]},
   {id:"prop",label:"Prop",items:[
     {id:"kb",name:"Grumpy KB",rarity:"common"},
     {id:"db",name:"Chunky DB",rarity:"rare"},
     {id:"trophy",name:"Trophy Cup",rarity:"mythic"},
-    {id:"fbar",name:"Flaming Barbell",rarity:"lava"}
+    {id:"fbar",name:"Flaming Barbell",rarity:"mythic"}
   ]}
 ];
 const __CHALKED_V5_ROOM_SLOTS=[
-  {id:"stack",label:"Weight Stack",items:[
-    {id:"iron",name:"Iron Plates",rarity:"common"},
-    {id:"bumper",name:"Bumper Plates",rarity:"rare"},
-    {id:"gold",name:"Gold Plates",rarity:"epic"},
-    {id:"lava",name:"Lava Plates",rarity:"lava"}
+  {id:"mat",label:"Floor Mat",items:[
+    {id:"rubber",name:"Rubber Tile",rarity:"common"},
+    {id:"turf",name:"Green Turf",rarity:"rare"},
+    {id:"wood",name:"Oak Platform",rarity:"epic"},
+    {id:"lava",name:"Magma Slab",rarity:"mythic"}
   ]},
-  {id:"sign",label:"Overhead Sign",items:[
+  {id:"wall",label:"Walls",items:[
+    {id:"chalk",name:"Chalkboard",rarity:"common"},
+    {id:"brick",name:"Brick Garage",rarity:"rare"},
+    {id:"carbon",name:"Carbon Panel",rarity:"epic"},
+    {id:"lava",name:"Basalt Forge",rarity:"mythic"}
+  ]},
+  {id:"banner",label:"Banner",items:[
+    {id:"chalkup",name:"CHALK UP",rarity:"common"},
+    {id:"creed",name:"Iron Creed",rarity:"rare"},
+    {id:"slayer",name:"Boss Slayer",rarity:"epic"},
+    {id:"lava",name:"Molten Flag",rarity:"mythic"}
+  ]},
+  {id:"rack",label:"Squat Rack",items:[
+    {id:"steel",name:"Black Steel",rarity:"common"},
+    {id:"blue",name:"Cobalt Cage",rarity:"rare"},
+    {id:"gold",name:"Gold Monolift",rarity:"epic"},
+    {id:"lava",name:"Forge Cage",rarity:"mythic"}
+  ]},
+  {id:"stack",label:"Plates",items:[
+    {id:"iron",name:"Iron Plates",rarity:"common"},
+    {id:"bumper",name:"Color Bumper",rarity:"rare"},
+    {id:"gold",name:"Gold Plates",rarity:"epic"},
+    {id:"lava",name:"Lava Plates",rarity:"mythic"}
+  ]},
+  {id:"sign",label:"Sign",items:[
     {id:"chalk",name:"Chalk Sign",rarity:"common"},
-    {id:"neon",name:"Neon Sign",rarity:"rare"},
-    {id:"fire",name:"Flaming Sign",rarity:"lava"}
+    {id:"neon",name:"Neon Tube",rarity:"rare"},
+    {id:"marquee",name:"Arena Glow",rarity:"epic"},
+    {id:"fire",name:"Fire Sign",rarity:"mythic"}
+  ]},
+  {id:"bench",label:"Bench",items:[
+    {id:"flat",name:"Flat Bench",rarity:"common"},
+    {id:"adj",name:"Pro Incline",rarity:"rare"},
+    {id:"champ",name:"Champ Gold",rarity:"epic"},
+    {id:"lava",name:"Ember Bench",rarity:"mythic"}
+  ]},
+  {id:"water",label:"Hydration",items:[
+    {id:"jug",name:"Gallon Jug",rarity:"common"},
+    {id:"cooler",name:"Water Cooler",rarity:"rare"},
+    {id:"fridge",name:"Mini Fridge",rarity:"epic"},
+    {id:"lava",name:"Magma Well",rarity:"mythic"}
+  ]},
+  {id:"boom",label:"Audio",items:[
+    {id:"tape",name:"Tape Deck",rarity:"common"},
+    {id:"boom",name:"Boombox",rarity:"rare"},
+    {id:"tower",name:"Bass Tower",rarity:"epic"},
+    {id:"lava",name:"Inferno Rig",rarity:"mythic"}
   ]},
   {id:"pet",label:"Corner Pet",items:[
     {id:"kb",name:"Grumpy KB",rarity:"common"},
+    {id:"none",name:"Clear Floor",rarity:"common"},
+    {id:"shiba",name:"Plate Pup",rarity:"rare"},
     {id:"cup",name:"Trophy Cup",rarity:"mythic"},
-    {id:"none",name:"Clear Floor",rarity:"common"}
+    {id:"lava",name:"Lava Imp KB",rarity:"mythic"}
   ]}
 ];
 const __CHALKED_V5_DEFAULT_STATE={
   base:"classic",
   avatarKit:{hat:"band",back:"none",armor:"belt",eyes:"smirk",prop:"kb"},
-  lockerKit:{stack:"iron",sign:"chalk",pet:"kb"},
+  lockerKit:{mat:"rubber",wall:"chalk",banner:"chalkup",rack:"steel",stack:"iron",sign:"chalk",bench:"flat",water:"jug",boom:"tape",pet:"kb"},
   owned:[
     "hat:band","back:none","armor:belt","eyes:smirk","prop:kb",
-    "stack:iron","sign:chalk","pet:kb","pet:none"
+    "mat:rubber","wall:chalk","banner:chalkup","rack:steel","stack:iron",
+    "sign:chalk","bench:flat","water:jug","boom:tape","pet:kb","pet:none"
   ],
   crateOwned:[],
   lastCrateLv:1,
@@ -10545,6 +10633,13 @@ function __chalkedV5State(){
       localStorage.setItem("chalked_v501_lock_fix","1");
       Pl(__CHALKED_V5_KEY,merged);
     }
+    if(!localStorage.getItem("chalked_v530_room_mig")){
+      let allOwned=new Set([...merged.owned,...baseDef.owned]);
+      merged.owned=Array.from(allOwned);
+      Object.keys(baseDef.lockerKit).forEach(k=>{if(!merged.lockerKit[k])merged.lockerKit[k]=baseDef.lockerKit[k]});
+      localStorage.setItem("chalked_v530_room_mig","1");
+      Pl(__CHALKED_V5_KEY,merged);
+    }
   }catch{}
   return merged;
 }
@@ -10569,11 +10664,10 @@ function __chalkedV5Level(history,xpBonus){
 }
 function __chalkedV5TitleFor(kit){
   let r=__chalkedV5TopRarity(kit);
-  return r==="lava"?"🔥 Molten Champion":r==="mythic"?"Boss Breaker":r==="epic"?"Iron Viking":r==="rare"?"Chalk Regular":"Lifter";
+  return r==="mythic"?"🔥 Mythic Champion":r==="epic"?"Iron Viking":r==="rare"?"Chalk Regular":"Lifter";
 }
 function __chalkedV5RollRarity(){
   let r=Math.random()*100;
-  if(r<1)return"lava";
   if(r<4)return"mythic";
   if(r<17)return"epic";
   if(r<45)return"rare";
@@ -10600,7 +10694,7 @@ function __chalkedV5AwardCrate(toast,reason,prHit){
     earned=!0;lvUp=!0;
   }
   __chalkedV5Save(cur);
-  if(earned&&toast)toast(lvUp?`⬆️ Level ${lvNow}! Earned a PR Supply Crate in My Gym`:`🎁 Earned a PR Supply Crate! Open it in My Gym`);
+  if(earned&&toast)toast(lvUp?`⬆️ Level ${lvNow}! Earned a PR Supply Crate in My Gym`:`📦 Earned a PR Supply Crate! Open it in My Gym`);
 }
 function __chalkedV5EnqueueOffline(label,kind,args){
   let cur=__chalkedV5State();
@@ -10624,157 +10718,271 @@ function __chalkedV5FlushOffline(toast){
   if(sent>0&&toast)toast(`Synced ${sent} queued offline action${sent>1?"s":""}!`);
 }
 function __chalkedV5RoomSvgEl(avatarKit,lockerKit,station,prefix,paused,isFemale){
-  let ak=avatarKit||__CHALKED_V5_DEFAULT_STATE.avatarKit;
-  let lk=lockerKit||__CHALKED_V5_DEFAULT_STATE.lockerKit;
+  let ak={...__CHALKED_V5_DEFAULT_STATE.avatarKit,...(avatarKit||{})};
+  let lk={...__CHALKED_V5_DEFAULT_STATE.lockerKit,...(lockerKit||{})};
   let st=paused?__CHALKED_V5_STATIONS[0]:(station||__CHALKED_V5_STATIONS[0]);
   let rTop=__chalkedV5TopRarity({...ak,...lk});
-  let isLava=rTop==="lava",isEpic=rTop==="epic";
-  let ch="var(--chalk)",bg="var(--board)",yl="var(--yellow)",bl="var(--blue)";
-  let accent=isLava?"#ff6b00":(isEpic?"#f3d37a":yl);
-  let plateCol=lk.stack==="lava"?"#ff6b00":lk.stack==="gold"?"#f3d37a":lk.stack==="bumper"?"#7dd3fc":ch;
-  let signStroke=lk.sign==="fire"?"#ff6b00":lk.sign==="neon"?bl:ch;
-  let gId="lg_"+prefix;
+  let isMythic=rTop==="mythic";
+  let gId="vg-rim-"+(prefix||"my");
+  let wallFillL=({chalk:"#173326",brick:"#3b231d",carbon:"#1a2026",lava:"#22100d"})[lk.wall]||"#173326";
+  let wallFillR=({chalk:"#12291e",brick:"#2f1b16",carbon:"#14191e",lava:"#1a0b09"})[lk.wall]||"#12291e";
+  let wallStroke=({chalk:"#f3f4ef",brick:"#d99a7b",carbon:"#94a3b8",lava:"#ff6b00"})[lk.wall]||"#f3f4ef";
+  let matCol=({rubber:"#1f2924",turf:"#1d5d38",wood:"#6b4728",lava:"#28110e"})[lk.mat]||"#1f2924";
+  let matEdge=({rubber:"#52635a",turf:"#4ade80",wood:"#e6b97a",lava:"#ff6b00"})[lk.mat]||"#52635a";
+  let rackCol=({steel:"#94a3b8",blue:"#38bdf8",gold:"#f3d37a",lava:"#ff6b00"})[lk.rack]||"#94a3b8";
+  let rackDark=({steel:"#1e293b",blue:"#0c354c",gold:"#4a3910",lava:"#2b0d09"})[lk.rack]||"#1e293b";
+  let benchPad=({flat:"#334155",adj:"#2563eb",champ:"#b45309",lava:"#dc2626"})[lk.bench]||"#334155";
+  let benchTrim=({flat:"#cbd5e1",adj:"#7dd3fc",champ:"#f6e05e",lava:"#ffbe0b"})[lk.bench]||"#cbd5e1";
+  let plateCol=({iron:"#64748b",bumper:"#38bdf8",gold:"#facc15",lava:"#ff6b00"})[lk.stack]||"#64748b";
+  let plateCol2=({iron:"#475569",bumper:"#ef4444",gold:"#eab308",lava:"#dc2626"})[lk.stack]||"#475569";
+  let plateEdge=({iron:"#cbd5e1",bumper:"#f8fafc",gold:"#fef08a",lava:"#ffbe0b"})[lk.stack]||"#cbd5e1";
+  let signBg=({chalk:"#1c3328",neon:"#0b2433",marquee:"#2b210d",fire:"#2e0d08"})[lk.sign]||"#1c3328";
+  let signCol=({chalk:"#f3f4ef",neon:"#7dd3fc",marquee:"#f6e05e",fire:"#ffbe0b"})[lk.sign]||"#f3f4ef";
+  let signText=({chalk:"MY GYM",neon:"IRON LAB",marquee:"PR ARENA",fire:"LAVA FORGE"})[lk.sign]||"MY GYM";
+  let bannerBg=({chalkup:"#1a3c2c",creed:"#1b3650",slayer:"#3d2d10",lava:"#5a130b"})[lk.banner]||"#1a3c2c";
+  let bannerTrim=({chalkup:"#f3f4ef",creed:"#7dd3fc",slayer:"#f6e05e",lava:"#ffbe0b"})[lk.banner]||"#f3f4ef";
+  let bannerLabel=({chalkup:"CHALK UP",creed:"IRON",slayer:"SLAYER",lava:"MYTHIC"})[lk.banner]||"CHALK UP";
 
-  let backEls=[];
-  if(ak.back==="cape")backEls.push(c.createElement("path",{key:"bk",d:"M174 146 L154 196 Q190 204 226 196 L206 146 Z",fill:isLava?`url(#${gId})`:accent,fillOpacity:.4,stroke:accent,strokeWidth:2,strokeLinejoin:"round"}));
-  else if(ak.back==="aura")backEls.push(c.createElement("path",{key:"bk",className:paused?"":"chalk-flame-tip",d:"M158 182 Q150 144 172 126 Q168 152 180 174 Z M222 182 Q230 144 208 126 Q212 152 200 174 Z",fill:isLava?`url(#${gId})`:accent,opacity:.68}));
-  else if(ak.back==="plates")backEls.push(
-    c.createElement("circle",{key:"p1",cx:170,cy:156,r:13,fill:bg,stroke:accent,strokeWidth:2.2}),
-    c.createElement("circle",{key:"p2",cx:210,cy:156,r:13,fill:bg,stroke:accent,strokeWidth:2.2})
-  );
-  else if(ak.back==="banner")backEls.push(
-    c.createElement("line",{key:"b1",x1:216,y1:110,x2:216,y2:196,stroke:ch,strokeWidth:2}),
-    c.createElement("path",{key:"b2",d:"M216 112 L244 118 L238 128 L244 138 L216 132 Z",fill:accent,fillOpacity:.4,stroke:accent,strokeWidth:1.6})
-  );
+  let mascotBack=null;
+  if(ak.back==="cape")mascotBack=c.createElement("path",{d:"M-14 -19 L-24 14 Q0 22 24 14 L14 -19 Z",fill:`url(#${gId})`,opacity:.88});
+  else if(ak.back==="aura")mascotBack=c.createElement("path",{className:paused?"":"chalk-flame-tip",d:"M-17 -22 Q-28 -2 -12 10 Q0 -4 12 10 Q28 -2 17 -22 Z",fill:"#ff6b00",opacity:.62});
+  else if(ak.back==="plates")mascotBack=c.createElement("g",null,c.createElement("circle",{cx:-14,cy:-10,r:8,fill:"#2b0d09",stroke:"#ffbe0b",strokeWidth:2}),c.createElement("circle",{cx:14,cy:-10,r:8,fill:"#2b0d09",stroke:"#ffbe0b",strokeWidth:2}));
+  else if(ak.back==="banner")mascotBack=c.createElement("g",null,c.createElement("line",{x1:14,y1:8,x2:18,y2:-56,stroke:"#f3d37a",strokeWidth:2.6}),c.createElement("polygon",{points:"18,-56 38,-48 18,-40",fill:"#ff6b00",stroke:"#ffbe0b",strokeWidth:1.5}));
 
   let hatEl=ak.hat==="crown"
-    ? c.createElement("path",{d:"M177 125 L180 110 L186 119 L190 105 L194 119 L200 110 L203 125 Z",fill:`url(#${gId})`,stroke:"#ffbe0b",strokeWidth:1.8,strokeLinejoin:"round"})
-    : ak.hat==="viking"
-    ? c.createElement("g",null,c.createElement("path",{d:"M173 130 Q190 113 207 130 Z",fill:"#cbd5e1",fillOpacity:.3,stroke:ch,strokeWidth:1.8}),c.createElement("path",{d:"M175 125 Q162 118 164 108 Q170 118 178 122 M205 125 Q218 118 216 108 Q210 118 202 122",fill:"#f3d37a",stroke:ch,strokeWidth:1.4}))
-    : ak.hat==="cap"
-    ? c.createElement("g",null,c.createElement("path",{d:"M173 129 Q190 112 207 129 Z",fill:bl,fillOpacity:.35,stroke:bl,strokeWidth:1.8}),c.createElement("path",{d:"M174 128 L161 131",stroke:bl,strokeWidth:4,strokeLinecap:"round"}))
-    : ak.hat==="beanie"
-    ? c.createElement("path",{d:"M173 129 Q190 110 207 129 Z",fill:ch,fillOpacity:.22,stroke:ch,strokeWidth:2})
-    : c.createElement("path",{d:"M174 130 Q190 124 206 130",stroke:yl,strokeWidth:4,strokeLinecap:"round",fill:"none"});
+    ?c.createElement("polygon",{points:"-11,-43 -8,-54 -3,-46 0,-56 3,-46 8,-54 11,-43",fill:"#ffbe0b",stroke:"#dc2626",strokeWidth:1.8,strokeLinejoin:"round"})
+    :ak.hat==="viking"
+      ?c.createElement("g",null,c.createElement("path",{d:"M-13 -39 Q0 -52 13 -39 Z",fill:"#94a3b8",stroke:"#142019",strokeWidth:1.6}),c.createElement("path",{d:"M-12 -41 Q-22 -46 -18 -54 Q-12 -48 -8 -43",fill:"#f3f4ef",stroke:"#142019",strokeWidth:1.2}),c.createElement("path",{d:"M12 -41 Q22 -46 18 -54 Q12 -48 8 -43",fill:"#f3f4ef",stroke:"#142019",strokeWidth:1.2}))
+      :ak.hat==="cap"
+        ?c.createElement("path",{d:"M-13 -40 Q0 -52 13 -40 L20 -40 L19 -36 L-13 -36 Z",fill:"#38bdf8",stroke:"#142019",strokeWidth:1.6})
+        :ak.hat==="beanie"
+          ?c.createElement("path",{d:"M-13 -38 Q0 -55 13 -38 Z",fill:"#7dd3fc",stroke:"#142019",strokeWidth:1.6})
+          :c.createElement("rect",{x:-13,y:-42,width:26,height:5.5,rx:2.5,fill:isMythic?"#ff6b00":"#f6e05e",stroke:"#142019",strokeWidth:1.6});
 
-  let padsEl=(ak.armor==="lavap"||ak.armor==="goldp")
-    ? c.createElement("g",null,
-        c.createElement("path",{d:"M167 152 Q173 140 183 148 Q179 159 167 157 Z",fill:ak.armor==="lavap"?"#2b140d":"#f3d37a",fillOpacity:ak.armor==="lavap"?.9:.38,stroke:ak.armor==="lavap"?"#ff6b00":"#f3d37a",strokeWidth:2}),
-        c.createElement("path",{d:"M213 152 Q207 140 197 148 Q201 159 213 157 Z",fill:ak.armor==="lavap"?"#2b140d":"#f3d37a",fillOpacity:ak.armor==="lavap"?.9:.38,stroke:ak.armor==="lavap"?"#ff6b00":"#f3d37a",strokeWidth:2})
-      )
-    : ak.armor==="belt"
-    ? c.createElement("rect",{x:174,y:164,width:32,height:6,rx:2,fill:yl,fillOpacity:.4,stroke:yl,strokeWidth:1.4})
-    : null;
+  let eyeCol=ak.eyes==="fire"?"#ff6b00":(ak.eyes==="hype"?"#f6e05e":"#142019");
+  let eyeEl=ak.eyes==="shades"
+    ?c.createElement("g",null,c.createElement("rect",{x:-10,y:-35,width:8,height:5,rx:1.5,fill:"#0f172a",stroke:"#7dd3fc",strokeWidth:1.2}),c.createElement("rect",{x:2,y:-35,width:8,height:5,rx:1.5,fill:"#0f172a",stroke:"#7dd3fc",strokeWidth:1.2}),c.createElement("line",{x1:-2,y1:-32.5,x2:2,y2:-32.5,stroke:"#7dd3fc",strokeWidth:1.4}))
+    :c.createElement("g",null,c.createElement("circle",{cx:-5,cy:-32,r:2.3,fill:eyeCol}),c.createElement("circle",{cx:5,cy:-32,r:2.3,fill:eyeCol}));
 
-  let plates=[0,1,2,3].slice(0,lk.stack==="iron"?3:4).map(i=>
-    c.createElement("ellipse",{key:"pl"+i,cx:100,cy:205-i*8,rx:18,ry:6.2,fill:bg,stroke:plateCol,strokeWidth:2})
-  );
-
-  let petEl=lk.pet==="kb"
-    ? c.createElement("g",{transform:"translate(242,198)"},
-        c.createElement("path",{d:"M8 10 Q14 0 20 10",stroke:ch,strokeWidth:2.4,fill:"none"}),
-        c.createElement("circle",{cx:14,cy:18,r:10.5,fill:bg,stroke:ch,strokeWidth:2.2}),
-        c.createElement("path",{d:"M9 15 L12 17 M19 15 L16 17",stroke:ch,strokeWidth:1.6,strokeLinecap:"round"}),
-        c.createElement("path",{d:"M10 22 Q14 19 18 22",stroke:ch,strokeWidth:1.5,fill:"none"})
-      )
-    : lk.pet==="cup"
-    ? c.createElement("g",{transform:"translate(244,196)"},
-        c.createElement("path",{d:"M4 4 H24 L20 19 Q14 25 8 19 Z",fill:"#f3d37a",fillOpacity:.4,stroke:"#f3d37a",strokeWidth:2}),
-        c.createElement("line",{x1:14,y1:22,x2:14,y2:28,stroke:"#f3d37a",strokeWidth:2.2})
-      )
-    : null;
-
-  return c.createElement("svg",{viewBox:"0 0 380 282",style:{width:"100%",height:"auto",display:"block"}},
+  return c.createElement("svg",{viewBox:"0 0 560 360",style:{width:"100%",height:"auto",display:"block",borderRadius:"12px",background:"rgb(7 17 12 / .7)"}},
     c.createElement("defs",null,
-      c.createElement("linearGradient",{id:gId,x1:"0%",y1:"100%",x2:"0%",y2:"0%"},
+      c.createElement("linearGradient",{id:gId,x1:"0%",y1:"0%",x2:"100%",y2:"0%"},
         c.createElement("stop",{offset:"0%",stopColor:"#dc2626"}),
-        c.createElement("stop",{offset:"55%",stopColor:"#ff6b00"}),
+        c.createElement("stop",{offset:"50%",stopColor:"#ff6b00"}),
         c.createElement("stop",{offset:"100%",stopColor:"#ffbe0b"})
       )
     ),
-    c.createElement("polygon",{points:"36,88 190,18 190,152 36,214",fill:"rgba(0,0,0,.28)",stroke:ch,strokeWidth:2.4,strokeLinejoin:"round"}),
-    c.createElement("polygon",{points:"190,18 344,88 344,214 190,152",fill:"rgba(0,0,0,.18)",stroke:ch,strokeWidth:2.4,strokeLinejoin:"round"}),
-    c.createElement("polygon",{points:"36,214 190,152 344,214 190,270",fill:"rgba(0,0,0,.34)",stroke:ch,strokeWidth:2.4,strokeLinejoin:"round"}),
-    c.createElement("polygon",{points:"116,220 190,190 264,220 190,248",fill:"rgba(0,0,0,.3)",stroke:ch,strokeOpacity:.45,strokeWidth:1.5}),
-    // Lockers + Clock + DB Rack
-    c.createElement("g",{stroke:ch,strokeWidth:1.6,fill:bg},
-      c.createElement("polygon",{points:"50,194 50,126 78,114 78,182"}),
-      c.createElement("line",{x1:64,y1:120,x2:64,y2:188})
+    c.createElement("ellipse",{cx:280,cy:215,rx:240,ry:130,fill:isMythic?"rgb(255 87 34 / .16)":"rgb(74 222 128 / .06)"}),
+    c.createElement("polygon",{points:"82,226 280,318 280,342 82,248",fill:"#09150f",stroke:isMythic?"#ff6b00":"rgb(243 244 239 / .25)",strokeWidth:2}),
+    c.createElement("polygon",{points:"478,226 280,318 280,342 478,248",fill:"#060f0b",stroke:isMythic?"#ff6b00":"rgb(243 244 239 / .2)",strokeWidth:2}),
+    c.createElement("polygon",{points:"82,110 280,44 280,174 82,226",fill:wallFillL,stroke:wallStroke,strokeWidth:2.4,strokeLinejoin:"round"}),
+    c.createElement("polygon",{points:"280,44 478,110 478,226 280,174",fill:wallFillR,stroke:wallStroke,strokeWidth:2.4,strokeLinejoin:"round"}),
+    c.createElement("path",{d:"M82 110 L280 44 L478 110",fill:"none",stroke:isMythic?`url(#${gId})`:"rgb(243 244 239 / .45)",strokeWidth:4,strokeLinecap:"round"}),
+    lk.wall==="brick"&&c.createElement("g",{opacity:.24,stroke:"#f0b699",strokeWidth:1},
+      c.createElement("path",{d:"M90 120 L280 56 M90 144 L280 80 M90 168 L280 104 M90 192 L280 128 M280 56 L470 120 M280 80 L470 144 M280 104 L470 168 M280 128 L470 192"})
     ),
-    c.createElement("circle",{cx:68,cy:106,r:10,fill:bg,stroke:ch,strokeWidth:1.6}),
-    c.createElement("g",{stroke:ch,strokeWidth:1.4,fill:"none"},
-      c.createElement("line",{x1:88,y1:176,x2:146,y2:152}),
-      c.createElement("line",{x1:88,y1:162,x2:146,y2:138}),
-      [96,110,124,138].map((x,i)=>c.createElement("circle",{key:"db"+i,cx:x,cy:168-i*5.5,r:3,fill:plateCol,stroke:"none"}))
+    lk.wall==="carbon"&&c.createElement("g",{opacity:.22,stroke:"#94a3b8",strokeWidth:1,strokeDasharray:"4 4"},
+      c.createElement("path",{d:"M110 115 L110 218 M150 102 L150 205 M190 88 L190 191 M230 75 L230 178 M330 75 L330 178 M370 88 L370 191 M410 102 L410 205 M450 115 L450 218"})
     ),
-    // Trophy Shelf
-    c.createElement("polygon",{points:"122,94 176,72 182,75 128,97",fill:"rgba(0,0,0,.45)",stroke:ch,strokeWidth:1.5}),
-    c.createElement("circle",{cx:136,cy:84,r:4.5,fill:"none",stroke:"#f3d37a",strokeWidth:1.6}),
-    c.createElement("path",{d:"M150 80 L154 71 L158 80 Z",fill:"#f3d37a"}),
-    // Water Cooler
-    c.createElement("g",{stroke:ch,strokeWidth:1.5,fill:bg},
-      c.createElement("rect",{x:174,y:114,width:16,height:36,rx:2}),
-      c.createElement("rect",{x:175,y:96,width:14,height:18,rx:4,fill:"#7dd3fc",fillOpacity:.3,stroke:"#7dd3fc"})
+    lk.wall==="lava"&&c.createElement("g",{opacity:.74,fill:"none",strokeLinecap:"round"},
+      c.createElement("path",{d:"M126 116 L142 146 L134 176 L150 196",stroke:"#ff6b00",strokeWidth:2.2}),
+      c.createElement("path",{d:"M214 88 L224 114 L212 138",stroke:"#ffbe0b",strokeWidth:1.8}),
+      c.createElement("path",{d:"M362 96 L352 128 L368 156 L358 178",stroke:"#ff6b00",strokeWidth:2.2})
     ),
-    // Banner & Overhead Sign
-    c.createElement("path",{d:"M204 54 L230 66 L230 112 L222 104 L216 116 L210 105 L204 112 Z",fill:accent,fillOpacity:.24,stroke:accent,strokeWidth:1.6}),
-    lk.sign==="fire"&&c.createElement("path",{className:paused?"":"chalk-flame-tip",d:"M240 76 Q246 56 252 70 Q260 48 268 68 Q276 52 284 74",fill:`url(#${gId})`,opacity:.9}),
-    c.createElement("rect",{x:236,y:76,width:66,height:22,rx:4,fill:"rgba(0,0,0,.55)",stroke:signStroke,strokeWidth:2,transform:"skewY(22) translate(-42,-103)"}),
-    c.createElement("text",{x:269,y:103,textAnchor:"middle",fill:signStroke,fontSize:8.5,fontWeight:900,transform:"rotate(22,269,103)"},lk.sign==="fire"?"CHALKED":lk.sign==="neon"?"NO EXCUSES":"IRON GYM"),
-    // Squat Rack & Bench
-    c.createElement("g",{stroke:ch,strokeWidth:1.8,fill:"none"},
-      c.createElement("line",{x1:252,y1:184,x2:252,y2:112}),
-      c.createElement("line",{x1:286,y1:198,x2:286,y2:126}),
-      c.createElement("line",{x1:252,y1:112,x2:286,y2:126}),
-      c.createElement("polygon",{points:"236,168 272,154 282,159 246,173",fill:bg})
+    c.createElement("polygon",{points:"82,226 280,174 478,226 280,318",fill:"#14271e",stroke:isMythic?"#ff6b00":"rgb(243 244 239 / .35)",strokeWidth:2}),
+    c.createElement("g",{opacity:.13,stroke:"#f3f4ef",strokeWidth:1},
+      c.createElement("path",{d:"M132 213 L330 295 M182 200 L380 272 M232 187 L430 249 M132 249 L330 187 M182 272 L380 200 M232 295 L430 213"})
     ),
-    // Boombox + Soundwave
-    c.createElement("g",{stroke:ch,strokeWidth:1.5,fill:bg},
-      c.createElement("rect",{x:298,y:124,width:28,height:16,rx:2}),
-      c.createElement("circle",{cx:305,cy:132,r:3.5,stroke:yl}),
-      c.createElement("circle",{cx:319,cy:132,r:3.5,stroke:yl})
+    c.createElement("polygon",{points:"184,238 282,204 342,238 244,278",fill:matCol,stroke:matEdge,strokeWidth:2.4,strokeLinejoin:"round"}),
+    lk.mat==="turf"&&c.createElement("path",{d:"M204 236 L278 211 M218 248 L292 223 M232 260 L306 235",stroke:"#86efac",strokeWidth:2,strokeDasharray:"5 5",opacity:.55}),
+    lk.mat==="wood"&&c.createElement("path",{d:"M196 238 L280 210 M210 249 L294 221 M224 260 L308 232 M238 271 L322 243",stroke:"#d49a58",strokeWidth:1.6,opacity:.65}),
+    lk.mat==="lava"&&c.createElement("path",{d:"M205 242 L242 252 L262 232 L302 244 M235 268 L266 254 L288 262",stroke:"#ff6b00",strokeWidth:2.5,fill:"none",strokeLinecap:"round"}),
+    c.createElement("g",null,
+      c.createElement("polygon",{points:"116,120 168,102 168,158 142,148 116,166",fill:bannerBg,stroke:bannerTrim,strokeWidth:2,strokeLinejoin:"round"}),
+      c.createElement("text",{x:142,y:136,fontSize:10.5,fontWeight:"900",textAnchor:"middle",fill:bannerTrim,transform:"rotate(-18 142 136)",style:{fontFamily:"'Caveat Brush',cursive"}},bannerLabel)
     ),
-    !paused&&c.createElement("path",{className:"chalk-wave-beat",d:"M292 120 Q288 132 292 144 M332 120 Q336 132 332 144",stroke:yl,strokeWidth:1.8,fill:"none",strokeLinecap:"round"}),
-    // Chalk Stand + Ambient Puffs
-    c.createElement("g",{stroke:ch,strokeWidth:1.5,fill:bg},
-      c.createElement("line",{x1:306,y1:196,x2:306,y2:220}),
-      c.createElement("ellipse",{cx:306,cy:220,rx:10,ry:3.5}),
-      c.createElement("path",{d:"M294 180 L318 180 L315 196 L297 196 Z"})
+    c.createElement("g",{transform:"translate(184,96)"},
+      c.createElement("polygon",{points:"0,8 66,-14 66,4 0,26",fill:"#182a21",stroke:"#f3d37a",strokeWidth:1.6}),
+      c.createElement("rect",{x:10,y:-1,width:9,height:10,rx:2,fill:"#facc15",stroke:"#142019",strokeWidth:1}),
+      c.createElement("rect",{x:28,y:-8,width:10,height:12,rx:2,fill:"#38bdf8",stroke:"#142019",strokeWidth:1}),
+      c.createElement("rect",{x:46,y:-13,width:9,height:11,rx:2,fill:"#ff6b00",stroke:"#142019",strokeWidth:1})
     ),
-    !paused&&c.createElement("circle",{className:"chalk-puff-rise",cx:304,cy:172,r:4,fill:"#f4f1e8"}),
-    plates,
-    // Roaming Cartoon Chalk Mascot
-    c.createElement("g",{id:"actor_"+prefix,className:"chalk-roam-actor",style:{transform:`translate(${st.x}px, ${st.y}px)`}},
-      c.createElement("rect",{x:150,y:84,width:80,height:16,rx:8,fill:"rgba(12,24,18,.88)",stroke:accent,strokeWidth:1.2}),
-      c.createElement("text",{x:190,y:95,textAnchor:"middle",fill:"#f4f1e8",fontSize:8.2,fontWeight:800},st.bubble),
-      backEls,
-      c.createElement("path",{d:"M180 184 L176 208 M200 184 L204 208",stroke:ch,strokeWidth:9,strokeLinecap:"round"}),
-      c.createElement("path",{d:"M180 184 L176 208 M200 184 L204 208",stroke:bg,strokeWidth:3.6,strokeLinecap:"round"}),
-      c.createElement("rect",{x:164,y:204,width:18,height:9,rx:4,fill:bg,stroke:isLava?"#ff6b00":ch,strokeWidth:2}),
-      c.createElement("rect",{x:198,y:204,width:18,height:9,rx:4,fill:bg,stroke:isLava?"#ff6b00":ch,strokeWidth:2}),
-      c.createElement("path",{d:isFemale?"M176 172 L204 172 L209 190 L171 190 Z":"M172 172 L208 172 L211 190 L194 190 L190 181 L186 190 L169 190 Z",fill:bg,stroke:ch,strokeWidth:2.4}),
-      c.createElement("path",{d:"M172 148 Q154 158 170 172 M208 148 Q226 158 210 172",stroke:ch,strokeWidth:8,strokeLinecap:"round",fill:"none"}),
-      c.createElement("path",{d:"M172 148 Q154 158 170 172 M208 148 Q226 158 210 172",stroke:bg,strokeWidth:3.2,strokeLinecap:"round",fill:"none"}),
-      c.createElement("path",{d:isFemale?"M176 144 Q190 139 204 144 L202 173 L178 173 Z":"M171 144 Q190 139 209 144 L206 174 L174 174 Z",fill:bg,stroke:ch,strokeWidth:2.6}),
-      isFemale&&c.createElement("path",{d:"M205 126 Q216 122 214 140",stroke:ch,strokeWidth:3.5,fill:"none",strokeLinecap:"round"}),
-      c.createElement("circle",{cx:190,cy:131,r:17,fill:bg,stroke:ch,strokeWidth:2.6}),
+    c.createElement("g",null,
+      lk.sign==="fire"&&c.createElement("g",{className:paused?"":"chalk-flame-tip"},
+        c.createElement("path",{d:"M242 62 Q246 46 252 60 Q258 42 264 60",fill:"#ff6b00",opacity:.9}),
+        c.createElement("path",{d:"M276 58 Q282 40 288 57 Q294 45 299 58",fill:"#ffbe0b",opacity:.9}),
+        c.createElement("path",{d:"M306 62 Q311 46 317 60",fill:"#dc2626",opacity:.9})
+      ),
+      c.createElement("polygon",{points:"296,60 404,96 404,126 296,90",fill:signBg,stroke:signCol,strokeWidth:2.5,strokeLinejoin:"round"}),
+      c.createElement("text",{x:350,y:99,fontSize:15,fontWeight:"900",textAnchor:"middle",fill:signCol,transform:"rotate(18 350 99)",style:{fontFamily:"'Caveat Brush',cursive"}},signText)
+    ),
+    c.createElement("g",null,
+      c.createElement("line",{x1:126,y1:210,x2:178,y2:192,stroke:rackCol,strokeWidth:4,strokeLinecap:"round"}),
+      c.createElement("line",{x1:158,y1:224,x2:210,y2:206,stroke:rackCol,strokeWidth:4,strokeLinecap:"round"}),
+      c.createElement("line",{x1:130,y1:210,x2:130,y2:136,stroke:rackCol,strokeWidth:5,strokeLinecap:"round"}),
+      c.createElement("line",{x1:174,y1:194,x2:174,y2:120,stroke:rackCol,strokeWidth:5,strokeLinecap:"round"}),
+      c.createElement("line",{x1:162,y1:224,x2:162,y2:150,stroke:rackCol,strokeWidth:5,strokeLinecap:"round"}),
+      c.createElement("line",{x1:206,y1:208,x2:206,y2:134,stroke:rackCol,strokeWidth:5,strokeLinecap:"round"}),
+      c.createElement("line",{x1:130,y1:136,x2:174,y2:120,stroke:rackDark,strokeWidth:7}),
+      c.createElement("line",{x1:130,y1:136,x2:174,y2:120,stroke:rackCol,strokeWidth:3.5}),
+      c.createElement("line",{x1:162,y1:150,x2:206,y2:134,stroke:rackCol,strokeWidth:3.5}),
+      c.createElement("line",{x1:130,y1:136,x2:162,y2:150,stroke:rackCol,strokeWidth:3.5}),
+      c.createElement("line",{x1:174,y1:120,x2:206,y2:134,stroke:rackCol,strokeWidth:3.5}),
+      c.createElement("line",{x1:120,y1:176,x2:216,y2:164,stroke:"#e2e8f0",strokeWidth:3.5,strokeLinecap:"round"}),
+      c.createElement("circle",{cx:122,cy:176,r:9,fill:plateCol,stroke:plateEdge,strokeWidth:2}),
+      c.createElement("circle",{cx:214,cy:164,r:9,fill:plateCol,stroke:plateEdge,strokeWidth:2})
+    ),
+    c.createElement("g",{transform:"translate(242,188)"},
+      c.createElement("ellipse",{cx:28,cy:24,rx:28,ry:8,fill:"rgb(0 0 0 / .34)"}),
+      c.createElement("line",{x1:10,y1:12,x2:10,y2:25,stroke:"#94a3b8",strokeWidth:3.5}),
+      c.createElement("line",{x1:46,y1:10,x2:46,y2:23,stroke:"#94a3b8",strokeWidth:3.5}),
+      c.createElement("polygon",{points:"2,11 44,2 56,8 14,17",fill:benchPad,stroke:benchTrim,strokeWidth:2,strokeLinejoin:"round"}),
+      lk.bench!=="flat"&&c.createElement("polygon",{points:"36,3 54,-8 62,-2 44,9",fill:benchPad,stroke:benchTrim,strokeWidth:2,strokeLinejoin:"round"})
+    ),
+    c.createElement("g",{transform:"translate(88,200)"},
+      c.createElement("ellipse",{cx:24,cy:48,rx:22,ry:7,fill:"rgb(0 0 0 / .38)"}),
+      c.createElement("line",{x1:24,y1:8,x2:24,y2:48,stroke:"#cbd5e1",strokeWidth:4,strokeLinecap:"round"}),
+      c.createElement("ellipse",{cx:24,cy:43,rx:18,ry:6.5,fill:plateCol2,stroke:plateEdge,strokeWidth:1.8}),
+      c.createElement("ellipse",{cx:24,cy:34,rx:15,ry:5.5,fill:plateCol,stroke:plateEdge,strokeWidth:1.8}),
+      c.createElement("ellipse",{cx:24,cy:26,rx:12,ry:4.5,fill:plateCol2,stroke:plateEdge,strokeWidth:1.8}),
+      c.createElement("ellipse",{cx:24,cy:19,rx:9,ry:3.6,fill:plateCol,stroke:plateEdge,strokeWidth:1.6})
+    ),
+    c.createElement("g",{transform:"translate(226,238)"},
+      c.createElement("line",{x1:-2,y1:6,x2:62,y2:-10,stroke:"#e2e8f0",strokeWidth:3.6,strokeLinecap:"round"}),
+      c.createElement("ellipse",{cx:2,cy:5,rx:6,ry:12,fill:plateCol,stroke:plateEdge,strokeWidth:2}),
+      c.createElement("ellipse",{cx:58,cy:-9,rx:6,ry:12,fill:plateCol,stroke:plateEdge,strokeWidth:2})
+    ),
+    c.createElement("g",{transform:"translate(322,196)"},
+      c.createElement("ellipse",{cx:14,cy:34,rx:12,ry:4.5,fill:"rgb(0 0 0 / .35)"}),
+      c.createElement("line",{x1:14,y1:12,x2:14,y2:33,stroke:"#94a3b8",strokeWidth:3.5}),
+      c.createElement("ellipse",{cx:14,cy:11,rx:13,ry:6,fill:"#1e293b",stroke:"#f3f4ef",strokeWidth:2}),
+      c.createElement("ellipse",{cx:14,cy:10,rx:8,ry:3.5,fill:"#f3f4ef"}),
+      c.createElement("circle",{className:paused?"":"chalk-puff-rise",cx:10,cy:4,r:4,fill:"#f3f4ef",opacity:.65}),
+      c.createElement("circle",{className:paused?"":"chalk-puff-rise",cx:19,cy:2,r:3.5,fill:"#f3f4ef",opacity:.55,style:{animationDelay:"1.1s"}})
+    ),
+    lk.water==="jug"
+      ?c.createElement("g",{transform:"translate(382,162)"},
+        c.createElement("ellipse",{cx:14,cy:36,rx:11,ry:4,fill:"rgb(0 0 0 / .3)"}),
+        c.createElement("rect",{x:6,y:14,width:16,height:22,rx:4,fill:"rgb(125 211 252 / .4)",stroke:"#7dd3fc",strokeWidth:2}),
+        c.createElement("rect",{x:10,y:9,width:8,height:5,rx:1.5,fill:"#f3f4ef"})
+      )
+      :lk.water==="cooler"
+        ?c.createElement("g",{transform:"translate(378,136)"},
+          c.createElement("ellipse",{cx:16,cy:62,rx:14,ry:5,fill:"rgb(0 0 0 / .35)"}),
+          c.createElement("rect",{x:5,y:28,width:22,height:33,rx:3,fill:"#e2e8f0",stroke:"#94a3b8",strokeWidth:1.8}),
+          c.createElement("rect",{x:8,y:34,width:16,height:8,rx:1.5,fill:"#1e293b"}),
+          c.createElement("circle",{cx:12,cy:38,r:2,fill:"#ef4444"}),c.createElement("circle",{cx:20,cy:38,r:2,fill:"#38bdf8"}),
+          c.createElement("rect",{x:7,y:6,width:18,height:22,rx:5,fill:"rgb(56 189 248 / .55)",stroke:"#bae6fd",strokeWidth:2})
+        )
+        :lk.water==="fridge"
+          ?c.createElement("g",{transform:"translate(374,142)"},
+            c.createElement("ellipse",{cx:18,cy:56,rx:17,ry:6,fill:"rgb(0 0 0 / .38)"}),
+            c.createElement("rect",{x:3,y:10,width:30,height:45,rx:4,fill:"#1e293b",stroke:"#f6e05e",strokeWidth:2}),
+            c.createElement("rect",{x:7,y:15,width:22,height:33,rx:2,fill:"#0f172a",stroke:"#38bdf8",strokeWidth:1.2}),
+            c.createElement("rect",{x:9,y:22,width:5,height:9,rx:1,fill:"#4ade80"}),
+            c.createElement("rect",{x:16,y:22,width:5,height:9,rx:1,fill:"#38bdf8"}),
+            c.createElement("rect",{x:23,y:22,width:4,height:9,rx:1,fill:"#facc15"})
+          )
+          :c.createElement("g",{transform:"translate(374,140)"},
+            c.createElement("ellipse",{cx:18,cy:56,rx:18,ry:6.5,fill:"rgb(255 107 0 / .4)"}),
+            c.createElement("path",{d:"M5 24 L31 24 L28 56 L8 56 Z",fill:"#2b0d09",stroke:"#ff6b00",strokeWidth:2.2}),
+            c.createElement("ellipse",{cx:18,cy:24,rx:13,ry:6,fill:"#ff6b00",stroke:"#ffbe0b",strokeWidth:1.8}),
+            c.createElement("path",{className:paused?"":"chalk-flame-tip",d:"M12 22 Q18 6 24 22",fill:"#ffbe0b",opacity:.88})
+          ),
+    lk.boom==="tape"
+      ?c.createElement("g",{transform:"translate(414,218)"},
+        c.createElement("ellipse",{cx:18,cy:28,rx:16,ry:5,fill:"rgb(0 0 0 / .35)"}),
+        c.createElement("rect",{x:4,y:12,width:28,height:16,rx:3,fill:"#334155",stroke:"#cbd5e1",strokeWidth:1.8}),
+        c.createElement("circle",{cx:11,cy:20,r:4,fill:"#0f172a",stroke:"#94a3b8",strokeWidth:1.2}),
+        c.createElement("rect",{x:18,y:16,width:10,height:8,rx:1,fill:"#0f172a"})
+      )
+      :lk.boom==="boom"
+        ?c.createElement("g",{transform:"translate(410,206)"},
+          c.createElement("ellipse",{cx:22,cy:40,rx:21,ry:6,fill:"rgb(0 0 0 / .38)"}),
+          c.createElement("path",{d:"M10 14 L10 8 L34 8 L34 14",fill:"none",stroke:"#7dd3fc",strokeWidth:2.4,strokeLinejoin:"round"}),
+          c.createElement("rect",{x:3,y:14,width:38,height:24,rx:4,fill:"#0f172a",stroke:"#38bdf8",strokeWidth:2}),
+          c.createElement("circle",{cx:13,cy:26,r:7,fill:"#1e293b",stroke:"#7dd3fc",strokeWidth:1.6}),
+          c.createElement("circle",{cx:31,cy:26,r:7,fill:"#1e293b",stroke:"#7dd3fc",strokeWidth:1.6}),
+          c.createElement("g",{className:paused?"":"chalk-wave-beat",stroke:"#7dd3fc",strokeWidth:2,fill:"none",strokeLinecap:"round"},
+            c.createElement("path",{d:"M44 18 Q49 24 44 30"}),c.createElement("path",{d:"M49 14 Q56 24 49 34"})
+          )
+        )
+        :lk.boom==="tower"
+          ?c.createElement("g",{transform:"translate(414,174)"},
+            c.createElement("ellipse",{cx:18,cy:70,rx:18,ry:6,fill:"rgb(0 0 0 / .4)"}),
+            c.createElement("rect",{x:4,y:6,width:28,height:62,rx:4,fill:"#1e293b",stroke:"#f3d37a",strokeWidth:2.2}),
+            c.createElement("circle",{cx:18,cy:20,r:8,fill:"#0f172a",stroke:"#f6e05e",strokeWidth:1.8}),
+            c.createElement("circle",{cx:18,cy:39,r:9.5,fill:"#0f172a",stroke:"#f6e05e",strokeWidth:1.8}),
+            c.createElement("circle",{cx:18,cy:57,r:6,fill:"#0f172a",stroke:"#f6e05e",strokeWidth:1.5}),
+            c.createElement("g",{className:paused?"":"chalk-wave-beat",stroke:"#f6e05e",strokeWidth:2.2,fill:"none",strokeLinecap:"round"},
+              c.createElement("path",{d:"M36 22 Q43 36 36 50"}),c.createElement("path",{d:"M42 16 Q52 36 42 56"})
+            )
+          )
+          :c.createElement("g",{transform:"translate(412,172)"},
+            c.createElement("ellipse",{cx:20,cy:72,rx:22,ry:7,fill:"rgb(255 107 0 / .4)"}),
+            c.createElement("rect",{x:4,y:6,width:32,height:64,rx:5,fill:"#2b0d09",stroke:"#ff6b00",strokeWidth:2.4}),
+            c.createElement("circle",{cx:20,cy:22,r:9.5,fill:"#120604",stroke:"#ffbe0b",strokeWidth:2}),
+            c.createElement("circle",{cx:20,cy:45,r:11,fill:"#120604",stroke:"#ff6b00",strokeWidth:2.4}),
+            c.createElement("circle",{cx:20,cy:45,r:4.5,fill:"#ffbe0b"}),
+            c.createElement("g",{className:paused?"":"chalk-wave-beat",stroke:"#ff6b00",strokeWidth:2.4,fill:"none",strokeLinecap:"round"},
+              c.createElement("path",{d:"M40 20 Q48 38 40 56"}),c.createElement("path",{d:"M46 13 Q57 38 46 63"})
+            )
+          ),
+    lk.pet==="kb"&&c.createElement("g",{transform:"translate(148,262)"},
+      c.createElement("ellipse",{cx:14,cy:24,rx:13,ry:5,fill:"rgb(0 0 0 / .35)"}),
+      c.createElement("path",{d:"M7 9 Q14 -2 21 9",fill:"none",stroke:"#cbd5e1",strokeWidth:3.2,strokeLinecap:"round"}),
+      c.createElement("circle",{cx:14,cy:16,r:10.5,fill:"#1e293b",stroke:"#f3f4ef",strokeWidth:2}),
+      c.createElement("line",{x1:9,y1:13,x2:13,y2:15,stroke:"#f3f4ef",strokeWidth:1.8,strokeLinecap:"round"}),
+      c.createElement("line",{x1:19,y1:13,x2:15,y2:15,stroke:"#f3f4ef",strokeWidth:1.8,strokeLinecap:"round"}),
+      c.createElement("path",{d:"M10 21 Q14 19 18 21",fill:"none",stroke:"#feb2b2",strokeWidth:1.6,strokeLinecap:"round"})
+    ),
+    lk.pet==="shiba"&&c.createElement("g",{transform:"translate(146,258)"},
+      c.createElement("ellipse",{cx:16,cy:28,rx:15,ry:5.5,fill:"rgb(0 0 0 / .35)"}),
+      c.createElement("ellipse",{cx:16,cy:21,rx:11,ry:8,fill:"#e5a96b",stroke:"#f3f4ef",strokeWidth:1.8}),
+      c.createElement("polygon",{points:"8,14 11,5 15,13",fill:"#e5a96b",stroke:"#f3f4ef",strokeWidth:1.4}),
+      c.createElement("polygon",{points:"17,13 21,5 24,14",fill:"#e5a96b",stroke:"#f3f4ef",strokeWidth:1.4}),
+      c.createElement("circle",{cx:16,cy:14,r:7.5,fill:"#f3c995",stroke:"#f3f4ef",strokeWidth:1.6}),
+      c.createElement("circle",{cx:13.5,cy:13.5,r:1.2,fill:"#1a1a1a"}),
+      c.createElement("circle",{cx:18.5,cy:13.5,r:1.2,fill:"#1a1a1a"})
+    ),
+    lk.pet==="cup"&&c.createElement("g",{transform:"translate(148,252)"},
+      c.createElement("ellipse",{cx:15,cy:34,rx:14,ry:5,fill:"rgb(0 0 0 / .35)"}),
+      c.createElement("rect",{x:9,y:27,width:12,height:5,rx:2,fill:"#7c2d12",stroke:"#f6e05e",strokeWidth:1.5}),
+      c.createElement("path",{d:"M8 9 L22 9 L20 21 Q15 26 10 21 Z",fill:"#facc15",stroke:"#fff7ed",strokeWidth:1.8}),
+      c.createElement("path",{d:"M8 11 Q2 13 6 19 M22 11 Q28 13 24 19",fill:"none",stroke:"#facc15",strokeWidth:2.2}),
+      c.createElement("text",{x:15,y:18.5,fontSize:9,textAnchor:"middle",fill:"#451a03",fontWeight:"900"},"★")
+    ),
+    lk.pet==="lava"&&c.createElement("g",{transform:"translate(146,256)"},
+      c.createElement("ellipse",{cx:16,cy:30,rx:14,ry:5.5,fill:"rgb(255 107 0 / .35)"}),
+      c.createElement("path",{d:"M8 12 Q16 -2 24 12",fill:"none",stroke:"#ffbe0b",strokeWidth:3.2,strokeLinecap:"round"}),
+      c.createElement("path",{className:paused?"":"chalk-flame-tip",d:"M6 12 Q10 2 14 10 Q18 0 23 11",fill:"#ff6b00",opacity:.88}),
+      c.createElement("circle",{cx:16,cy:19,r:11,fill:"#2b0d09",stroke:"#ff6b00",strokeWidth:2.3}),
+      c.createElement("circle",{cx:12.5,cy:17.5,r:2,fill:"#ffbe0b"}),
+      c.createElement("circle",{cx:19.5,cy:17.5,r:2,fill:"#ffbe0b"}),
+      c.createElement("path",{d:"M12 24 Q16 21 20 24",fill:"none",stroke:"#ffbe0b",strokeWidth:1.8,strokeLinecap:"round"})
+    ),
+    c.createElement("g",{className:"chalk-roam-actor",style:{transform:`translate(${st.x}px, ${st.y}px)`}},
+      c.createElement("g",{transform:"translate(0,-68)"},
+        c.createElement("rect",{x:-46,y:-16,width:92,height:22,rx:11,fill:"rgb(9 20 15 / .92)",stroke:isMythic?"#ff6b00":"#f6e05e",strokeWidth:1.6}),
+        c.createElement("polygon",{points:"-4,6 4,6 0,11",fill:isMythic?"#ff6b00":"#f6e05e"}),
+        c.createElement("text",{x:0,y:-1,fontSize:10.5,fontWeight:"700",textAnchor:"middle",fill:"#f3f4ef",style:{fontFamily:"'Schoolbell',cursive"}},st.bubble)
+      ),
+      c.createElement("ellipse",{cx:0,cy:14,rx:16,ry:6,fill:"rgb(0 0 0 / .38)"}),
+      mascotBack,
+      c.createElement("rect",{x:-9,y:2,width:7,height:12,rx:3.5,fill:"#f3f4ef",stroke:"#142019",strokeWidth:2}),
+      c.createElement("rect",{x:2,y:2,width:7,height:12,rx:3.5,fill:"#f3f4ef",stroke:"#142019",strokeWidth:2}),
+      c.createElement("rect",{x:-15,y:-22,width:30,height:28,rx:11,fill:"#f3f4ef",stroke:isMythic?"#ffbe0b":"#142019",strokeWidth:2.5}),
+      c.createElement("rect",{x:-15,y:-6,width:30,height:6,rx:2,fill:ak.armor==="lavap"?"#dc2626":(ak.armor==="goldp"?"#facc15":"#f6e05e"),stroke:"#142019",strokeWidth:1.5}),
+      c.createElement("rect",{x:-22,y:-19,width:8,height:17,rx:4,fill:"#f3f4ef",stroke:"#142019",strokeWidth:2}),
+      c.createElement("rect",{x:14,y:-19,width:8,height:17,rx:4,fill:"#f3f4ef",stroke:"#142019",strokeWidth:2}),
+      isFemale&&c.createElement("path",{d:"M11 -39 Q20 -44 19 -28",fill:"none",stroke:"#f3f4ef",strokeWidth:4,strokeLinecap:"round"}),
+      c.createElement("circle",{cx:0,cy:-34,r:14,fill:"#f3f4ef",stroke:isMythic?"#ff6b00":"#142019",strokeWidth:2.5}),
       hatEl,
-      ak.eyes==="fire"
-        ? c.createElement("g",null,c.createElement("ellipse",{cx:184,cy:132,rx:3.2,ry:2.4,fill:"#ffbe0b",stroke:"#ff3d00",strokeWidth:1}),c.createElement("ellipse",{cx:196,cy:132,rx:3.2,ry:2.4,fill:"#ffbe0b",stroke:"#ff3d00",strokeWidth:1}))
-        : ak.eyes==="shades"
-        ? c.createElement("rect",{x:178,y:128,width:24,height:7,rx:2,fill:"#0f172a",stroke:"#7dd3fc",strokeWidth:1.5})
-        : c.createElement("g",null,c.createElement("circle",{cx:184,cy:132,r:2.2,fill:ch}),c.createElement("circle",{cx:196,cy:132,r:2.2,fill:ch})),
-      c.createElement("path",{d:"M184 140 Q190 145 196 139",stroke:ch,strokeWidth:2,fill:"none",strokeLinecap:"round"}),
-      padsEl
-    ),
-    // Foreground Barbell
-    c.createElement("line",{x1:138,y1:224,x2:242,y2:214,stroke:ch,strokeWidth:4,strokeLinecap:"round"}),
-    c.createElement("ellipse",{cx:144,cy:224,rx:8,ry:15,fill:bg,stroke:plateCol,strokeWidth:2.6}),
-    c.createElement("ellipse",{cx:236,cy:214,rx:8,ry:15,fill:bg,stroke:plateCol,strokeWidth:2.6}),
-    petEl
+      eyeEl,
+      c.createElement("path",{d:"M-5 -27 Q0 -23 5 -27",fill:"none",stroke:"#142019",strokeWidth:2,strokeLinecap:"round"})
+    )
   );
 }
-
 function __chalkedV5CrateSvgEl(size,lava,shaking){
   let s=size||84;
   let stroke=lava?"#ffbe0b":"var(--chalk)";
@@ -10808,6 +11016,7 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
   let[opening,setOpening]=L(!1);
   let[drops,setDrops]=L(null);
   let[slotPick,setSlotPick]=L("hat");
+  let[roomSlotPick,setRoomSlotPick]=L("mat");
   let[visitFriend,setVisitFriend]=L(null);
   let[fromCrew,setFromCrew]=L(!1);
   let[flexKey,setFlexKey]=L(0);
@@ -10868,7 +11077,7 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
     let key=slot+":"+id;
     if(!(v5.owned||[]).includes(key)){
       let it=_findItem(slot,id);
-      if(it&&it.rarity==="lava")toast&&toast("🔒 1% Lava Relic — unlock from PR Supply Crates!");
+      if(it&&it.rarity==="mythic")toast&&toast("🔒 Mythic Relic — unlock from PR Supply Crates!");
       else toast&&toast("🔒 Locked — unlock in PR Supply Crates (level up, PRs, or 5 workouts)!");
       return;
     }
@@ -10902,7 +11111,7 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
       }
       let next={...v5,crates:Math.max(0,(v5.crates||1)-1),owned:Array.from(owned),crateOwned:Array.from(cOwned),xp:(Number(v5.xp)||0)+40+dupeXp};
       save(next);setDrops(rolled);setOpening(!1);
-      if(rolled.some(x=>x.rarity==="lava"))toast&&toast("🔥 1% LAVA RELIC UNLOCKED!");
+      if(rolled.some(x=>x.rarity==="mythic"))toast&&toast("🔥 MYTHIC RELIC UNLOCKED!");
       else toast&&toast("🎁 PR Crate opened!");
     },750);
   };
@@ -10916,7 +11125,7 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
   let activeLk=visitFriend?(vFriendLk||__CHALKED_V5_DEFAULT_STATE.lockerKit):v5.lockerKit;
   let topR=__chalkedV5TopRarity({...activeAk,...activeLk});
   let rMeta=__CHALKED_V5_RARITY[topR];
-  let isLava=topR==="lava";
+  let isLava=topR==="mythic";
   let allLootCnt=[...__CHALKED_V5_AVATAR_SLOTS,...__CHALKED_V5_ROOM_SLOTS].reduce((a,s)=>a+s.items.length,0);
 
   return c.createElement("div",{role:"dialog","aria-label":"My Gym",className:"fixed inset-0 z-[62] chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"calc(1.5rem + env(safe-area-inset-bottom, 0px))"}},
@@ -10943,9 +11152,12 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
             c.createElement("span",{className:`px-2 py-0.5 rounded-full ${isLava?"chalk-lava-badge":"font-bold"}`,style:isLava?{}:{background:rMeta.bg,color:rMeta.col}},rMeta.label)
           ),
           __chalkedV5RoomSvgEl(activeAk,activeLk,__CHALKED_V5_STATIONS[stationIdx],visitFriend?"visit":"my",paused,v5.base==="female"),
+          !visitFriend&&c.createElement("div",{className:"flex items-center gap-1.5 overflow-x-auto pt-2.5 pb-0.5"},
+            __CHALKED_V5_STATIONS.map((stItem,idx)=>c.createElement("button",{key:stItem.id,type:"button",onClick:()=>setStationIdx(idx),className:"font-chalk-body text-[11px] font-bold px-2 py-1 rounded-lg shrink-0",style:{border:`1px solid ${stationIdx===idx?"var(--yellow)":"rgb(var(--chalk-rgb) / .2)"}`,background:stationIdx===idx?"rgb(var(--yellow-rgb) / .18)":"rgb(0 0 0 / .24)",color:stationIdx===idx?"var(--yellow)":"var(--chalk)"}},stItem.id==="barbell"?"Barbell":stItem.id==="rack"?"Rack":stItem.id==="bench"?"Bench":stItem.id==="chalk"?"Chalk":stItem.id==="water"?"Drink":stItem.id==="boom"?"Tunes":"Pet"))
+          ),
           c.createElement("div",{className:"flex items-center justify-between px-1 pt-2 border-t border-[#f3f4ef]/10 font-chalk-body text-xs text-[#f3f4ef]/70"},
-            c.createElement("span",null,paused?"Ambient motion paused (Battery Saver)":"Roaming live between stations"),
-            c.createElement("span",{style:{color:"var(--yellow)",fontWeight:"700"}},`${activeLk.stack.toUpperCase()} Plates`)
+            c.createElement("span",null,paused?"Motion paused (Battery Saver)":__CHALKED_V5_STATIONS[stationIdx].label),
+            c.createElement("span",{style:{color:"var(--yellow)",fontWeight:"700"}},`${(activeLk.stack||"iron").toUpperCase()} Plates`)
           )
         ),
         visitFriend
@@ -10953,16 +11165,30 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
               c.createElement("button",{type:"button",onClick:()=>{setFlexKey(k=>k+1);if(window.ChalkedNative&&window.ChalkedNative.crewHype)try{window.ChalkedNative.crewHype(visitFriend.uid,visitFriend.name||"Crew",visitFriend.splitName||"")}catch{}toast&&toast(`Sent Chalk-Puff Hype ⚡ to ${visitFriend.name}!`)},style:{padding:"11px",borderRadius:"12px",background:"var(--yellow)",color:"#142019",fontFamily:"'Schoolbell',cursive",fontWeight:"800",fontSize:"14px"}},"⚡ Hype (Make Flex!)"),
               c.createElement("button",{type:"button",onClick:()=>setVisitFriend(null),style:{padding:"11px",borderRadius:"12px",border:"1.5px dashed rgb(var(--chalk-rgb) / .35)",color:"var(--chalk)",fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"14px"}},"Back to My Gym")
             )
-          : c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-2.5"},
-              __CHALKED_V5_ROOM_SLOTS.map(sl=>c.createElement("div",{key:sl.id,className:"space-y-1"},
-                c.createElement("div",{className:"font-chalk-body text-xs uppercase tracking-wider text-[#90cdf4]"},sl.label),
-                c.createElement("div",{style:{display:"grid",gridTemplateColumns:`repeat(${Math.min(4,sl.items.length)},1fr)`,gap:"6px"}},
+          : c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-3"},
+              c.createElement("div",{className:"flex items-center justify-between gap-2"},
+                c.createElement("span",{className:"font-chalk-body text-xs uppercase tracking-wider font-bold text-[#90cdf4]"},"Room Loot (10 Slots)"),
+                c.createElement("span",{className:"font-chalk-body text-[11px] px-2 py-0.5 rounded-full font-bold",style:{background:"rgb(var(--yellow-rgb) / .14)",color:"var(--yellow)"}},"41 Items")
+              ),
+              c.createElement("div",{style:{display:"flex",gap:"6px",overflowX:"auto",paddingBottom:"2px"}},
+                __CHALKED_V5_ROOM_SLOTS.map(s=>c.createElement("button",{key:s.id,type:"button",onClick:()=>setRoomSlotPick(s.id),style:{flex:"0 0 auto",padding:"6px 11px",borderRadius:"999px",border:`1.5px solid ${roomSlotPick===s.id?"var(--yellow)":"rgb(var(--chalk-rgb) / .22)"}`,background:roomSlotPick===s.id?"rgb(var(--yellow-rgb) / .16)":"rgb(0 0 0 / .24)",color:roomSlotPick===s.id?"var(--yellow)":"var(--chalk)",fontSize:"12px",fontWeight:"700"},className:"font-chalk-body"},s.label))
+              ),
+              (()=>{
+                let sl=__CHALKED_V5_ROOM_SLOTS.find(x=>x.id===roomSlotPick)||__CHALKED_V5_ROOM_SLOTS[0];
+                return c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:"8px"}},
                   sl.items.map(it=>{
-                    let sel=v5.lockerKit[sl.id]===it.id,owned=(v5.owned||[]).includes(sl.id+":"+it.id),m=__CHALKED_V5_RARITY[it.rarity];
-                    return c.createElement("button",{key:it.id,type:"button",onClick:()=>equip(!0,sl.id,it.id),style:{padding:"7px 4px",borderRadius:"10px",border:`1.5px ${owned?"solid":"dashed"} ${sel?m.col:(owned?"rgb(var(--chalk-rgb) / .24)":"rgb(var(--chalk-rgb) / .14)")}`,background:sel?m.bg:"rgba(0,0,0,.22)",color:sel?m.col:(owned?"var(--chalk)":"rgba(243,244,239,.45)"),opacity:owned?1:.62,fontSize:"11px",fontWeight:"700"},className:"font-chalk-body truncate"},owned?it.name:`🔒 ${it.name}`);
+                    let m=__CHALKED_V5_RARITY[it.rarity],sel=v5.lockerKit[sl.id]===it.id,owned=(v5.owned||[]).includes(sl.id+":"+it.id);
+                    return c.createElement("button",{key:it.id,type:"button",onClick:()=>equip(!0,sl.id,it.id),className:`chalk-card rounded-2xl p-2.5 text-left ${it.rarity==="mythic"&&sel?"chalk-lava-frame":""}`,style:{borderStyle:owned?"solid":"dashed",borderColor:sel?m.col:(owned?"rgb(var(--chalk-rgb) / .24)":"rgb(var(--chalk-rgb) / .14)"),background:sel?m.bg:"rgb(0 0 0 / .26)",opacity:owned?1:.62}},
+                      c.createElement("div",{className:"flex items-center justify-between gap-1 mb-1"},
+                        c.createElement("span",{className:`text-[11px] px-1.5 py-0.5 rounded font-bold ${it.rarity==="mythic"?"chalk-lava-badge":""}`,style:it.rarity==="mythic"?{}:{color:m.col,background:m.bg}},m.label),
+                        c.createElement("span",{className:"font-chalk-body text-[11px]",style:{color:sel?"#7bed9f":(owned?"rgb(var(--chalk-rgb) / .75)":"rgb(var(--chalk-rgb) / .5)")}},sel?"✓ Equipped":owned?"Owned":"🔒 Crate")
+                      ),
+                      c.createElement("div",{className:"font-chalk-body text-sm font-bold text-[#f3f4ef] leading-tight"},it.name),
+                      c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},`${m.rate} crate drop`)
+                    );
                   })
-                )
-              ))
+                );
+              })()
             )
       ),
 
@@ -10972,7 +11198,7 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
           c.createElement("div",{className:"flex gap-1.5"},
             ["classic","female"].map(b=>c.createElement("button",{key:b,type:"button",onClick:()=>save({...v5,base:b}),style:{padding:"6px 12px",borderRadius:"999px",border:`1.5px solid ${v5.base===b?"var(--yellow)":"rgb(var(--chalk-rgb) / .25)"}`,background:v5.base===b?"rgb(var(--yellow-rgb) / .16)":"rgba(0,0,0,.22)",color:v5.base===b?"var(--yellow)":"var(--chalk)",fontSize:"12px",fontWeight:"700"},className:"font-chalk-body capitalize"},b==="classic"?"Classic Base":"Female Base"))
           ),
-          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/60"},`No wings • 4 Lava Back items`)
+          c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/60"},`No wings • 4 Mythic Back items`)
         ),
         c.createElement("div",{style:{display:"flex",gap:"6px",overflowX:"auto",paddingBottom:"2px"}},
           __CHALKED_V5_AVATAR_SLOTS.map(s=>c.createElement("button",{key:s.id,type:"button",onClick:()=>setSlotPick(s.id),style:{flex:"0 0 auto",padding:"6px 12px",borderRadius:"999px",border:`1.5px solid ${slotPick===s.id?"var(--yellow)":"rgb(var(--chalk-rgb) / .22)"}`,background:slotPick===s.id?"rgb(var(--yellow-rgb) / .16)":"rgba(0,0,0,.22)",color:slotPick===s.id?"var(--yellow)":"var(--chalk)",fontSize:"12px",fontWeight:"700"},className:"font-chalk-body"},s.label))
@@ -10982,10 +11208,10 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
           return c.createElement("div",{className:"fold-mygym-avatar-grid"},
             sl.items.map(it=>{
               let m=__CHALKED_V5_RARITY[it.rarity],sel=v5.avatarKit[sl.id]===it.id,owned=(v5.owned||[]).includes(sl.id+":"+it.id);
-              return c.createElement("button",{key:it.id,type:"button",onClick:()=>equip(!1,sl.id,it.id),className:`chalk-card rounded-2xl p-3 text-left ${it.rarity==="lava"&&sel?"chalk-lava-frame":""}`,style:{borderStyle:owned?"solid":"dashed",borderColor:sel?m.col:(owned?"rgb(var(--chalk-rgb) / .24)":"rgb(var(--chalk-rgb) / .14)"),background:sel?m.bg:"rgba(0,0,0,.25)",opacity:owned?1:.6}},
+              return c.createElement("button",{key:it.id,type:"button",onClick:()=>equip(!1,sl.id,it.id),className:`chalk-card rounded-2xl p-3 text-left ${it.rarity==="mythic"&&sel?"chalk-lava-frame":""}`,style:{borderStyle:owned?"solid":"dashed",borderColor:sel?m.col:(owned?"rgb(var(--chalk-rgb) / .24)":"rgb(var(--chalk-rgb) / .14)"),background:sel?m.bg:"rgba(0,0,0,.25)",opacity:owned?1:.6}},
                 c.createElement("div",{className:"flex items-center justify-between gap-1 mb-1"},
-                  c.createElement("span",{className:`text-[11px] px-1.5 py-0.5 rounded font-bold ${it.rarity==="lava"?"chalk-lava-badge":""}`,style:it.rarity==="lava"?{}:{color:m.col,background:m.bg}},m.label),
-                  c.createElement("span",{className:"font-chalk-body text-xs",style:{color:sel?"#7bed9f":(owned?"rgba(243,244,239,.75)":"rgba(243,244,239,.5)")}},sel?"✓ Equipped":owned?"Owned":(it.rarity==="lava"?"🔒 1% Crate":"🔒 Crate"))
+                  c.createElement("span",{className:`text-[11px] px-1.5 py-0.5 rounded font-bold ${it.rarity==="mythic"?"chalk-lava-badge":""}`,style:it.rarity==="mythic"?{}:{color:m.col,background:m.bg}},m.label),
+                  c.createElement("span",{className:"font-chalk-body text-xs",style:{color:sel?"#7bed9f":(owned?"rgba(243,244,239,.75)":"rgba(243,244,239,.5)")}},sel?"✓ Equipped":owned?"Owned":(it.rarity==="mythic"?"🔒 Mythic Crate":"🔒 Crate"))
                 ),
                 c.createElement("div",{className:"font-chalk-body text-sm font-bold text-[#f3f4ef]"},it.name),
                 c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},`${m.rate} PR Crate drop`)
@@ -10999,8 +11225,8 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
       !visitFriend&&tab==="crates"&&c.createElement("div",{className:drops?"fold-mygym-crates-grid":"space-y-3"},
         c.createElement("div",{className:"chalk-card rounded-2xl p-5 text-center space-y-3",style:{borderColor:"rgba(255,107,0,.6)"}},
           c.createElement("div",{className:"font-chalk-body text-xs font-black uppercase tracking-wider text-[#f6e05e]"},"PR Supply Crate • 100% Free Loot"),
-          c.createElement("div",{style:{display:"flex",justifyContent:"center",padding:"4px 0"}},__chalkedV5CrateSvgEl(96,!!(drops&&drops.some(x=>x.rarity==="lava")),opening)),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},"Common 55% • Rare 28% • Epic 13% • Mythic 3% • Lava 1%"),
+          c.createElement("div",{style:{display:"flex",justifyContent:"center",padding:"4px 0"}},__chalkedV5CrateSvgEl(96,!!(drops&&drops.some(x=>x.rarity==="mythic")),opening)),
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},"Common 55% • Rare 28% • Epic 13% • Mythic 4%"),
           c.createElement("div",{className:"font-chalk-body text-xs text-[#90cdf4]"},`Progress to next free crate: ${v5.wkProg||0}/5 workouts • Earn instantly on PRs!`),
           c.createElement("button",{type:"button",disabled:opening||(v5.crates||0)<=0,onClick:openCrate,style:{width:"100%",padding:"12px",borderRadius:"12px",background:(v5.crates||0)>0?"var(--yellow)":"rgba(255,255,255,.1)",color:(v5.crates||0)>0?"#142019":"var(--chalk)",fontFamily:"'Schoolbell',cursive",fontWeight:"800",fontSize:"16px"}},opening?"Cracking open…":(v5.crates>0?`Open PR Crate (${v5.crates} left)`:"Hit a PR or 5 Workouts to Earn One!"))
         ),
@@ -11275,8 +11501,8 @@ function __ChalkedMorningBriefModal({history:st,badges:ve,settings:K,curSplit:t,
   );
 }
 function __ChalkedWhatsNewV5Modal(){
-  let[open,setOpen]=L(()=>{try{return!Al("chalked_seen_v520",!1)}catch{return!1}});
-  let dismiss=()=>{try{Pl("chalked_seen_v520",!0)}catch{}setOpen(!1)};
+  let[open,setOpen]=L(()=>{try{return!Al("chalked_seen_v530",!1)}catch{return!1}});
+  let dismiss=()=>{try{Pl("chalked_seen_v530",!0)}catch{}setOpen(!1)};
   if(!open)return null;
   return c.createElement("div",{role:"dialog","aria-label":"Chalked 5.0 The Big Update",className:"fixed inset-0 flex items-center justify-center p-4",style:{zIndex:95,background:"rgb(5 10 8 / .84)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)"}},
     c.createElement("div",{className:"chalkboard-surface w-full max-w-md rounded-3xl p-5 space-y-3.5 chalk-lava-frame",style:{border:"2px solid #ff6b00",maxHeight:"90vh",overflowY:"auto"}},
@@ -11288,7 +11514,7 @@ function __ChalkedWhatsNewV5Modal(){
         __chalkedV5CrateSvgEl(66,!0,!1),
         c.createElement("div",null,
           c.createElement("h2",{className:"font-chalk-heading text-3xl text-[#f6e05e] leading-tight"},"Chalked 5.0 Is Here!"),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] mt-0.5"},"v5.2.0 • Morning Chalk Brief, My Gym, Chalk Crates & 1% Lava Drops")
+          c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] mt-0.5"},"v5.3.0 • My Gym Overhaul, 41 Room Loot Items, Mythic Merge & Sauna HR")
         )
       ),
       c.createElement("ul",{className:"space-y-2 font-chalk-body text-sm text-[#f3f4ef]/90"},
@@ -12942,7 +13168,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
           c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Back to Home",className:"px-3 py-1.5 rounded-xl border border-[#f6e05e]/55 bg-[#f6e05e]/12 text-[#f6e05e] font-chalk-body text-xs font-bold"},"← Home"),
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings")
         ),
-        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.2.0")
+        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.3.0")
       ),
 
       c.createElement("div",{className:"fold-settings-grid"},
@@ -13155,7 +13381,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#f6e05e]"},"📋 Release Notes"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v5.2.0 & Changelog")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v5.3.0 & Changelog")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#f6e05e]"},"View ›")
       ),
@@ -13174,7 +13400,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#90cdf4]"},"Check for Updates"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v5.2.0 • GitHub Auto-Updater")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v5.3.0 • GitHub Auto-Updater")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#90cdf4]"},"Check ›")
       ),
