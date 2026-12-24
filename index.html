@@ -8055,6 +8055,12 @@ function __ChalkedDeadHangModal({open,onClose,onLog}){
 }
 
 const __CHALKED_RELEASE_NOTES=[
+  {ver:"v5.4.0",date:"Dec 2026",title:"Customizable Multi-Briefings: Morning, Midday & Before-Bed",items:[
+    "Custom Briefing Schedule: Pick 1, 2, 3, or up to 6 daily briefings (Morning, Midday, Before-Bed, or custom slots) with exact times, active day pills, and per-slot Notification / Home Banner toggles.",
+    "Section Toggles: Turn off any card you don't want (Recovery, Game Plan, Muscle Readiness, Vibe Check-In, Crates, Streak, Raid, Crew, or Bedtime Recap) in Settings or directly inside the Brief sheet.",
+    "New Before-Bed Recap Card (today's volume, badges, tomorrow preview & Streak Saver nudge), 10s Vibe Check-In, Muscle Readiness %, Smart Quiet after lifting, and Mascot Host moods.",
+    "Android Notification Action Buttons: Tap Start [Split], Sauna / Wind Down, or Full Brief straight from the notification shade."
+  ]},
   {ver:"v5.3.0",date:"Dec 2026",title:"My Gym Room Overhaul, 41 Room Loot Items, Mythic Merge & Big Sauna HR",items:[
     "Overhauled My Gym isometric room with textured walls (Chalkboard / Brick / Carbon / Basalt Forge), Raid Trophy Shelf, Wall Banner, Overhead Sign, Power Squat Rack, Bench, Plate Tree, Chalk Stand, Hydration Station, Audio Rig, Corner Pet & 7-station roaming mascot with quick-send buttons.",
     "Expanded PR Supply Crate room loot pool to 10 slots / 41 items (strictly Common starters; Rare, Epic & Mythic crate-only).",
@@ -8814,34 +8820,36 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
         c.createElement("div",null,
           c.createElement("div",{className:"flex items-center gap-2"},
             c.createElement("span",{className:"font-chalk-heading text-3xl text-[#f6e05e] tracking-wide leading-none"},"CHALKED"),
-            c.createElement("span",{className:"font-chalk-body text-xs px-1.5 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.3")
+            c.createElement("span",{className:"font-chalk-body text-xs px-1.5 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.4")
           ),
           c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 mt-1"},mp)
         )
       ),
 
-      // Dismissible Morning Chalk Brief Banner (Android + iOS PWA)
-      !__chalkedBriefIsDismissed()&&K.morningBrief!==!1&&(()=>{
+      // Dismissible Multi-Slot Chalk Brief Banner (Android + iOS PWA)
+      (()=>{
+        let _slot=__chalkedBriefActiveSlotForNow(K);
+        if(!_slot)return null;
+        let _isBed=_slot.kind==="bedtime",_isMid=_slot.kind==="midday";
         let _bat=Math.max(5,Math.min(100,Math.round(Number(enG&&enG.bat)||74)));
         let _ch=_bat>=75,_st=_bat>=45&&_bat<75;
-        let _col=_ch?"#4ade80":(_st?"#f6e05e":"#feb2b2");
-        let _bg=_ch?"rgb(74 222 128 / .16)":(_st?"rgb(246 224 94 / .16)":"rgb(244 63 94 / .2)");
-        let _lbl=_ch?"Charged":(_st?"Steady":"Low");
-        let _circ=2*Math.PI*19;
-        let _off=(_circ*(1-_bat/100)).toFixed(1);
+        let _col=_isBed?"#90cdf4":(_ch?"#4ade80":(_st?"#f6e05e":"#feb2b2"));
+        let _bg=_isBed?"rgb(144 205 244 / .16)":(_ch?"rgb(74 222 128 / .16)":(_st?"rgb(246 224 94 / .16)":"rgb(244 63 94 / .2)"));
+        let _lbl=_isBed?"Wind Down":(_ch?"Charged":(_st?"Steady":"Low"));
+        let _circ=2*Math.PI*19,_off=(_circ*(1-_bat/100)).toFixed(1);
         let _slp=(hc&&hc.sleepLabel)?hc.sleepLabel:((hc&&hc.sleepMinutes)?`${Math.floor(hc.sleepMinutes/60)}h ${hc.sleepMinutes%60}m`:"");
         let _v5b=typeof __chalkedV5State==="function"?__chalkedV5State():{crates:0};
         let _cr=Number(_v5b.crates)||0;
         let _parts=[];
-        if(_slp)_parts.push(`Sleep ${_slp}`);
-        _parts.push(_bat<45?"Recovery advised":`${t||"Upper A"} next`);
-        if(_cr>0)_parts.push(`${_cr} Crate ready`);
+        if(_isBed){_parts.push("Tonight's recap");_parts.push(`Tomorrow: ${t||"Upper A"}`)}
+        else{if(_slp)_parts.push(`Sleep ${_slp}`);_parts.push(_bat<45?"Recovery advised":`${t||"Upper A"} next`);if(_cr>0)_parts.push(`${_cr} Crate ready`)}
+        let _ico=_isBed?"🌙":(_isMid?"🌤️":"☀️");
         return c.createElement("div",{
           role:"button",tabIndex:0,"data-testid":"home-morning-brief-banner",
-          onClick:()=>window.dispatchEvent(new Event("chalked-open-brief")),
-          onKeyDown:e=>{if(e.key==="Enter"||e.key===" ")window.dispatchEvent(new Event("chalked-open-brief"))},
+          onClick:()=>window.dispatchEvent(new CustomEvent("chalked-open-brief",{detail:{kind:_slot.kind,slotId:_slot.id}})),
+          onKeyDown:e=>{if(e.key==="Enter"||e.key===" ")window.dispatchEvent(new CustomEvent("chalked-open-brief",{detail:{kind:_slot.kind,slotId:_slot.id}}))},
           className:"chalk-card w-full text-left rounded-2xl p-3 flex items-center justify-between gap-2.5 cursor-pointer",
-          style:{border:`2px solid rgb(var(--yellow-rgb) / .62)`,background:"linear-gradient(145deg,rgb(var(--yellow-rgb) / .10),rgb(13 31 22 / .92))"}
+          style:{border:`2px solid ${_isBed?"rgb(144 205 244 / .62)":"rgb(var(--yellow-rgb) / .62)"}`,background:_isBed?"linear-gradient(145deg,rgb(144 205 244 / .12),rgb(13 24 34 / .92))":"linear-gradient(145deg,rgb(var(--yellow-rgb) / .10),rgb(13 31 22 / .92))"}
         },
           c.createElement("div",{className:"flex items-center gap-2.5 min-w-0 flex-1"},
             c.createElement("div",{className:"relative shrink-0",style:{width:"46px",height:"46px"}},
@@ -8853,15 +8861,15 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
             ),
             c.createElement("div",{className:"min-w-0 flex-1"},
               c.createElement("div",{className:"flex items-center gap-1.5 flex-wrap"},
-                c.createElement("span",{className:"font-chalk-heading text-lg text-[#f6e05e] leading-tight"},"☀️ Morning Chalk Brief"),
+                c.createElement("span",{className:"font-chalk-heading text-lg leading-tight",style:{color:_isBed?"#90cdf4":"#f6e05e"}},`${_ico} ${_slot.label}`),
                 c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full font-bold",style:{background:_bg,color:_col}},_lbl)
               ),
               c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/80 truncate mt-0.5"},_parts.join(" · "))
             )
           ),
           c.createElement("div",{className:"flex items-center gap-1.5 shrink-0"},
-            c.createElement("span",{className:"font-chalk-body text-xs font-bold px-2.5 py-1.5 rounded-xl",style:{background:"rgb(var(--yellow-rgb) / .18)",border:"1.5px solid rgb(var(--yellow-rgb) / .6)",color:"var(--yellow)"}},"Open Brief ›"),
-            c.createElement("button",{type:"button","aria-label":"Dismiss Morning Brief for today",onClick:e=>{e.stopPropagation();__chalkedBriefDismissToday()},className:"w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold",style:{background:"rgb(0 0 0 / .3)",border:"1px solid rgb(var(--chalk-rgb) / .22)",color:"rgb(var(--chalk-rgb) / .72)"}},"×")
+            c.createElement("span",{className:"font-chalk-body text-xs font-bold px-2.5 py-1.5 rounded-xl",style:{background:_isBed?"rgb(144 205 244 / .18)":"rgb(var(--yellow-rgb) / .18)",border:`1.5px solid ${_isBed?"rgb(144 205 244 / .6)":"rgb(var(--yellow-rgb) / .6)"}`,color:_isBed?"#90cdf4":"var(--yellow)"}},"Open ›"),
+            c.createElement("button",{type:"button","aria-label":"Dismiss Brief for today",onClick:e=>{e.stopPropagation();__chalkedBriefDismissToday(_slot.id)},className:"w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold",style:{background:"rgb(0 0 0 / .3)",border:"1px solid rgb(var(--chalk-rgb) / .22)",color:"rgb(var(--chalk-rgb) / .72)"}},"×")
           )
         );
       })(),
@@ -11284,22 +11292,195 @@ function __ChalkedMyGymModal({history:st,settings:K,toast}){
   );
 }
 
+const __CHALKED_BRIEF_DAY_LABELS=["S","M","T","W","T","F","S"];
+const __CHALKED_BRIEF_DEFAULT_SLOTS=[
+  {id:"morning",label:"Morning Brief",kind:"morning",enabled:!0,notif:!0,banner:!0,hour:7,minute:30,days:[0,1,2,3,4,5,6]},
+  {id:"midday",label:"Midday Check-In",kind:"midday",enabled:!1,notif:!0,banner:!0,hour:13,minute:0,days:[0,1,2,3,4,5,6]},
+  {id:"bedtime",label:"Before-Bed Brief",kind:"bedtime",enabled:!0,notif:!0,banner:!0,hour:21,minute:30,days:[0,1,2,3,4,5,6]}
+];
+const __CHALKED_BRIEF_DEFAULT_SECTIONS={
+  recovery:!0,
+  plan:!0,
+  muscles:!0,
+  crew:!0,
+  raid:!0,
+  crates:!0,
+  streak:!0,
+  vibe:!0,
+  bedtime:!0
+};
+const __CHALKED_BRIEF_SECTION_META=[
+  ["recovery","Recovery & Body Battery","Sleep, RHR & HRV ring"],
+  ["plan","Today's Game Plan","Next split or Sauna swap"],
+  ["muscles","Muscle Readiness","Fresh vs recovering groups"],
+  ["vibe","10s Vibe Check-In","How you feel today"],
+  ["crates","PR Supply Crates","Unopened & progress"],
+  ["streak","Streak & Weekly Goal","Session progress"],
+  ["raid","Squad Raid / Boss HP","Active battle bar"],
+  ["crew","Gym Crew Live","Friends online"],
+  ["bedtime","Bedtime Recap & Preview","Today's wins & tomorrow"]
+];
 function __chalkedBriefTodayKey(){
   let d=new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
-function __chalkedBriefIsDismissed(){
-  try{return Al("chalked_brief_dismissed_date","")===__chalkedBriefTodayKey()}catch{return!1}
+function __chalkedBriefGetSlots(K){
+  let raw=K&&Array.isArray(K.briefSlots)&&K.briefSlots.length?K.briefSlots:null;
+  if(!raw){
+    let def=JSON.parse(JSON.stringify(__CHALKED_BRIEF_DEFAULT_SLOTS));
+    if(K&&typeof K.morningBrief==="boolean")def[0].enabled=K.morningBrief;
+    if(K&&K.morningBriefTime){
+      let p=String(K.morningBriefTime).split(":");
+      def[0].hour=Math.max(0,Math.min(23,parseInt(p[0],10)||7));
+      def[0].minute=Math.max(0,Math.min(59,parseInt(p[1],10)||30));
+    }
+    return def;
+  }
+  return raw.map((s,i)=>({
+    id:s.id||("slot-"+i),
+    label:s.label||(s.kind==="bedtime"?"Before-Bed Brief":(s.kind==="midday"?"Midday Check-In":"Morning Brief")),
+    kind:(s.kind==="bedtime"||s.kind==="midday")?s.kind:"morning",
+    enabled:s.enabled!==!1,
+    notif:s.notif!==!1,
+    banner:s.banner!==!1,
+    hour:Math.max(0,Math.min(23,Number(s.hour)||0)),
+    minute:Math.max(0,Math.min(59,Number(s.minute)||0)),
+    days:Array.isArray(s.days)&&s.days.length?s.days:[0,1,2,3,4,5,6]
+  }));
 }
-function __chalkedBriefDismissToday(){
-  try{Pl("chalked_brief_dismissed_date",__chalkedBriefTodayKey());window.dispatchEvent(new Event("chalked-brief-changed"))}catch{}
+function __chalkedBriefGetSections(K){
+  return{...__CHALKED_BRIEF_DEFAULT_SECTIONS,...((K&&K.briefSections)||{})};
 }
-function __ChalkedMorningBriefModal({history:st,badges:ve,settings:K,curSplit:t,onStartWorkout,onStartSauna,toast}){
+function __chalkedBriefSyncNative(slots){
+  try{
+    if(window.ChalkedNative&&window.ChalkedNative.setBriefSchedule){
+      window.ChalkedNative.setBriefSchedule(JSON.stringify(slots));
+    }
+  }catch{}
+}
+function __chalkedBriefFmtTime(h,m){
+  let hh=Number(h)||0,mm=Number(m)||0;
+  return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}`;
+}
+function __chalkedBriefFmtClock(h,m){
+  let hh=Number(h)||0,mm=Number(m)||0,ap=hh>=12?"PM":"AM";
+  return `${hh%12||12}:${String(mm).padStart(2,"0")} ${ap}`;
+}
+function __chalkedBriefIsDismissed(slotId){
+  try{
+    let id=slotId||"morning";
+    let map=Al("chalked_brief_dismissed_v2",{});
+    return (map&&map[id]===__chalkedBriefTodayKey())||(!slotId&&Al("chalked_brief_dismissed_date","")===__chalkedBriefTodayKey());
+  }catch{return!1}
+}
+function __chalkedBriefDismissToday(slotId){
+  try{
+    let id=slotId||"morning";
+    let map=Al("chalked_brief_dismissed_v2",{});
+    if(!map||typeof map!=="object")map={};
+    map[id]=__chalkedBriefTodayKey();
+    Pl("chalked_brief_dismissed_v2",map);
+    Pl("chalked_brief_dismissed_date",__chalkedBriefTodayKey());
+    window.dispatchEvent(new Event("chalked-brief-changed"));
+  }catch{}
+}
+function __chalkedBriefGetVibe(){
+  try{
+    let v=Al("chalked_brief_vibe_v1",null);
+    return (v&&v.date===__chalkedBriefTodayKey())?v.mood:"";
+  }catch{return""}
+}
+function __chalkedBriefSetVibe(mood){
+  try{
+    Pl("chalked_brief_vibe_v1",{date:__chalkedBriefTodayKey(),mood});
+    window.dispatchEvent(new Event("chalked-brief-changed"));
+  }catch{}
+}
+function __chalkedBriefActiveSlotForNow(K){
+  let slots=__chalkedBriefGetSlots(K);
+  let now=new Date(),dow=now.getDay(),nowM=now.getHours()*60+now.getMinutes();
+  let cands=slots.filter(s=>s.enabled&&s.banner&&(s.days||[0,1,2,3,4,5,6]).includes(dow)&&!__chalkedBriefIsDismissed(s.id));
+  if(!cands.length)return null;
+  let due=cands.filter(s=>(s.hour*60+s.minute)<=nowM).sort((a,b)=>(b.hour*60+b.minute)-(a.hour*60+a.minute));
+  if(due.length)return due[0];
+  let upcoming=cands.sort((a,b)=>(a.hour*60+a.minute)-(b.hour*60+b.minute));
+  return upcoming[0];
+}
+function __chalkedBriefMuscleReadiness(history){
+  let now=Date.now();
+  let groups=[
+    {id:"Chest",re:/bench|chest|fly|pec|dip|push[\s-]?up/i,last:0},
+    {id:"Back",re:/row|pull[\s-]?up|lat|pulldown|chin|deadlift|shrug/i,last:0},
+    {id:"Legs",re:/squat|leg|lunge|rdl|calf|ham|quad|glute|hip/i,last:0},
+    {id:"Shoulders",re:/ohp|shoulder|overhead|lateral|delt|military/i,last:0},
+    {id:"Arms",re:/curl|bicep|tricep|extension|hammer|skull/i,last:0}
+  ];
+  (history||[]).slice(0,40).forEach(w=>{
+    let at=Number(w&&w.at)||0;if(!at)return;
+    (w.exercises||[]).forEach(ex=>{
+      let nm=String(ex&&ex.name||"");
+      groups.forEach(g=>{if(g.re.test(nm)&&at>g.last)g.last=at});
+    });
+  });
+  return groups.map(g=>{
+    if(!g.last)return{name:g.id,pct:100};
+    let hrs=(now-g.last)/36e5;
+    let pct=hrs>=72?100:hrs>=48?88:hrs>=30?68:hrs>=18?46:28;
+    return{name:g.id,pct};
+  });
+}
+function __chalkedBriefMascotSvgEl(avatarKit,kind,bat,isFemale){
+  let ak={...((typeof __CHALKED_V5_DEFAULT_STATE!=="undefined"&&__CHALKED_V5_DEFAULT_STATE.avatarKit)||{}),...(avatarKit||{})};
+  let isBed=kind==="bedtime",isLow=bat<45,isTop=bat>=75&&!isBed;
+  let accent=isBed?"#90cdf4":(isLow?"#feb2b2":(isTop?"#4ade80":"#f6e05e"));
+  let eyeEl=ak.eyes==="shades"
+    ?c.createElement("g",null,c.createElement("rect",{x:-10,y:-35,width:8,height:5,rx:1.5,fill:"#0f172a",stroke:"#7dd3fc",strokeWidth:1.2}),c.createElement("rect",{x:2,y:-35,width:8,height:5,rx:1.5,fill:"#0f172a",stroke:"#7dd3fc",strokeWidth:1.2}))
+    :isBed
+      ?c.createElement("g",null,c.createElement("path",{d:"M-8 -32 Q-5 -29 -2 -32",fill:"none",stroke:"#142019",strokeWidth:2,strokeLinecap:"round"}),c.createElement("path",{d:"M2 -32 Q5 -29 8 -32",fill:"none",stroke:"#142019",strokeWidth:2,strokeLinecap:"round"}))
+      :c.createElement("g",null,c.createElement("circle",{cx:-5,cy:-32,r:2.3,fill:ak.eyes==="fire"?"#ff6b00":"#142019"}),c.createElement("circle",{cx:5,cy:-32,r:2.3,fill:ak.eyes==="fire"?"#ff6b00":"#142019"}));
+  let hatEl=ak.hat==="crown"
+    ?c.createElement("polygon",{points:"-11,-43 -8,-53 -3,-46 0,-55 3,-46 8,-53 11,-43",fill:"#ffbe0b",stroke:"#dc2626",strokeWidth:1.8,strokeLinejoin:"round"})
+    :ak.hat==="viking"
+      ?c.createElement("g",null,c.createElement("path",{d:"M-13 -39 Q0 -52 13 -39 Z",fill:"#94a3b8",stroke:"#142019",strokeWidth:1.6}))
+      :c.createElement("rect",{x:-13,y:-42,width:26,height:5.5,rx:2.5,fill:accent,stroke:"#142019",strokeWidth:1.6});
+  return c.createElement("svg",{width:64,height:72,viewBox:"-32 -60 64 80",style:{flexShrink:0,overflow:"visible"}},
+    c.createElement("ellipse",{cx:0,cy:15,rx:18,ry:6,fill:"rgb(0 0 0 / .32)"}),
+    isBed&&c.createElement("text",{x:14,y:-44,fontSize:11,fontWeight:"900",fill:"#90cdf4",style:{fontFamily:"'Caveat Brush',cursive"}},"zZ"),
+    isTop&&c.createElement("path",{d:"M-24 -28 L-19 -33 M24 -28 L19 -33 M0 -56 L0 -59",stroke:accent,strokeWidth:2.2,strokeLinecap:"round"}),
+    c.createElement("rect",{x:-9,y:2,width:7,height:11,rx:3.5,fill:"#f3f4ef",stroke:"#142019",strokeWidth:2}),
+    c.createElement("rect",{x:2,y:2,width:7,height:11,rx:3.5,fill:"#f3f4ef",stroke:"#142019",strokeWidth:2}),
+    c.createElement("rect",{x:-15,y:-22,width:30,height:27,rx:11,fill:"#f3f4ef",stroke:"#142019",strokeWidth:2.4}),
+    c.createElement("rect",{x:-15,y:-6,width:30,height:6,rx:2,fill:accent,stroke:"#142019",strokeWidth:1.5}),
+    c.createElement("rect",{x:-22,y:isTop?-28:-19,width:8,height:17,rx:4,fill:"#f3f4ef",stroke:"#142019",strokeWidth:2}),
+    c.createElement("rect",{x:14,y:isTop?-28:-19,width:8,height:17,rx:4,fill:"#f3f4ef",stroke:"#142019",strokeWidth:2}),
+    isFemale&&c.createElement("path",{d:"M11 -39 Q20 -44 19 -28",fill:"none",stroke:"#f3f4ef",strokeWidth:3.8,strokeLinecap:"round"}),
+    c.createElement("circle",{cx:0,cy:-34,r:14,fill:"#f3f4ef",stroke:"#142019",strokeWidth:2.4}),
+    hatEl,
+    eyeEl,
+    c.createElement("path",{d:isBed?"M-4 -26 Q0 -24 4 -26":(isLow?"M-4 -25 Q0 -28 4 -25":"M-5 -27 Q0 -23 5 -27"),fill:"none",stroke:"#142019",strokeWidth:2,strokeLinecap:"round"})
+  );
+}
+function __ChalkedMorningBriefModal({history:st,badges:ve,settings:K,onSet,curSplit:t,onStartWorkout,onStartSauna,toast}){
   let[open,setOpen]=L(!1);
+  let[mode,setMode]=L("morning");
+  let[slotId,setSlotId]=L("morning");
+  let[showCfg,setShowCfg]=L(!1);
   let[tick,setTick]=L(0);
 
   ht(()=>{
-    let onOpen=()=>setOpen(!0);
+    let onOpen=ev=>{
+      let k=(ev&&ev.detail&&ev.detail.kind)||null;
+      let id=(ev&&ev.detail&&ev.detail.slotId)||null;
+      if(!k){
+        let act=__chalkedBriefActiveSlotForNow(K);
+        if(act){k=act.kind;id=act.id}
+        else{let h=new Date().getHours();k=h>=19?"bedtime":(h>=12?"midday":"morning")}
+      }
+      setMode(k);
+      if(id)setSlotId(id);
+      setShowCfg(!1);
+      setOpen(!0);
+    };
     let onClose=()=>setOpen(!1);
     let onUpd=()=>setTick(x=>x+1);
     window.addEventListener("chalked-open-brief",onOpen);
@@ -11307,185 +11488,279 @@ function __ChalkedMorningBriefModal({history:st,badges:ve,settings:K,curSplit:t,
     window.addEventListener("chalked-hc-metrics",onUpd);
     window.addEventListener("chalked-v5-changed",onUpd);
     window.addEventListener("chalked-crew-data",onUpd);
+    window.addEventListener("chalked-brief-changed",onUpd);
     return()=>{
       window.removeEventListener("chalked-open-brief",onOpen);
       window.removeEventListener("chalked-close-brief",onClose);
       window.removeEventListener("chalked-hc-metrics",onUpd);
       window.removeEventListener("chalked-v5-changed",onUpd);
       window.removeEventListener("chalked-crew-data",onUpd);
+      window.removeEventListener("chalked-brief-changed",onUpd);
     };
-  },[]);
+  },[K]);
 
   ht(()=>{
     window.__chalkedBriefOpen=!!open;
     window.__chalkedBriefBack=()=>{
       if(!open)return!1;
+      if(showCfg){setShowCfg(!1);return!0}
       setOpen(!1);
       return!0;
     };
     return()=>{window.__chalkedBriefOpen=!1;window.__chalkedBriefBack=null};
-  },[open]);
+  },[open,showCfg]);
 
   if(!open)return null;
 
+  let sec=__chalkedBriefGetSections(K);
+  let toggleSec=key=>{
+    let next={...sec,[key]:!sec[key]};
+    onSet&&onSet("briefSections",next);
+  };
   let hc=window.__chalkedLastHealthMetrics||null;
   let enG=__chalkedCalcDailyEnergy(hc,st,null);
   let bat=Math.max(5,Math.min(100,Math.round(Number(enG&&enG.bat)||74)));
   let ps=__chalkedProfileStats(st,ve,K);
-  let v5=typeof __chalkedV5State==="function"?__chalkedV5State():{crates:0,wkProg:0,xp:0};
+  let v5=typeof __chalkedV5State==="function"?__chalkedV5State():{crates:0,wkProg:0,xp:0,avatarKit:{},base:"classic"};
   let lvInfo=typeof __chalkedV5Level==="function"?__chalkedV5Level(st,v5.xp):{level:1};
-  let crewCache=Al("chalked_crew_cache_v1",{raids:[]});
+  let crewCache=Al("chalked_crew_cache_v1",{raids:[],friends:[]});
   let myUid=(crewCache&&crewCache.uid)||"";
+  let liveFriends=((crewCache&&Array.isArray(crewCache.friends))?crewCache.friends:[]).filter(f=>f&&f.live).length;
   let leftIds=new Set(Al("chalked_left_raids_v1",[]));
   let raids=((crewCache&&Array.isArray(crewCache.raids))?crewCache.raids:[]).filter(r=>r&&r.status==="active"&&!leftIds.has(r.id));
   let activeRaid=raids.find(r=>(r.acceptedUids||[]).includes(myUid))||raids[0]||null;
   let bossStat=typeof __chalkedBossStats==="function"?__chalkedBossStats(st):{defeated:0,pct:0,next:{num:1,name:"Grizzly Bear"}};
 
-  let sleepStr=(()=>{
-    if(hc&&hc.sleepLabel)return hc.sleepLabel;
-    let m=Number(hc&&hc.sleepMinutes)||0;
-    if(m>0)return `${Math.floor(m/60)}h ${m%60}m`;
-    return "Open Health";
-  })();
+  let nowD=new Date();
+  let isTodayTs=ts=>{if(!ts)return!1;let d=new Date(ts);return d.getFullYear()===nowD.getFullYear()&&d.getMonth()===nowD.getMonth()&&d.getDate()===nowD.getDate()};
+  let todayWks=(st||[]).filter(w=>isTodayTs(w.at));
+  let liftedToday=todayWks.length>0;
+  let todayVol=Math.round(todayWks.reduce((a,w)=>a+(Number(w.totalVolume)||0),0));
+  let todayPrs=todayWks.reduce((a,w)=>a+((w.badges&&w.badges.length)||0),0);
+  let smartQuiet=(K.briefSmartQuiet!==!1)&&liftedToday&&(mode==="midday"||mode==="bedtime");
+
+  let vibe=__chalkedBriefGetVibe();
+  let vibeOpts=[["fired","🔥 Fired Up"],["good","👍 Good"],["sore","🥱 Sore"],["beat","🩹 Beat Up"]];
+  let muscles=__chalkedBriefMuscleReadiness(st);
+
+  let sleepStr=(hc&&hc.sleepLabel)?hc.sleepLabel:((hc&&hc.sleepMinutes)?`${Math.floor(hc.sleepMinutes/60)}h ${hc.sleepMinutes%60}m`:"Open Health");
   let rhrStr=(hc&&hc.restingHr)?`${hc.restingHr} bpm`:"—";
   let hrvStr=(hc&&hc.hrvMs)?`${hc.hrvMs} ms`:"—";
 
+  let isBed=mode==="bedtime",isMid=mode==="midday";
   let isCharged=bat>=75,isSteady=bat>=45&&bat<75,isLow=bat<45;
   let stLabel=isCharged?"Charged":(isSteady?"Steady":"Low");
-  let stCol=isCharged?"#4ade80":(isSteady?"#f6e05e":"#feb2b2");
-  let stBg=isCharged?"rgb(74 222 128 / .18)":(isSteady?"rgb(246 224 94 / .18)":"rgb(244 63 94 / .2)");
-  let stBorder=isCharged?"rgb(74 222 128 / .52)":(isSteady?"rgb(246 224 94 / .55)":"rgb(254 178 178 / .58)");
-  let verdict=isCharged
-    ?"Charged & ready to push heavy — great morning to chase a PR on your main lift."
-    :isSteady
-      ?"Solid reserve — run your planned split at steady working volume and keep RPE honest."
-      :"Low reserve today — prioritize sleep, hydration, and light recovery before pushing heavy iron.";
+  let stCol=isBed?"#90cdf4":(isCharged?"#4ade80":(isSteady?"#f6e05e":"#feb2b2"));
+  let stBg=isBed?"rgb(144 205 244 / .16)":(isCharged?"rgb(74 222 128 / .18)":(isSteady?"rgb(246 224 94 / .18)":"rgb(244 63 94 / .2)"));
+  let stBorder=isBed?"rgb(144 205 244 / .52)":(isCharged?"rgb(74 222 128 / .52)":(isSteady?"rgb(246 224 94 / .55)":"rgb(254 178 178 / .58)"));
+  let verdict=vibe==="beat"
+    ?"You checked in as beat up — keep it light, hydrate, and focus on recovery."
+    :vibe==="sore"
+      ?"Feeling sore today — prioritize warm-up sets, clean form, and mobility."
+      :isBed
+        ?(liftedToday?"Great work putting the reps in today — hydrate, wind down, and sleep deep!":"Rest up tonight so tomorrow's session hits hard!")
+        :isCharged
+          ?"Charged & ready to push heavy — great window to chase a PR!"
+          :isSteady
+            ?"Solid reserve — run your planned split at steady working volume."
+            :"Low reserve today — prioritize sleep, hydration, and light recovery.";
 
-  let dateStr=new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
-  let circ=2*Math.PI*40;
-  let dashOff=(circ*(1-bat/100)).toFixed(2);
+  let dateStr=nowD.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+  let circ=2*Math.PI*40,dashOff=(circ*(1-bat/100)).toFixed(2);
   let splitName=t||"Upper A";
   let cratesCnt=Number(v5.crates)||0;
 
-  let raidTitle="Boss Battle";
-  let raidRight=`${Math.round(Number(bossStat.pct)||0)}%`;
-  let raidBarPct=Math.max(0,Math.min(100,Math.round(Number(bossStat.pct)||0)));
-  let raidBarBg="linear-gradient(90deg,var(--pink),var(--yellow))";
+  let raidTitle="Boss Battle",raidRight=`${Math.round(Number(bossStat.pct)||0)}%`,raidBarPct=Math.max(0,Math.min(100,Math.round(Number(bossStat.pct)||0))),raidBarBg="linear-gradient(90deg,var(--pink),var(--yellow))";
   if(activeRaid){
     let tHp=Math.max(1,Number(activeRaid.targetHp)||45000);
     let dmg=Math.max(0,Number(activeRaid.totalDamage)||0);
     let remPct=Math.max(0,Math.min(100,Math.round((Math.max(0,tHp-dmg)/tHp)*100)));
-    raidTitle=`⚔️ Active Raid: ${activeRaid.bossName||"Squad Boss"}`;
-    raidRight=`${remPct}% HP`;
-    raidBarPct=remPct;
-    raidBarBg="linear-gradient(90deg,#f43f5e,#feb2b2)";
+    raidTitle=`⚔️ Raid: ${activeRaid.bossName||"Squad Boss"}`;
+    raidRight=`${remPct}% HP`;raidBarPct=remPct;raidBarBg="linear-gradient(90deg,#f43f5e,#feb2b2)";
   }else if(bossStat&&bossStat.next){
     raidTitle=`⚔️ Boss #${bossStat.next.num||1}${bossStat.next.name?" "+bossStat.next.name:""}`;
-    raidRight=`${Math.round(Number(bossStat.pct)||0)}%`;
   }
 
+  let headTitle=isBed?"🌙 Before-Bed Brief":(isMid?"🌤️ Midday Check-In":"☀️ Morning Chalk Brief");
+  let showRightCard=sec.crates||sec.streak||sec.raid||sec.crew;
+
   return c.createElement("div",{
-    role:"dialog","aria-label":"Morning Chalk Brief",
+    role:"dialog","aria-label":headTitle,
     onClick:e=>{if(e.target===e.currentTarget)setOpen(!1)},
     className:"fixed inset-0 flex items-center justify-center p-3 sm:p-5",
-    style:{zIndex:62,background:"rgb(5 12 8 / .80)",backdropFilter:"blur(7px)",WebkitBackdropFilter:"blur(7px)",paddingTop:"calc(0.75rem + env(safe-area-inset-top, 0px))",paddingBottom:"calc(0.75rem + env(safe-area-inset-bottom, 0px))"}
+    style:{zIndex:62,background:"rgb(5 12 8 / .82)",backdropFilter:"blur(7px)",WebkitBackdropFilter:"blur(7px)",paddingTop:"calc(0.75rem + env(safe-area-inset-top, 0px))",paddingBottom:"calc(0.75rem + env(safe-area-inset-bottom, 0px))"}
   },
     c.createElement("div",{
       className:"chalkboard-surface fold-brief-shell rounded-3xl overflow-hidden flex flex-col",
       style:{maxHeight:"90vh",border:`2px solid ${stBorder}`,boxShadow:"0 24px 60px rgb(0 0 0 / .6)"}
     },
       // Header
-      c.createElement("div",{className:"flex items-start justify-between gap-3 px-4 sm:px-5 pt-4 pb-3",style:{borderBottom:"1.5px dashed rgb(var(--chalk-rgb) / .18)"}},
-        c.createElement("div",null,
-          c.createElement("h2",{className:"font-chalk-heading text-3xl text-[#f6e05e] leading-none"},"☀️ Morning Chalk Brief"),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/65 mt-1"},`${dateStr} • Ready for today's check-in`)
+      c.createElement("div",{className:"flex items-start justify-between gap-2 px-4 sm:px-5 pt-4 pb-3",style:{borderBottom:"1.5px dashed rgb(var(--chalk-rgb) / .18)"}},
+        c.createElement("div",{className:"min-w-0"},
+          c.createElement("h2",{className:"font-chalk-heading text-2xl sm:text-3xl leading-none",style:{color:isBed?"#90cdf4":"#f6e05e"}},headTitle),
+          c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/65 mt-1"},`${dateStr} • ${liftedToday?"Workout logged today ✓":"Ready when you are"}`)
         ),
-        c.createElement("button",{type:"button",onClick:()=>setOpen(!1),"aria-label":"Close Morning Chalk Brief",className:"w-9 h-9 rounded-xl flex items-center justify-center shrink-0",style:{background:"rgb(0 0 0 / .35)",border:"1.5px solid rgb(var(--chalk-rgb) / .3)",color:"var(--chalk)"}},c.createElement(Q,{d:U.x,className:"w-5 h-5"}))
+        c.createElement("div",{className:"flex items-center gap-1.5 shrink-0"},
+          c.createElement("button",{type:"button",onClick:()=>setShowCfg(v=>!v),"aria-label":"Customize Brief Sections",className:"px-2.5 h-9 rounded-xl font-chalk-body text-xs font-bold",style:{background:showCfg?"rgb(var(--yellow-rgb) / .2)":"rgb(0 0 0 / .35)",border:`1.5px solid ${showCfg?"var(--yellow)":"rgb(var(--chalk-rgb) / .26)"}`,color:showCfg?"var(--yellow)":"var(--chalk)"}},"⚙ Toggles"),
+          c.createElement("button",{type:"button",onClick:()=>setOpen(!1),"aria-label":"Close Brief",className:"w-9 h-9 rounded-xl flex items-center justify-center shrink-0",style:{background:"rgb(0 0 0 / .35)",border:"1.5px solid rgb(var(--chalk-rgb) / .3)",color:"var(--chalk)"}},c.createElement(Q,{d:U.x,className:"w-5 h-5"}))
+        )
       ),
-      // Body
-      c.createElement("div",{className:"overflow-y-auto px-4 sm:px-5 py-4 space-y-3.5"},
-        // Recovery Hero Card
-        c.createElement("div",{className:"chalk-card rounded-2xl p-4 flex flex-wrap sm:flex-nowrap items-center gap-4",style:{borderColor:stBorder,background:`linear-gradient(145deg,${stBg},rgb(13 31 22 / .94))`}},
-          c.createElement("div",{className:"relative shrink-0 mx-auto sm:mx-0",style:{width:"94px",height:"94px"}},
-            c.createElement("svg",{width:"94",height:"94",viewBox:"0 0 96 96",style:{transform:"rotate(-90deg)"}},
+      // Mode Switcher Tabs
+      c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"6px",padding:"10px 16px 0"}},
+        [["morning","☀️ Morning"],["midday","🌤️ Midday"],["bedtime","🌙 Bedtime"]].map(([id,lbl])=>c.createElement("button",{
+          key:id,type:"button",onClick:()=>setMode(id),
+          className:"font-chalk-body text-xs font-bold py-1.5 rounded-xl",
+          style:{border:`1.5px solid ${mode===id?(id==="bedtime"?"#90cdf4":"var(--yellow)"):"rgb(var(--chalk-rgb) / .2)"}`,background:mode===id?(id==="bedtime"?"rgb(144 205 244 / .16)":"rgb(var(--yellow-rgb) / .16)"):"rgb(0 0 0 / .24)",color:mode===id?(id==="bedtime"?"#90cdf4":"var(--yellow)"):"var(--chalk)"}
+        },lbl))
+      ),
+      // Scrollable Body
+      c.createElement("div",{className:"overflow-y-auto px-4 sm:px-5 py-3.5 space-y-3"},
+        // Inline Section Toggles Drawer
+        showCfg&&c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-2",style:{borderColor:"rgb(var(--yellow-rgb) / .5)"}},
+          c.createElement("div",{className:"flex items-center justify-between"},
+            c.createElement("span",{className:"font-chalk-body text-xs uppercase font-bold tracking-wider text-[#f6e05e]"},"Show / Hide Brief Sections"),
+            c.createElement("button",{type:"button",onClick:()=>setShowCfg(!1),className:"font-chalk-body text-xs text-[#90cdf4] font-bold"},"Done")
+          ),
+          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"6px"}},
+            __CHALKED_BRIEF_SECTION_META.map(([k,lbl])=>{
+              let on=!!sec[k];
+              return c.createElement("button",{key:k,type:"button",onClick:()=>toggleSec(k),className:"font-chalk-body text-xs font-bold px-2.5 py-2 rounded-xl text-left flex items-center justify-between gap-1",style:{border:`1.5px solid ${on?"#4ade80":"rgb(var(--chalk-rgb) / .18)"}`,background:on?"rgb(74 222 128 / .14)":"rgb(0 0 0 / .26)",color:on?"#4ade80":"rgb(var(--chalk-rgb) / .55)"}},
+                c.createElement("span",{className:"truncate"},lbl),
+                c.createElement("span",null,on?"ON":"OFF")
+              );
+            })
+          )
+        ),
+        // Bedtime Today's Recap Card
+        isBed&&sec.bedtime&&c.createElement("div",{className:"chalk-card rounded-2xl p-4 space-y-2.5",style:{borderColor:"rgb(144 205 244 / .5)",background:"linear-gradient(145deg,rgb(144 205 244 / .14),rgb(13 24 34 / .94))"}},
+          c.createElement("div",{className:"flex items-center gap-3"},
+            __chalkedBriefMascotSvgEl(v5.avatarKit,mode,bat,v5.base==="female"),
+            c.createElement("div",{className:"min-w-0 flex-1 space-y-1"},
+              c.createElement("div",{className:"font-chalk-body text-xs uppercase font-bold tracking-wider text-[#90cdf4]"},"Tonight's Recap"),
+              c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-tight"},liftedToday?`${todayWks.length} Workout${todayWks.length>1?"s":""} Complete!`:"Active Recovery Day"),
+              c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/80"},verdict)
+            )
+          ),
+          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"8px"}},
+            c.createElement("div",{className:"rounded-xl p-2 text-center",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(var(--chalk-rgb) / .12)"}},
+              c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},"Volume"),
+              c.createElement("div",{className:"font-chalk-heading text-base text-[#f6e05e]"},todayVol>0?`${todayVol.toLocaleString()} lb`:"0 lb")
+            ),
+            c.createElement("div",{className:"rounded-xl p-2 text-center",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(var(--chalk-rgb) / .12)"}},
+              c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},"New Badges"),
+              c.createElement("div",{className:"font-chalk-heading text-base",style:{color:"#4ade80"}},String(todayPrs))
+            ),
+            c.createElement("div",{className:"rounded-xl p-2 text-center",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(var(--chalk-rgb) / .12)"}},
+              c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},"Tomorrow"),
+              c.createElement("div",{className:"font-chalk-heading text-base text-[#90cdf4] truncate"},splitName)
+            )
+          ),
+          (K.briefStreakSaver!==!1&&ps.doneThisWeek<ps.weeklyGoal)&&c.createElement("div",{className:"rounded-xl px-3 py-2 font-chalk-body text-xs",style:{background:"rgb(246 224 94 / .12)",border:"1px dashed rgb(246 224 94 / .45)",color:"var(--yellow)"}},`🔥 Streak Saver: ${Math.max(1,ps.weeklyGoal-ps.doneThisWeek)} session${ps.weeklyGoal-ps.doneThisWeek>1?"s":""} left to hit your weekly goal!`)
+        ),
+        // Recovery Hero Card (with Mascot Host on Morning/Midday)
+        sec.recovery&&c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 flex flex-wrap sm:flex-nowrap items-center gap-3",style:{borderColor:stBorder,background:`linear-gradient(145deg,${stBg},rgb(13 31 22 / .94))`}},
+          !isBed&&__chalkedBriefMascotSvgEl(v5.avatarKit,mode,bat,v5.base==="female"),
+          c.createElement("div",{className:"relative shrink-0 mx-auto sm:mx-0",style:{width:"82px",height:"82px"}},
+            c.createElement("svg",{width:"82",height:"82",viewBox:"0 0 96 96",style:{transform:"rotate(-90deg)"}},
               c.createElement("circle",{cx:"48",cy:"48",r:"40",fill:"none",stroke:"rgb(var(--chalk-rgb) / .16)",strokeWidth:"8"}),
               c.createElement("circle",{cx:"48",cy:"48",r:"40",fill:"none",stroke:stCol,strokeWidth:"8",strokeLinecap:"round",strokeDasharray:String(circ.toFixed(2)),strokeDashoffset:dashOff})
             ),
             c.createElement("div",{className:"absolute inset-0 flex flex-col items-center justify-center"},
-              c.createElement("span",{className:"font-chalk-heading text-3xl leading-none",style:{color:stCol}},String(bat)),
-              c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/65 leading-tight"},"/100")
+              c.createElement("span",{className:"font-chalk-heading text-2xl leading-none",style:{color:stCol}},String(bat)),
+              c.createElement("span",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65 leading-tight"},"/100")
             )
           ),
-          c.createElement("div",{className:"min-w-0 flex-1 space-y-2.5 text-center sm:text-left"},
+          c.createElement("div",{className:"min-w-0 flex-1 space-y-2 text-center sm:text-left"},
             c.createElement("div",{className:"flex items-center justify-center sm:justify-start gap-2 flex-wrap"},
-              c.createElement("span",{className:"font-chalk-heading text-xl text-[#f3f4ef] leading-none"},"Body Battery"),
+              c.createElement("span",{className:"font-chalk-heading text-lg text-[#f3f4ef] leading-none"},"Body Battery"),
               c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full font-bold",style:{background:stBg,color:stCol}},stLabel)
             ),
-            c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"8px"}},
-              c.createElement("div",{className:"rounded-xl px-2 py-1.5",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(var(--chalk-rgb) / .14)"}},
-                c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55"},"Sleep"),
-                c.createElement("div",{className:"font-chalk-heading text-base text-[#90cdf4] truncate"},sleepStr)
+            c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"6px"}},
+              c.createElement("div",{className:"rounded-xl px-1.5 py-1",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(var(--chalk-rgb) / .14)"}},
+                c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},"Sleep"),
+                c.createElement("div",{className:"font-chalk-heading text-sm text-[#90cdf4] truncate"},sleepStr)
               ),
-              c.createElement("div",{className:"rounded-xl px-2 py-1.5",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(var(--chalk-rgb) / .14)"}},
-                c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55"},"RHR"),
-                c.createElement("div",{className:"font-chalk-heading text-base text-[#feb2b2] truncate"},rhrStr)
+              c.createElement("div",{className:"rounded-xl px-1.5 py-1",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(var(--chalk-rgb) / .14)"}},
+                c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},"RHR"),
+                c.createElement("div",{className:"font-chalk-heading text-sm text-[#feb2b2] truncate"},rhrStr)
               ),
-              c.createElement("div",{className:"rounded-xl px-2 py-1.5",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(var(--chalk-rgb) / .14)"}},
-                c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/55"},"HRV"),
-                c.createElement("div",{className:"font-chalk-heading text-base truncate",style:{color:stCol}},hrvStr)
+              c.createElement("div",{className:"rounded-xl px-1.5 py-1",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(var(--chalk-rgb) / .14)"}},
+                c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55"},"HRV"),
+                c.createElement("div",{className:"font-chalk-heading text-sm truncate",style:{color:stCol}},hrvStr)
               )
             ),
-            c.createElement("p",{className:"font-chalk-body text-xs sm:text-sm text-[#f3f4ef]/90 leading-snug"},verdict)
+            !isBed&&c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/88 leading-snug"},verdict)
           )
         ),
-        // 2-Card Summary Grid
-        c.createElement("div",{className:"fold-brief-grid"},
-          // Card 1: Today's Next Workout
-          c.createElement("div",{className:"chalk-card rounded-2xl p-4 flex flex-col justify-between gap-3",style:{borderColor:isLow?"rgb(254 178 178 / .5)":"rgb(var(--yellow-rgb) / .45)"}},
-            c.createElement("div",{className:"space-y-2"},
+        // 10-Second Vibe Check-In
+        sec.vibe&&c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-2"},
+          c.createElement("div",{className:"flex items-center justify-between"},
+            c.createElement("span",{className:"font-chalk-body text-xs uppercase font-bold tracking-wider text-[#f6e05e]"},"Quick Vibe Check-In"),
+            vibe&&c.createElement("span",{className:"font-chalk-body text-[11px] text-[#4ade80] font-bold"},"Saved for today ✓")
+          ),
+          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"6px"}},
+            vibeOpts.map(([id,lbl])=>c.createElement("button",{key:id,type:"button",onClick:()=>{__chalkedBriefSetVibe(id);toast&&toast(`Vibe set: ${lbl}`)},className:"font-chalk-body text-[11px] font-bold py-2 px-1 rounded-xl",style:{border:`1.5px solid ${vibe===id?"var(--yellow)":"rgb(var(--chalk-rgb) / .2)"}`,background:vibe===id?"rgb(var(--yellow-rgb) / .18)":"rgb(0 0 0 / .24)",color:vibe===id?"var(--yellow)":"var(--chalk)"}},lbl))
+          )
+        ),
+        // Muscle Readiness Snapshot
+        sec.muscles&&c.createElement("div",{className:"chalk-card rounded-2xl p-3 space-y-2"},
+          c.createElement("div",{className:"font-chalk-body text-xs uppercase font-bold tracking-wider text-[#90cdf4]"},"Muscle Readiness"),
+          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:"6px"}},
+            muscles.map(m=>{
+              let mc=m.pct>=85?"#4ade80":(m.pct>=60?"#f6e05e":"#feb2b2");
+              return c.createElement("div",{key:m.name,className:"rounded-xl py-1.5 px-1 text-center",style:{background:"rgb(0 0 0 / .26)",border:`1px solid rgb(var(--chalk-rgb) / .12)`}},
+                c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/70 truncate"},m.name),
+                c.createElement("div",{className:"font-chalk-heading text-sm",style:{color:mc}},`${m.pct}%`)
+              );
+            })
+          )
+        ),
+        // 2-Card Summary Grid (Game Plan + Crew/Crates/Raid)
+        ((sec.plan&&!smartQuiet)||showRightCard)&&c.createElement("div",{className:"fold-brief-grid"},
+          (sec.plan&&!smartQuiet)&&c.createElement("div",{className:"chalk-card rounded-2xl p-4 flex flex-col justify-between gap-3",style:{borderColor:(isLow||isBed)?"rgb(254 178 178 / .45)":"rgb(var(--yellow-rgb) / .45)"}},
+            c.createElement("div",{className:"space-y-1.5"},
               c.createElement("div",{className:"flex items-center justify-between gap-2"},
-                c.createElement("span",{className:"font-chalk-body text-xs uppercase font-bold tracking-wider",style:{color:isLow?"#feb2b2":"var(--yellow)"}},"Today's Next Workout"),
-                c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full font-bold",style:{background:stBg,color:stCol}},isLow?"Rest Suggested":stLabel)
+                c.createElement("span",{className:"font-chalk-body text-xs uppercase font-bold tracking-wider",style:{color:isBed?"#90cdf4":(isLow?"#feb2b2":"var(--yellow)")}},isBed?"Wind-Down Action":"Today's Game Plan"),
+                c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full font-bold",style:{background:stBg,color:stCol}},isBed?"Sleep Prep":(isLow?"Rest Suggested":stLabel))
               ),
-              c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-tight"},isLow?"15m Sauna / Recovery":splitName),
-              c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/80 leading-relaxed"},isLow?`Energy is dipping (${bat}/100). Swap ${splitName} for a 15-min Sauna session or easy recovery to bounce back stronger tomorrow.`:(isCharged?"High energy reserve today — normal volume or a top-set PR push looks great!":"Moderate energy overnight. Stick to crisp form, clean reps, and normal rest intervals."))
+              c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f3f4ef] leading-tight"},isBed?"15m Sauna / Wind Down":(isLow?"15m Sauna / Recovery":splitName)),
+              c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/78"},isBed?"A short sauna or light stretch before bed helps drop resting heart rate overnight.":(isLow?`Energy is ${bat}/100. Swap ${splitName} for a light recovery session today.`:`Planned split ready to go — ${isCharged?"great day to push a top set PR!":"stick to clean form and steady reps."}`))
             ),
             c.createElement("div",{className:"space-y-1.5"},
-              isLow
-                ?c.createElement(c.Fragment,null,
-                  c.createElement("button",{type:"button",onClick:()=>{setOpen(!1);onStartSauna&&onStartSauna()},style:{width:"100%",padding:"10px 12px",borderRadius:"12px",background:"#feb2b2",color:"#1a1114",fontFamily:"'Schoolbell',cursive",fontWeight:"800",fontSize:"14px"}},"🧖 Start Sauna Recovery"),
-                  c.createElement("button",{type:"button",onClick:()=>{setOpen(!1);onStartWorkout&&onStartWorkout()},className:"w-full text-center font-chalk-body text-xs text-[#f3f4ef]/65 underline py-1"},`Or run ${splitName} anyway`)
-                )
-                :c.createElement("button",{type:"button",onClick:()=>{setOpen(!1);onStartWorkout&&onStartWorkout()},style:{width:"100%",padding:"10px 12px",borderRadius:"12px",background:"var(--yellow)",color:"#142019",fontFamily:"'Schoolbell',cursive",fontWeight:"800",fontSize:"14px"}},`▶ Start ${splitName}`)
+              (isLow||isBed)
+                ?c.createElement("button",{type:"button",onClick:()=>{setOpen(!1);onStartSauna&&onStartSauna()},style:{width:"100%",padding:"10px 12px",borderRadius:"12px",background:isBed?"#90cdf4":"#feb2b2",color:"#142019",fontFamily:"'Schoolbell',cursive",fontWeight:"800",fontSize:"14px"}},isBed?"🧖 Start Wind-Down Sauna":"🧖 Start Sauna Recovery")
+                :c.createElement("button",{type:"button",onClick:()=>{setOpen(!1);onStartWorkout&&onStartWorkout()},style:{width:"100%",padding:"10px 12px",borderRadius:"12px",background:"var(--yellow)",color:"#142019",fontFamily:"'Schoolbell',cursive",fontWeight:"800",fontSize:"14px"}},`▶ Start ${splitName}`),
+              isLow&&!isBed&&c.createElement("button",{type:"button",onClick:()=>{setOpen(!1);onStartWorkout&&onStartWorkout()},className:"w-full text-center font-chalk-body text-xs text-[#f3f4ef]/65 underline py-0.5"},`Or run ${splitName} anyway`)
             )
           ),
-          // Card 2: Crew & My Gym Pulse
-          c.createElement("div",{className:"chalk-card rounded-2xl p-4 flex flex-col justify-between gap-3",style:{borderColor:"rgb(var(--blue-rgb) / .42)"}},
+          showRightCard&&c.createElement("div",{className:"chalk-card rounded-2xl p-4 flex flex-col justify-between gap-2.5",style:{borderColor:"rgb(var(--blue-rgb) / .42)"}},
             c.createElement("div",{className:"space-y-2.5"},
               c.createElement("div",{className:"flex items-center justify-between gap-2"},
-                c.createElement("span",{className:"font-chalk-body text-xs uppercase font-bold tracking-wider text-[#90cdf4]"},"Crew & My Gym Pulse"),
+                c.createElement("span",{className:"font-chalk-body text-xs uppercase font-bold tracking-wider text-[#90cdf4]"},"Crew & My Gym"),
                 c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-full font-bold",style:{background:"rgb(255 107 0 / .22)",color:"#ffbe0b"}},`Lv.${lvInfo.level||1}`)
               ),
-              c.createElement("button",{type:"button",onClick:()=>{setOpen(!1);window.dispatchEvent(new CustomEvent("chalked-open-mygym",{detail:{tab:"crates"}}))},className:"w-full text-left rounded-xl p-2.5 flex items-center gap-3",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(255 107 0 / .38)"}},
-                __chalkedV5CrateSvgEl(42,cratesCnt>0,!1),
+              sec.crates&&c.createElement("button",{type:"button",onClick:()=>{setOpen(!1);window.dispatchEvent(new CustomEvent("chalked-open-mygym",{detail:{tab:"crates"}}))},className:"w-full text-left rounded-xl p-2 flex items-center gap-2.5",style:{background:"rgb(0 0 0 / .28)",border:"1px solid rgb(255 107 0 / .38)"}},
+                __chalkedV5CrateSvgEl(38,cratesCnt>0,!1),
                 c.createElement("div",{className:"min-w-0 flex-1"},
-                  c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},cratesCnt>0?`${cratesCnt} PR Supply Crate${cratesCnt>1?"s":""} Ready!`:"PR Supply Crates"),
-                  c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/70"},cratesCnt>0?"Tap to open in My Gym":`${v5.wkProg||0}/5 workouts toward next crate`)
+                  c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f6e05e]"},cratesCnt>0?`${cratesCnt} PR Crate${cratesCnt>1?"s":""} Ready!`:"PR Supply Crates"),
+                  c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/68"},cratesCnt>0?"Tap to open in My Gym":`${v5.wkProg||0}/5 workouts to next crate`)
                 )
               ),
-              c.createElement("div",{className:"space-y-2 font-chalk-body text-xs"},
-                c.createElement("div",{className:"flex items-center justify-between"},
-                  c.createElement("span",{className:"text-[#f3f4ef]/80"},"🎯 Weekly Goal"),
-                  c.createElement("span",{className:"font-bold",style:{color:"#4ade80"}},`${ps.doneThisWeek}/${ps.weeklyGoal} sessions`)
+              sec.streak&&c.createElement("div",{className:"flex items-center justify-between font-chalk-body text-xs"},
+                c.createElement("span",{className:"text-[#f3f4ef]/80"},"🎯 Weekly Goal"),
+                c.createElement("span",{className:"font-bold",style:{color:"#4ade80"}},`${ps.doneThisWeek}/${ps.weeklyGoal} sessions`)
+              ),
+              sec.crew&&c.createElement("button",{type:"button",onClick:()=>{setOpen(!1);window.dispatchEvent(new Event("chalked-open-crew"))},className:"w-full flex items-center justify-between font-chalk-body text-xs text-left"},
+                c.createElement("span",{className:"text-[#f3f4ef]/80"},"🤝 Gym Crew Live"),
+                c.createElement("span",{className:"font-bold",style:{color:liveFriends>0?"#4ade80":"#90cdf4"}},liveFriends>0?`${liveFriends} Lifting ›`:"Open Crew ›")
+              ),
+              sec.raid&&c.createElement("div",{className:"space-y-1"},
+                c.createElement("div",{className:"flex items-center justify-between gap-2 font-chalk-body text-xs"},
+                  c.createElement("span",{className:"text-[#f3f4ef]/80 truncate"},raidTitle),
+                  c.createElement("span",{className:"font-bold shrink-0",style:{color:"#feb2b2"}},raidRight)
                 ),
-                c.createElement("div",{className:"space-y-1"},
-                  c.createElement("div",{className:"flex items-center justify-between gap-2"},
-                    c.createElement("span",{className:"text-[#f3f4ef]/80 truncate"},raidTitle),
-                    c.createElement("span",{className:"font-bold shrink-0",style:{color:"#feb2b2"}},raidRight)
-                  ),
-                  c.createElement("div",{className:"w-full h-2 rounded-full overflow-hidden",style:{background:"rgb(0 0 0 / .36)"}},
-                    c.createElement("div",{style:{width:`${raidBarPct}%`,height:"100%",borderRadius:"999px",background:raidBarBg}})
-                  )
+                c.createElement("div",{className:"w-full h-2 rounded-full overflow-hidden",style:{background:"rgb(0 0 0 / .36)"}},
+                  c.createElement("div",{style:{width:`${raidBarPct}%`,height:"100%",borderRadius:"999px",background:raidBarBg}})
                 )
               )
             )
@@ -11494,15 +11769,15 @@ function __ChalkedMorningBriefModal({history:st,badges:ve,settings:K,curSplit:t,
         // Bottom Row
         c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}},
           c.createElement("button",{type:"button",onClick:()=>{setOpen(!1);window.dispatchEvent(new CustomEvent("chalked-open-health",{detail:{tab:"recovery"}}))},style:{padding:"10px 12px",borderRadius:"12px",background:"rgb(var(--blue-rgb) / .14)",border:"1.5px solid rgb(var(--blue-rgb) / .5)",color:"var(--blue)",fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"14px"}},"Open Health Hub"),
-          c.createElement("button",{type:"button",onClick:()=>{__chalkedBriefDismissToday();setOpen(!1);toast&&toast("Brief done for today — back tomorrow!")},style:{padding:"10px 12px",borderRadius:"12px",background:"rgb(var(--chalk-rgb) / .08)",border:"1.5px dashed rgb(var(--chalk-rgb) / .32)",color:"var(--chalk)",fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"14px"}},"Done for Today")
+          c.createElement("button",{type:"button",onClick:()=>{__chalkedBriefDismissToday(slotId);setOpen(!1);toast&&toast("Brief done for today!")},style:{padding:"10px 12px",borderRadius:"12px",background:"rgb(var(--chalk-rgb) / .08)",border:"1.5px dashed rgb(var(--chalk-rgb) / .32)",color:"var(--chalk)",fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"14px"}},"Done for Today")
         )
       )
     )
   );
 }
 function __ChalkedWhatsNewV5Modal(){
-  let[open,setOpen]=L(()=>{try{return!Al("chalked_seen_v530",!1)}catch{return!1}});
-  let dismiss=()=>{try{Pl("chalked_seen_v530",!0)}catch{}setOpen(!1)};
+  let[open,setOpen]=L(()=>{try{return!Al("chalked_seen_v540",!1)}catch{return!1}});
+  let dismiss=()=>{try{Pl("chalked_seen_v540",!0)}catch{}setOpen(!1)};
   if(!open)return null;
   return c.createElement("div",{role:"dialog","aria-label":"Chalked 5.0 The Big Update",className:"fixed inset-0 flex items-center justify-center p-4",style:{zIndex:95,background:"rgb(5 10 8 / .84)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)"}},
     c.createElement("div",{className:"chalkboard-surface w-full max-w-md rounded-3xl p-5 space-y-3.5 chalk-lava-frame",style:{border:"2px solid #ff6b00",maxHeight:"90vh",overflowY:"auto"}},
@@ -11514,7 +11789,7 @@ function __ChalkedWhatsNewV5Modal(){
         __chalkedV5CrateSvgEl(66,!0,!1),
         c.createElement("div",null,
           c.createElement("h2",{className:"font-chalk-heading text-3xl text-[#f6e05e] leading-tight"},"Chalked 5.0 Is Here!"),
-          c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] mt-0.5"},"v5.3.0 • My Gym Overhaul, 41 Room Loot Items, Mythic Merge & Sauna HR")
+          c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] mt-0.5"},"v5.4.0 • Custom Multi-Briefings (Morning / Midday / Before Bed)")
         )
       ),
       c.createElement("ul",{className:"space-y-2 font-chalk-body text-sm text-[#f3f4ef]/90"},
@@ -12998,7 +13273,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
   if(__totRaidDmg>0&&window.ChalkedNative.crewDealRaidDamage){
     window.ChalkedNative.crewDealRaidDamage(__totRaidDmg);
   }
-}catch{}})()),(window.ChalkedNative&&window.ChalkedNative.hcSyncWorkout&&K.healthConnect!==!1&&window.ChalkedNative.hcSyncWorkout(JSON.stringify(p))),(()=>{let nh=[p,...st].slice(0,200),baseNb={...n,[t]:n[t].map(z=>({...z,sets:z.sets.map(O=>({...O,last:O.completed?(z.cardioMode?`${O.mins||0}m${O.dist?" • "+O.dist:""}`:`${O.weight||0} × ${O.reps||0}`):O.last,completed:!1}))}))},nb=K.autoFillLast!==!1?__chalkedSyncBoardFromHistory(baseNb,nh,!1).board:baseNb;if(window.ChalkedNative&&window.ChalkedNative.autoSaveBackup){try{let nl={...l,[t]:{date:s,completedSets:me.done,totalVolume:me.vol}},nv={...ve};S.forEach(O=>{nv[O.id]=s});window.ChalkedNative.autoSaveBackup(JSON.stringify({app:"chalked",version:1,savedAt:Date.now(),board:nb,history:nh,lastPerformed:nl,badges:nv,settings:K},null,1))}catch{}}a(b=>({...b,[t]:{date:s,completedSets:me.done,totalVolume:me.vol}}));u(nb)})(),f(b=>({...b,active:!1,remaining:0})),k(p),m({running:!1,elapsed:0,sinceSet:0})},up=()=>{m({running:!1,elapsed:0,sinceSet:0}),u(s=>({...s,[t]:s[t].map(p=>({...p,sets:p.sets.map(x=>({...x,completed:!1}))}))})),f(s=>({...s,active:!1,remaining:0}))},ip=s=>{let p=s.goalReps||Il(s.type);for(let x of st){let S=(x.exercises||[]).find(Ut=>Ut.name===s.name);if(!S)continue;let b=S.sets.filter(Ut=>!Ut.warmup),z=b.length?Math.max(...b.map(Ut=>parseFloat(Ut.weight)||0)):0;if(z<=0)continue;let D=b.filter(Ut=>(parseFloat(Ut.weight)||0)===z).every(Ut=>(parseFloat(Ut.reps)||0)>=p),W=s.type==="compound"?5:2.5;return{weight:D?z+W:z,reps:p,up:D,from:z,date:x.date}}return null},cp=(s,p)=>ea(s.id,x=>x.map(S=>S.warmup||S.completed?S:{...S,weight:String(p.weight),reps:String(p.reps)}));ht(()=>{let isC=__chalkedIsCardioSplit(t,n[t]);if(window.__chalkedIsCardioSplit!==isC){window.__chalkedIsCardioSplit=isC;window.dispatchEvent(new Event("chalked-visual-pref"))}},[t,n]);let liveRef=Yi({on:!1,sp:""});ht(()=>{if(!window.ChalkedNative||!window.ChalkedNative.crewSetLive||!K.crewName||K.crewShare===!1)return;let want=!!M.running,sp=t||"Workout";if(want&&(!liveRef.current.on||liveRef.current.sp!==sp)){liveRef.current={on:!0,sp};try{window.ChalkedNative.crewSetLive(sp,!0)}catch{}}else if(!want&&liveRef.current.on){liveRef.current={on:!1,sp:""};try{window.ChalkedNative.crewSetLive("",!1)}catch{}}},[M.running,t,K.crewName,K.crewShare]);ht(()=>{let onSp=ev=>{let sp=ev&&ev.detail&&ev.detail.split;if(sp&&Object.prototype.hasOwnProperty.call(n,sp)){e(sp);setHomeView(!1)}};window.addEventListener("chalked-open-split",onSp);return()=>window.removeEventListener("chalked-open-split",onSp)},[n]);ht(()=>{
+}catch{}})()),(window.ChalkedNative&&window.ChalkedNative.hcSyncWorkout&&K.healthConnect!==!1&&window.ChalkedNative.hcSyncWorkout(JSON.stringify(p))),(()=>{let nh=[p,...st].slice(0,200),baseNb={...n,[t]:n[t].map(z=>({...z,sets:z.sets.map(O=>({...O,last:O.completed?(z.cardioMode?`${O.mins||0}m${O.dist?" • "+O.dist:""}`:`${O.weight||0} × ${O.reps||0}`):O.last,completed:!1}))}))},nb=K.autoFillLast!==!1?__chalkedSyncBoardFromHistory(baseNb,nh,!1).board:baseNb;if(window.ChalkedNative&&window.ChalkedNative.autoSaveBackup){try{let nl={...l,[t]:{date:s,completedSets:me.done,totalVolume:me.vol}},nv={...ve};S.forEach(O=>{nv[O.id]=s});window.ChalkedNative.autoSaveBackup(JSON.stringify({app:"chalked",version:1,savedAt:Date.now(),board:nb,history:nh,lastPerformed:nl,badges:nv,settings:K},null,1))}catch{}}a(b=>({...b,[t]:{date:s,completedSets:me.done,totalVolume:me.vol}}));u(nb)})(),f(b=>({...b,active:!1,remaining:0})),k(p),m({running:!1,elapsed:0,sinceSet:0})},up=()=>{m({running:!1,elapsed:0,sinceSet:0}),u(s=>({...s,[t]:s[t].map(p=>({...p,sets:p.sets.map(x=>({...x,completed:!1}))}))})),f(s=>({...s,active:!1,remaining:0}))},ip=s=>{let p=s.goalReps||Il(s.type);for(let x of st){let S=(x.exercises||[]).find(Ut=>Ut.name===s.name);if(!S)continue;let b=S.sets.filter(Ut=>!Ut.warmup),z=b.length?Math.max(...b.map(Ut=>parseFloat(Ut.weight)||0)):0;if(z<=0)continue;let D=b.filter(Ut=>(parseFloat(Ut.weight)||0)===z).every(Ut=>(parseFloat(Ut.reps)||0)>=p),W=s.type==="compound"?5:2.5;return{weight:D?z+W:z,reps:p,up:D,from:z,date:x.date}}return null},cp=(s,p)=>ea(s.id,x=>x.map(S=>S.warmup||S.completed?S:{...S,weight:String(p.weight),reps:String(p.reps)}));ht(()=>{let isC=__chalkedIsCardioSplit(t,n[t]);if(window.__chalkedIsCardioSplit!==isC){window.__chalkedIsCardioSplit=isC;window.dispatchEvent(new Event("chalked-visual-pref"))}},[t,n]);let liveRef=Yi({on:!1,sp:""});ht(()=>{if(!window.ChalkedNative||!window.ChalkedNative.crewSetLive||!K.crewName||K.crewShare===!1)return;let want=!!M.running,sp=t||"Workout";if(want&&(!liveRef.current.on||liveRef.current.sp!==sp)){liveRef.current={on:!0,sp};try{window.ChalkedNative.crewSetLive(sp,!0)}catch{}}else if(!want&&liveRef.current.on){liveRef.current={on:!1,sp:""};try{window.ChalkedNative.crewSetLive("",!1)}catch{}}},[M.running,t,K.crewName,K.crewShare]);ht(()=>{let onSp=ev=>{let sp=ev&&ev.detail&&ev.detail.split;if(sp&&Object.prototype.hasOwnProperty.call(n,sp)){e(sp);setHomeView(!1)}};window.addEventListener("chalked-open-split",onSp);let onSa=()=>setSaunaOpen(!0);window.addEventListener("chalked-open-sauna",onSa);return()=>{window.removeEventListener("chalked-open-split",onSp);window.removeEventListener("chalked-open-sauna",onSa)}},[n]);ht(()=>{
   let pushW=()=>{
     if(!window.ChalkedNative||!window.ChalkedNative.updateWidget)return;
     try{
@@ -13070,7 +13345,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       })()
     )
   );
-})),c.createElement("input",{type:"text",maxLength:200,value:s.note||"",onChange:b=>fu(s.id,"note",b.target.value),placeholder:"Add a note (form cues, seat height\u2026)","aria-label":`Note for ${s.name}`,className:"chalk-input w-full rounded px-2 py-1.5 mt-3 font-chalk-body text-base placeholder:text-[#f3f4ef]/30"}),c.createElement("div",{className:"mt-3 flex items-center justify-between gap-4"},c.createElement("button",{type:"button",onClick:()=>Fh(s.id),className:"inline-flex items-center gap-1.5 font-chalk-body text-base text-[#90cdf4] hover:text-[#f6e05e] transition-colors"},c.createElement(Q,{d:U.plus}),c.createElement("span",null,"Add Set")),s.sets.some((x,xi)=>!x.completed&&!!__chalkedGetLastSetFor(s.name,xi,x,s.sets,st))&&c.createElement("button",{type:"button",onClick:()=>{if(K.vibrate&&navigator.vibrate)try{navigator.vibrate(12)}catch{}ea(s.id,b=>b.map((x,xi)=>{if(x.completed)return x;let lp=__chalkedGetLastSetFor(s.name,xi,x,b,st);return lp?{...x,weight:lp.weight,reps:lp.reps,last:lp.label}:x}));Ml("Loaded last performed weight & reps")},className:"inline-flex items-center gap-1 font-chalk-body text-sm transition-colors",style:{color:"var(--blue)"}},"Use Last"),s.sets.length>1&&c.createElement("button",{type:"button",onClick:()=>ea(s.id,b=>b.length>1?b.slice(0,-1):b),"aria-label":`Remove set from ${s.name}`,className:"inline-flex items-center gap-1.5 font-chalk-body text-base text-[#feb2b2]/80 hover:text-[#feb2b2] transition-colors"},c.createElement(Q,{d:U.minus}),c.createElement("span",null,"Remove Set"))))}),ke.length===0&&c.createElement("p",{className:"font-chalk-body text-lg text-[#f3f4ef]/60 text-center py-8"},"Nothing on the board yet. Add an exercise from the library to get started."),__chalkedIsCardioSplit(t,ke)?c.createElement("button",{type:"button",onClick:()=>setCardioLibOpen(!0),style:{borderColor:"rgb(var(--blue-rgb) / .5)",color:"var(--blue)"},className:"w-full py-3.5 rounded-xl border-2 border-dashed hover:bg-[#90cdf4]/10 font-chalk-body text-base flex items-center justify-center gap-1.5 transition-colors"},c.createElement("span",null,"+ Add Cardio")):c.createElement("button",{type:"button",onClick:()=>A({mode:"add"}),className:"w-full py-3.5 rounded-xl border-2 border-dashed border-[#f6e05e]/40 hover:border-[#f6e05e]/80 text-[#f6e05e]/85 hover:text-[#f6e05e] font-chalk-body text-base flex items-center justify-center gap-1.5 transition-colors"},c.createElement(Q,{d:U.book,className:"w-5 h-5"}),c.createElement("span",null,"Add Lifting")),o?c.createElement("form",{onSubmit:Ih,className:"chalk-card rounded-xl p-4 sm:p-5 space-y-4"},c.createElement("div",{className:"flex items-center justify-between"},c.createElement("h3",{className:"font-chalk-heading text-2xl text-[#f6e05e]"},"Write New Exercise on Board"),c.createElement("button",{type:"button",onClick:()=>r(!1),"aria-label":"Close",className:"text-[#f3f4ef]/50 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-5 h-5"}))),c.createElement("div",{className:"flex flex-col sm:flex-row gap-3"},c.createElement("input",{type:"text",placeholder:"e.g., Cable Flyes",value:g,onChange:s=>N(s.target.value),autoFocus:!0,className:"flex-1 chalk-input rounded px-3 py-2 font-chalk-body text-lg placeholder:text-[#f3f4ef]/30"}),c.createElement("select",{value:h,onChange:s=>y(s.target.value),className:"chalk-input rounded px-3 py-2 font-chalk-body text-lg"},c.createElement("option",{value:"compound",className:"bg-[#0b2316]"},"Compound (2 min rest)"),c.createElement("option",{value:"isolation",className:"bg-[#0b2316]"},"Isolation (2 min rest)"))),c.createElement("div",{className:"flex justify-end gap-3"},c.createElement("button",{type:"button",onClick:()=>r(!1),className:"px-4 py-2 font-chalk-body text-base text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},"Cancel"),c.createElement("button",{type:"submit",className:"px-5 py-2 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e] font-chalk-body text-lg hover:bg-[#f6e05e]/25 transition-colors"},"Add to Board"))):c.createElement("button",{type:"button",onClick:()=>r(!0),className:"w-full py-3.5 rounded-xl border-2 border-dashed border-[#f3f4ef]/20 hover:border-[#90cdf4]/60 text-[#f3f4ef]/65 hover:text-[#90cdf4] font-chalk-body text-lg flex items-center justify-center gap-2 transition-colors"},c.createElement(Q,{d:U.plus,className:"w-5 h-5"}),c.createElement("span",null,"Add Custom Exercise")),c.createElement("div",{className:"pt-4 flex flex-col sm:flex-row items-center sm:items-end justify-between gap-3"},c.createElement("button",{type:"button",onClick:up,className:"w-full sm:w-auto px-4 py-2.5 rounded-lg border border-[#f3f4ef]/20 text-[#f3f4ef]/60 hover:text-[#feb2b2] hover:border-[#feb2b2]/40 font-chalk-body text-base flex items-center justify-center gap-2 transition-colors"},c.createElement(Q,{d:U.reset}),c.createElement("span",null,"Clear Checkmarks")),c.createElement("div",{className:"w-full sm:w-auto flex flex-col items-center sm:items-end gap-1 fold-hide-wide"},c.createElement("button",{type:"button",onClick:np,disabled:me.done===0,className:`w-full sm:w-auto px-7 py-3 rounded-xl font-chalk-heading text-2xl font-bold tracking-wide flex items-center justify-center gap-2 transition-all ${me.done>0?"bg-[#f6e05e] text-[#1a2421] hover:bg-[#f6e05e]/90":"bg-[#f3f4ef]/10 text-[#f3f4ef]/30 cursor-not-allowed"}`},c.createElement(Q,{d:U.award,className:"w-6 h-6"}),c.createElement("span",null,"Finish & Save Workout")))))),c.createElement(__ChalkedFoldSidekick,{exercises:ke,history:st,timer:i,setTimer:f,setPreset:tp,setExField:fu,stats:me,onFinish:np,prCount:Object.keys(oo.current||{}).length,toast:Ml,onApplyWeight:(exId,setId,val)=>{ea(exId,sets=>sets.map((s,idx)=>(setId?s.id===setId:idx===0)?{...s,weight:String(val)}:s))}}),c.createElement(__ChalkedRightCalcDrawer,{exercises:ke,toast:Ml,hidden:!!(cu||uo||no||fo||Ii),onApplyWeight:(exId,setId,val)=>{ea(exId,sets=>sets.map((s,idx)=>(setId?s.id===setId:idx===0)?{...s,weight:String(val)}:s))}}))),c.createElement(__ChalkedUpdateBanner,{toast:Ml}),c.createElement("div",{className:"fixed bottom-0 left-0 right-0 z-40",style:{paddingBottom:"env(safe-area-inset-bottom, 0px)"}},i.active&&c.createElement("div",{className:"bg-[#141d1a]/95 backdrop-blur-md border-t border-dashed border-[#f6e05e]/40 px-4 py-3 fold-hide-wide"},c.createElement("div",{className:"max-w-3xl mx-auto"},c.createElement("div",{className:"w-full h-1.5 bg-[#f3f4ef]/10 rounded-full overflow-hidden mb-2.5"},c.createElement("div",{className:"h-full bg-[#f6e05e] transition-all duration-1000 ease-linear",style:{width:`${hp}%`}})),c.createElement("div",{className:"flex items-center justify-between gap-3"},c.createElement("button",{type:"button",onClick:()=>window.dispatchEvent(new Event("chalked-open-breathe")),"aria-label":"Open breathing pacer",className:"flex items-center gap-3 min-w-0 text-left hover:opacity-90 active:scale-[0.99] transition-all"},c.createElement("div",{className:"font-chalk-heading text-3xl sm:text-4xl font-bold text-[#f6e05e] tabular-nums"},Gi(i.remaining)),c.createElement("div",{className:"min-w-0"},c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] uppercase tracking-wider"},"Rest Timer • Tap to breathe"),c.createElement("p",{className:"font-chalk-body text-sm sm:text-base text-[#f3f4ef]/80 truncate"},i.exerciseName))),c.createElement("div",{className:"flex items-center gap-2"},c.createElement("button",{type:"button",onClick:()=>f(s=>({...s,remaining:s.remaining+30,total:Math.max(s.total,s.remaining+30),endAt:s.endAt?s.endAt+3e4:s.endAt})),className:"px-3 py-1.5 rounded-lg border border-[#90cdf4]/40 text-[#90cdf4] hover:bg-[#90cdf4]/15 font-chalk-body text-base"},"+30s"),c.createElement("button",{type:"button",onClick:()=>f(s=>s.paused?{...s,paused:!1,endAt:Date.now()+s.remaining*1e3}:{...s,paused:!0}),"aria-label":i.paused?"Resume timer":"Pause timer",className:"p-2 rounded-lg border border-[#f6e05e]/40 text-[#f6e05e] hover:bg-[#f6e05e]/15"},c.createElement(Q,{d:i.paused?U.play:U.pause})),c.createElement("button",{type:"button",onClick:()=>f(s=>({...s,active:!1,remaining:0})),"aria-label":"Skip rest timer",className:"px-3 py-1.5 rounded-lg border border-[#feb2b2]/40 text-[#feb2b2] hover:bg-[#feb2b2]/15 font-chalk-body text-base flex items-center gap-1"},c.createElement(Q,{d:U.skip}),c.createElement("span",{className:"hidden sm:inline"},"Skip")))),c.createElement("div",{"data-testid":"presets",className:"flex items-center flex-wrap gap-1.5 mt-2 font-chalk-body text-sm text-[#f3f4ef]/60"},c.createElement("span",null,"Rest:"),[60,90,120,180].map(s=>c.createElement("button",{key:s,type:"button",onClick:()=>tp(s),"aria-label":`Set rest to ${Gi(s)}`,className:`px-2 py-0.5 rounded border ${i.total===s?"border-[#f6e05e] text-[#f6e05e]":"border-[#f3f4ef]/25 hover:border-[#f6e05e]/60"}`},Gi(s))),c.createElement("span",{className:"text-xs text-[#f3f4ef]/40 ml-1"},"saved for this lift")))),c.createElement("div",{className:"wood-ledge h-3 w-full"})),window.ChalkedNative&&window.ChalkedNative.hcGetStatus&&c.createElement(__ChalkedHealthListener,{toast:Ml}),!K.justChalk&&c.createElement(__ChalkedFxOverlay,{themeId:__chalkedEffectiveThemeId(K),settings:K}),!K.justChalk&&c.createElement(__ChalkedCrewNotifPill,{history:st,board:n,curSplit:t,badges:ve,settings:K,toast:Ml,modalOpen:!!(eo||lo||no||uo||w),hide:!!(to||Ii),workoutRunning:!!M.running}),c.createElement(__ChalkedBleHrModal,{settings:K,toast:Ml}),!K.justChalk&&c.createElement(__ChalkedCrewUrgentOverlay,{settings:K,toast:Ml,hide:!!(to||Ii)}),!K.justChalk&&c.createElement(__ChalkedMusicFloat,null),c.createElement(__ChalkedBossModal,{history:st,sessionVol:me.vol,settings:K}),c.createElement(__ChalkedCrewModal,{history:st,board:n,curSplit:t,badges:ve,settings:K,onSet:Ol,onImportSplit:(frName,spName,exList)=>{let title=go((frName==="Copy"?`${spName} Copy`:`${frName}'s ${spName}`).slice(0,24));let built=(exList||[]).map((x,xi)=>{if(x&&(x.cardioMode||x.type==="cardio")){let lib=__CHALKED_CARDIO_LIB.find(cIt=>cIt.name.toLowerCase()===String(x.name||"").toLowerCase())||{name:x.name||"Cardio",mode:x.cardioMode==="hiit"?"hiit":"steady",unit:"mi",defMins:"20",defDist:"2.0",defLvl:"1.0"};return __chalkedBuildCardioEx(lib,st)}let id=`crew-${Date.now()}-${xi}`;let cnt=Math.max(1,Math.min(6,Number(x.sets)||3));return{id,name:x.name,type:x.type||"compound",restSeconds:120,goalReps:Number(x.goalReps)||8,sets:__chalkedBuildSetsFromLast(id,String(x.name||"Exercise").slice(0,48),Number(x.goalReps)||8,st,n,K.autoFillLast,cnt)}});u(prev=>({...prev,[title]:built}));e(title);},toast:Ml}),c.createElement(__ChalkedHealthHubModal,{history:st,settings:K,onSet:Ol,toast:Ml,liveStats:me}),c.createElement(__ChalkedBreatheModal,{timer:i,setTimer:f,settings:K,onSet:Ol}),c.createElement(__ChalkedProfileModal,{history:st,badges:ve,settings:K,onSet:Ol,toast:Ml}),c.createElement(__ChalkedCardioLibModal,{open:cardioLibOpen,onClose:()=>setCardioLibOpen(!1),onOpenHiit:nm=>setHiitModal({title:nm||"HIIT Intervals"}),onOpenCindy:()=>setCindyOpen(!0),onPick:item=>{let ex=__chalkedBuildCardioEx(item,st);u(prev=>({...prev,[t]:[...(prev[t]||[]),ex]}));Ml(`Added ${item.name}`)}}),c.createElement(__ChalkedHiitModal,{open:!!hiitModal,title:(hiitModal&&hiitModal.title)||"HIIT Intervals",settings:K,onClose:()=>setHiitModal(null),onLogCardio:(info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||10),kcal=Math.max(20,Number(info.kcal)||Math.round(mins*13)),dmg=Number(info.raidDmg)||kcal*18,entry={id:`log-${Date.now()}`,date:dt,split:info.split||info.name||"Cardio",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:info.name||"Cardio",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Cardio",type:"cardio",cardioMode:info.cardioMode||"hiit",sets:[{mins:String(mins),dist:"",incline:info.summary||"",weight:"0",reps:"1"}]}]};Wa(b=>[entry,...b].slice(0,200));try{if(window.ChalkedNative&&window.ChalkedNative.crewDealRaidDamage&&dmg>0)window.ChalkedNative.crewDealRaidDamage(Math.round(dmg));if(window.ChalkedNative&&window.ChalkedNative.crewPublishPost&&K.crewName&&K.crewShare!==!1)window.ChalkedNative.crewPublishPost(JSON.stringify({kind:"workout",tag:"CARDIO LOGGED",split:entry.split,clearLive:!0,title:`Finished ${entry.split} — ${mins} min`,sub:`${info.summary||entry.cardioKind} • ~${kcal} kcal • -${dmg.toLocaleString()} lb Raid dmg`}));if(window.ChalkedNative&&window.ChalkedNative.hcSyncWorkout&&K.healthConnect!==!1)window.ChalkedNative.hcSyncWorkout(JSON.stringify(entry));}catch{}}),toast:Ml}),c.createElement(__ChalkedSaunaModal,{open:saunaOpen,onClose:()=>setSaunaOpen(!1),onLog:info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||1),kcal=Math.round(Number(info.kcal)||mins*4),rec={id:`log-${Date.now()}`,date:dt,split:info.name||"Sauna Session",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:"Sauna",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Sauna Session",type:"cardio",cardioMode:"sauna",sets:[{mins:String(mins),dist:"",incline:"",weight:"0",reps:"1"}]}]};Wa(prev=>[rec,...prev].slice(0,200));Ml(`Logged ${mins}m Sauna ✓`,!0)}}),c.createElement(__ChalkedDeadHangModal,{open:deadHangOpen,onClose:()=>setDeadHangOpen(!1),onLog:info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||1),kcal=Math.round(Number(info.kcal)||mins*5),rec={id:`log-${Date.now()}`,date:dt,split:info.name||"Dead Hang",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:"Dead Hang",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Dead Hang",type:"cardio",cardioMode:"deadhang",sets:[{mins:String(mins),dist:"",incline:"",weight:"0",reps:"1"}]}]};Wa(prev=>[rec,...prev].slice(0,200));Ml(`Logged ${info.name||"Dead Hang"} ✓`,!0)}}),c.createElement(__ChalkedCindyModal,{open:cindyOpen,settings:K,onClose:()=>setCindyOpen(!1),onLogCardio:(info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||10),kcal=Math.max(20,Number(info.kcal)||Math.round(mins*13)),dmg=Number(info.raidDmg)||kcal*18,entry={id:`log-${Date.now()}`,date:dt,split:info.split||info.name||"Cardio",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:info.name||"Cardio",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Cardio",type:"cardio",cardioMode:info.cardioMode||"hiit",sets:[{mins:String(mins),dist:"",incline:info.summary||"",weight:"0",reps:"1"}]}]};Wa(b=>[entry,...b].slice(0,200));try{if(window.ChalkedNative&&window.ChalkedNative.crewDealRaidDamage&&dmg>0)window.ChalkedNative.crewDealRaidDamage(Math.round(dmg));if(window.ChalkedNative&&window.ChalkedNative.crewPublishPost&&K.crewName&&K.crewShare!==!1)window.ChalkedNative.crewPublishPost(JSON.stringify({kind:"workout",tag:"CARDIO LOGGED",split:entry.split,clearLive:!0,title:`Finished ${entry.split} — ${mins} min`,sub:`${info.summary||entry.cardioKind} • ~${kcal} kcal • -${dmg.toLocaleString()} lb Raid dmg`}));if(window.ChalkedNative&&window.ChalkedNative.hcSyncWorkout&&K.healthConnect!==!1)window.ChalkedNative.hcSyncWorkout(JSON.stringify(entry));}catch{}}),toast:Ml}),c.createElement(__ChalkedReleaseNotesModal,{open:relNotesOpen,onClose:()=>setRelNotesOpen(!1)}),c.createElement(__ChalkedCardStudioModal,{history:st,theme:__chalkedEffectiveThemeId(K),toast:Ml}),c.createElement(__ChalkedFeedbackModal,{toast:Ml}),c.createElement(__ChalkedMyGymModal,{history:st,settings:K,toast:Ml}),c.createElement(__ChalkedMorningBriefModal,{history:st,badges:ve,settings:K,curSplit:t,onStartWorkout:()=>setHomeView(!1),onStartSauna:()=>{setHomeView(!1);setSaunaOpen(!0)},toast:Ml}),c.createElement(__ChalkedWhatsNewV5Modal,null),Ii&&c.createElement("div",{role:"dialog","aria-label":"Welcome to Chalked",className:"fixed inset-0 z-[65] chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"env(safe-area-inset-bottom, 0px)"}},c.createElement("div",{className:"max-w-md mx-auto px-5 py-8 text-center"},Ii==="start"?c.createElement(c.Fragment,null,c.createElement("div",{className:"flex justify-center"},c.createElement(Mh,null)),c.createElement("h1",{className:"font-chalk-heading text-5xl text-[#f6e05e] mt-2"},"Welcome to Chalked"),c.createElement("p",{className:"font-chalk-body text-lg text-[#f3f4ef]/80 mt-3"},"Your gym log, written in chalk. How do you want to start?"),c.createElement("div",{className:"mt-6 space-y-3"},c.createElement("button",{type:"button",onClick:Yh,className:"w-full py-3.5 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Start with the sample plan"),c.createElement("p",{className:"font-chalk-body text-sm text-[#f3f4ef]/55 -mt-1"},"Upper A/B and Lower A/B. You will set your own starting weights next."),c.createElement("button",{type:"button",onClick:jh,className:"w-full py-3 rounded-xl border-2 border-dashed border-[#f6e05e]/60 text-[#f6e05e] font-chalk-body text-lg"},"Start with a blank board"),c.createElement("button",{type:"button",onClick:()=>nc.current&&nc.current.click(),className:"w-full py-3 rounded-xl border border-dashed border-[#90cdf4]/50 text-[#90cdf4] font-chalk-body text-lg"},"Restore from a backup"),c.createElement("input",{ref:nc,type:"file",accept:".json,application/json",className:"hidden","aria-label":"Choose backup file to restore",onChange:s=>{let p=s.target.files&&s.target.files[0];p&&mo(p),s.target.value=""}}))):c.createElement(c.Fragment,null,c.createElement("h1",{className:"font-chalk-heading text-4xl text-[#f6e05e]"},"Your starting weights"),c.createElement("p",{className:"font-chalk-body text-base text-[#f3f4ef]/75 mt-2"},"Enter what you will lift today (lbs). You can change anything later."),c.createElement("div",{className:"mt-5 text-left space-y-5"},Object.entries(n).map(([s,p])=>c.createElement("div",{key:s},c.createElement("h2",{className:"font-chalk-heading text-2xl text-[#90cdf4] mb-1"},s),c.createElement("div",{className:"divide-y divide-[#f3f4ef]/10"},p.map(x=>c.createElement("label",{key:x.id,className:"flex items-center justify-between gap-3 py-2 font-chalk-body text-lg"},c.createElement("span",{className:"min-w-0 truncate"},x.name),c.createElement("input",{type:"number",inputMode:"decimal","aria-label":`Starting weight for ${x.name}`,value:Ia[x.id]===void 0?"":Ia[x.id],onChange:S=>so(b=>({...b,[x.id]:S.target.value})),className:"w-24 chalk-input rounded px-2 py-1.5 text-xl flex-shrink-0"}))))))),c.createElement("div",{className:"flex gap-3 mt-6"},c.createElement("button",{type:"button",onClick:()=>iu("start"),className:"flex-1 py-3 rounded-xl border border-[#f3f4ef]/30 text-[#f3f4ef]/70 font-chalk-body text-lg"},"Back"),c.createElement("button",{type:"button",onClick:Gh,className:"flex-[2] py-3 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Start training"))))),Fa&&c.createElement("div",{role:"status","data-testid":"undo",className:"fixed left-1/2 -translate-x-1/2 z-[62] flex items-center gap-3 pl-5 pr-2 py-2 rounded-xl border-2 border-dashed border-[#feb2b2]/70 bg-[#0b2316] font-chalk-body text-lg max-w-[92vw]",style:{top:"calc(4.25rem + env(safe-area-inset-top, 0px))"}},c.createElement("span",{className:"min-w-0 truncate"},Fa.text),c.createElement("button",{type:"button",onClick:()=>{let s=Fa;ec(null),s.fn()},className:"flex-shrink-0 px-3 py-1 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e] hover:bg-[#f6e05e]/25"},"Undo")),ta&&c.createElement("div",{role:"status",className:`fixed left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-xl border-2 border-dashed font-chalk-body text-lg text-center pointer-events-none max-w-[90vw] ${ta.pr?"border-[#f6e05e] bg-[#0b2316] text-[#f6e05e]":"border-[#90cdf4]/60 bg-[#0b2316] text-[#f3f4ef]"}`,style:{top:"calc(1rem + env(safe-area-inset-top, 0px))"}},ta.pr?"\u{1F3C6} ":"",ta.text),nu&&c.createElement("div",{className:"fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"},c.createElement("div",{className:"chalkboard-surface border-2 border-dashed border-[#f6e05e]/60 rounded-2xl max-w-sm w-full p-6 text-center"},c.createElement("h3",{className:"font-chalk-heading text-3xl text-[#f6e05e]"},"Restore backup?"),c.createElement("p",{className:"font-chalk-body text-lg mt-2 text-[#f3f4ef]/85"},"This replaces everything on this device with the backup (",nu.history.length," workouts)."),c.createElement("div",{className:"flex gap-3 mt-5"},c.createElement("button",{type:"button",onClick:()=>uu(null),className:"flex-1 py-2.5 rounded-xl border border-[#f3f4ef]/30 text-[#f3f4ef]/70 font-chalk-body text-lg"},"Cancel"),c.createElement("button",{type:"button",onClick:Qh,className:"flex-1 py-2.5 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Restore")))),lo&&c.createElement("div",{className:"fixed inset-0 z-50 chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"env(safe-area-inset-bottom, 0px)"}},c.createElement("div",{className:"max-w-3xl mx-auto px-4 sm:px-6 py-5"},c.createElement("div",{className:"flex items-center justify-between"},c.createElement("div",null,c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e]"},"Badges"),c.createElement("p",{className:"font-chalk-body text-sm text-[#90cdf4]"},ho," of ",$e.length," earned")),c.createElement("button",{type:"button",onClick:()=>Fi(!1),"aria-label":"Close badges",className:"p-2 text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-6 h-6"}))),T1.map(s=>c.createElement("section",{key:s,className:"mt-6"},c.createElement("h3",{className:"font-chalk-heading text-2xl text-[#90cdf4] mb-2"},E1[s]),c.createElement("div",{className:"grid grid-cols-2 sm:grid-cols-3 gap-3"},$e.filter(p=>p.cat===s).map(p=>c.createElement("div",{key:p.id,"data-badge":p.id,"data-earned":!!ve[p.id],className:"chalk-card rounded-xl p-3 flex flex-col items-center text-center"},c.createElement(kh,{b:p,earned:!!ve[p.id]}),c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 mt-1 leading-tight"},p.desc),ve[p.id]&&c.createElement("p",{className:"font-chalk-body text-xs text-[#f6e05e]/80 mt-1"},ve[p.id])))))))),uo&&(()=>{
+})),c.createElement("input",{type:"text",maxLength:200,value:s.note||"",onChange:b=>fu(s.id,"note",b.target.value),placeholder:"Add a note (form cues, seat height\u2026)","aria-label":`Note for ${s.name}`,className:"chalk-input w-full rounded px-2 py-1.5 mt-3 font-chalk-body text-base placeholder:text-[#f3f4ef]/30"}),c.createElement("div",{className:"mt-3 flex items-center justify-between gap-4"},c.createElement("button",{type:"button",onClick:()=>Fh(s.id),className:"inline-flex items-center gap-1.5 font-chalk-body text-base text-[#90cdf4] hover:text-[#f6e05e] transition-colors"},c.createElement(Q,{d:U.plus}),c.createElement("span",null,"Add Set")),s.sets.some((x,xi)=>!x.completed&&!!__chalkedGetLastSetFor(s.name,xi,x,s.sets,st))&&c.createElement("button",{type:"button",onClick:()=>{if(K.vibrate&&navigator.vibrate)try{navigator.vibrate(12)}catch{}ea(s.id,b=>b.map((x,xi)=>{if(x.completed)return x;let lp=__chalkedGetLastSetFor(s.name,xi,x,b,st);return lp?{...x,weight:lp.weight,reps:lp.reps,last:lp.label}:x}));Ml("Loaded last performed weight & reps")},className:"inline-flex items-center gap-1 font-chalk-body text-sm transition-colors",style:{color:"var(--blue)"}},"Use Last"),s.sets.length>1&&c.createElement("button",{type:"button",onClick:()=>ea(s.id,b=>b.length>1?b.slice(0,-1):b),"aria-label":`Remove set from ${s.name}`,className:"inline-flex items-center gap-1.5 font-chalk-body text-base text-[#feb2b2]/80 hover:text-[#feb2b2] transition-colors"},c.createElement(Q,{d:U.minus}),c.createElement("span",null,"Remove Set"))))}),ke.length===0&&c.createElement("p",{className:"font-chalk-body text-lg text-[#f3f4ef]/60 text-center py-8"},"Nothing on the board yet. Add an exercise from the library to get started."),__chalkedIsCardioSplit(t,ke)?c.createElement("button",{type:"button",onClick:()=>setCardioLibOpen(!0),style:{borderColor:"rgb(var(--blue-rgb) / .5)",color:"var(--blue)"},className:"w-full py-3.5 rounded-xl border-2 border-dashed hover:bg-[#90cdf4]/10 font-chalk-body text-base flex items-center justify-center gap-1.5 transition-colors"},c.createElement("span",null,"+ Add Cardio")):c.createElement("button",{type:"button",onClick:()=>A({mode:"add"}),className:"w-full py-3.5 rounded-xl border-2 border-dashed border-[#f6e05e]/40 hover:border-[#f6e05e]/80 text-[#f6e05e]/85 hover:text-[#f6e05e] font-chalk-body text-base flex items-center justify-center gap-1.5 transition-colors"},c.createElement(Q,{d:U.book,className:"w-5 h-5"}),c.createElement("span",null,"Add Lifting")),o?c.createElement("form",{onSubmit:Ih,className:"chalk-card rounded-xl p-4 sm:p-5 space-y-4"},c.createElement("div",{className:"flex items-center justify-between"},c.createElement("h3",{className:"font-chalk-heading text-2xl text-[#f6e05e]"},"Write New Exercise on Board"),c.createElement("button",{type:"button",onClick:()=>r(!1),"aria-label":"Close",className:"text-[#f3f4ef]/50 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-5 h-5"}))),c.createElement("div",{className:"flex flex-col sm:flex-row gap-3"},c.createElement("input",{type:"text",placeholder:"e.g., Cable Flyes",value:g,onChange:s=>N(s.target.value),autoFocus:!0,className:"flex-1 chalk-input rounded px-3 py-2 font-chalk-body text-lg placeholder:text-[#f3f4ef]/30"}),c.createElement("select",{value:h,onChange:s=>y(s.target.value),className:"chalk-input rounded px-3 py-2 font-chalk-body text-lg"},c.createElement("option",{value:"compound",className:"bg-[#0b2316]"},"Compound (2 min rest)"),c.createElement("option",{value:"isolation",className:"bg-[#0b2316]"},"Isolation (2 min rest)"))),c.createElement("div",{className:"flex justify-end gap-3"},c.createElement("button",{type:"button",onClick:()=>r(!1),className:"px-4 py-2 font-chalk-body text-base text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},"Cancel"),c.createElement("button",{type:"submit",className:"px-5 py-2 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e] font-chalk-body text-lg hover:bg-[#f6e05e]/25 transition-colors"},"Add to Board"))):c.createElement("button",{type:"button",onClick:()=>r(!0),className:"w-full py-3.5 rounded-xl border-2 border-dashed border-[#f3f4ef]/20 hover:border-[#90cdf4]/60 text-[#f3f4ef]/65 hover:text-[#90cdf4] font-chalk-body text-lg flex items-center justify-center gap-2 transition-colors"},c.createElement(Q,{d:U.plus,className:"w-5 h-5"}),c.createElement("span",null,"Add Custom Exercise")),c.createElement("div",{className:"pt-4 flex flex-col sm:flex-row items-center sm:items-end justify-between gap-3"},c.createElement("button",{type:"button",onClick:up,className:"w-full sm:w-auto px-4 py-2.5 rounded-lg border border-[#f3f4ef]/20 text-[#f3f4ef]/60 hover:text-[#feb2b2] hover:border-[#feb2b2]/40 font-chalk-body text-base flex items-center justify-center gap-2 transition-colors"},c.createElement(Q,{d:U.reset}),c.createElement("span",null,"Clear Checkmarks")),c.createElement("div",{className:"w-full sm:w-auto flex flex-col items-center sm:items-end gap-1 fold-hide-wide"},c.createElement("button",{type:"button",onClick:np,disabled:me.done===0,className:`w-full sm:w-auto px-7 py-3 rounded-xl font-chalk-heading text-2xl font-bold tracking-wide flex items-center justify-center gap-2 transition-all ${me.done>0?"bg-[#f6e05e] text-[#1a2421] hover:bg-[#f6e05e]/90":"bg-[#f3f4ef]/10 text-[#f3f4ef]/30 cursor-not-allowed"}`},c.createElement(Q,{d:U.award,className:"w-6 h-6"}),c.createElement("span",null,"Finish & Save Workout")))))),c.createElement(__ChalkedFoldSidekick,{exercises:ke,history:st,timer:i,setTimer:f,setPreset:tp,setExField:fu,stats:me,onFinish:np,prCount:Object.keys(oo.current||{}).length,toast:Ml,onApplyWeight:(exId,setId,val)=>{ea(exId,sets=>sets.map((s,idx)=>(setId?s.id===setId:idx===0)?{...s,weight:String(val)}:s))}}),c.createElement(__ChalkedRightCalcDrawer,{exercises:ke,toast:Ml,hidden:!!(cu||uo||no||fo||Ii),onApplyWeight:(exId,setId,val)=>{ea(exId,sets=>sets.map((s,idx)=>(setId?s.id===setId:idx===0)?{...s,weight:String(val)}:s))}}))),c.createElement(__ChalkedUpdateBanner,{toast:Ml}),c.createElement("div",{className:"fixed bottom-0 left-0 right-0 z-40",style:{paddingBottom:"env(safe-area-inset-bottom, 0px)"}},i.active&&c.createElement("div",{className:"bg-[#141d1a]/95 backdrop-blur-md border-t border-dashed border-[#f6e05e]/40 px-4 py-3 fold-hide-wide"},c.createElement("div",{className:"max-w-3xl mx-auto"},c.createElement("div",{className:"w-full h-1.5 bg-[#f3f4ef]/10 rounded-full overflow-hidden mb-2.5"},c.createElement("div",{className:"h-full bg-[#f6e05e] transition-all duration-1000 ease-linear",style:{width:`${hp}%`}})),c.createElement("div",{className:"flex items-center justify-between gap-3"},c.createElement("button",{type:"button",onClick:()=>window.dispatchEvent(new Event("chalked-open-breathe")),"aria-label":"Open breathing pacer",className:"flex items-center gap-3 min-w-0 text-left hover:opacity-90 active:scale-[0.99] transition-all"},c.createElement("div",{className:"font-chalk-heading text-3xl sm:text-4xl font-bold text-[#f6e05e] tabular-nums"},Gi(i.remaining)),c.createElement("div",{className:"min-w-0"},c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] uppercase tracking-wider"},"Rest Timer • Tap to breathe"),c.createElement("p",{className:"font-chalk-body text-sm sm:text-base text-[#f3f4ef]/80 truncate"},i.exerciseName))),c.createElement("div",{className:"flex items-center gap-2"},c.createElement("button",{type:"button",onClick:()=>f(s=>({...s,remaining:s.remaining+30,total:Math.max(s.total,s.remaining+30),endAt:s.endAt?s.endAt+3e4:s.endAt})),className:"px-3 py-1.5 rounded-lg border border-[#90cdf4]/40 text-[#90cdf4] hover:bg-[#90cdf4]/15 font-chalk-body text-base"},"+30s"),c.createElement("button",{type:"button",onClick:()=>f(s=>s.paused?{...s,paused:!1,endAt:Date.now()+s.remaining*1e3}:{...s,paused:!0}),"aria-label":i.paused?"Resume timer":"Pause timer",className:"p-2 rounded-lg border border-[#f6e05e]/40 text-[#f6e05e] hover:bg-[#f6e05e]/15"},c.createElement(Q,{d:i.paused?U.play:U.pause})),c.createElement("button",{type:"button",onClick:()=>f(s=>({...s,active:!1,remaining:0})),"aria-label":"Skip rest timer",className:"px-3 py-1.5 rounded-lg border border-[#feb2b2]/40 text-[#feb2b2] hover:bg-[#feb2b2]/15 font-chalk-body text-base flex items-center gap-1"},c.createElement(Q,{d:U.skip}),c.createElement("span",{className:"hidden sm:inline"},"Skip")))),c.createElement("div",{"data-testid":"presets",className:"flex items-center flex-wrap gap-1.5 mt-2 font-chalk-body text-sm text-[#f3f4ef]/60"},c.createElement("span",null,"Rest:"),[60,90,120,180].map(s=>c.createElement("button",{key:s,type:"button",onClick:()=>tp(s),"aria-label":`Set rest to ${Gi(s)}`,className:`px-2 py-0.5 rounded border ${i.total===s?"border-[#f6e05e] text-[#f6e05e]":"border-[#f3f4ef]/25 hover:border-[#f6e05e]/60"}`},Gi(s))),c.createElement("span",{className:"text-xs text-[#f3f4ef]/40 ml-1"},"saved for this lift")))),c.createElement("div",{className:"wood-ledge h-3 w-full"})),window.ChalkedNative&&window.ChalkedNative.hcGetStatus&&c.createElement(__ChalkedHealthListener,{toast:Ml}),!K.justChalk&&c.createElement(__ChalkedFxOverlay,{themeId:__chalkedEffectiveThemeId(K),settings:K}),!K.justChalk&&c.createElement(__ChalkedCrewNotifPill,{history:st,board:n,curSplit:t,badges:ve,settings:K,toast:Ml,modalOpen:!!(eo||lo||no||uo||w),hide:!!(to||Ii),workoutRunning:!!M.running}),c.createElement(__ChalkedBleHrModal,{settings:K,toast:Ml}),!K.justChalk&&c.createElement(__ChalkedCrewUrgentOverlay,{settings:K,toast:Ml,hide:!!(to||Ii)}),!K.justChalk&&c.createElement(__ChalkedMusicFloat,null),c.createElement(__ChalkedBossModal,{history:st,sessionVol:me.vol,settings:K}),c.createElement(__ChalkedCrewModal,{history:st,board:n,curSplit:t,badges:ve,settings:K,onSet:Ol,onImportSplit:(frName,spName,exList)=>{let title=go((frName==="Copy"?`${spName} Copy`:`${frName}'s ${spName}`).slice(0,24));let built=(exList||[]).map((x,xi)=>{if(x&&(x.cardioMode||x.type==="cardio")){let lib=__CHALKED_CARDIO_LIB.find(cIt=>cIt.name.toLowerCase()===String(x.name||"").toLowerCase())||{name:x.name||"Cardio",mode:x.cardioMode==="hiit"?"hiit":"steady",unit:"mi",defMins:"20",defDist:"2.0",defLvl:"1.0"};return __chalkedBuildCardioEx(lib,st)}let id=`crew-${Date.now()}-${xi}`;let cnt=Math.max(1,Math.min(6,Number(x.sets)||3));return{id,name:x.name,type:x.type||"compound",restSeconds:120,goalReps:Number(x.goalReps)||8,sets:__chalkedBuildSetsFromLast(id,String(x.name||"Exercise").slice(0,48),Number(x.goalReps)||8,st,n,K.autoFillLast,cnt)}});u(prev=>({...prev,[title]:built}));e(title);},toast:Ml}),c.createElement(__ChalkedHealthHubModal,{history:st,settings:K,onSet:Ol,toast:Ml,liveStats:me}),c.createElement(__ChalkedBreatheModal,{timer:i,setTimer:f,settings:K,onSet:Ol}),c.createElement(__ChalkedProfileModal,{history:st,badges:ve,settings:K,onSet:Ol,toast:Ml}),c.createElement(__ChalkedCardioLibModal,{open:cardioLibOpen,onClose:()=>setCardioLibOpen(!1),onOpenHiit:nm=>setHiitModal({title:nm||"HIIT Intervals"}),onOpenCindy:()=>setCindyOpen(!0),onPick:item=>{let ex=__chalkedBuildCardioEx(item,st);u(prev=>({...prev,[t]:[...(prev[t]||[]),ex]}));Ml(`Added ${item.name}`)}}),c.createElement(__ChalkedHiitModal,{open:!!hiitModal,title:(hiitModal&&hiitModal.title)||"HIIT Intervals",settings:K,onClose:()=>setHiitModal(null),onLogCardio:(info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||10),kcal=Math.max(20,Number(info.kcal)||Math.round(mins*13)),dmg=Number(info.raidDmg)||kcal*18,entry={id:`log-${Date.now()}`,date:dt,split:info.split||info.name||"Cardio",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:info.name||"Cardio",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Cardio",type:"cardio",cardioMode:info.cardioMode||"hiit",sets:[{mins:String(mins),dist:"",incline:info.summary||"",weight:"0",reps:"1"}]}]};Wa(b=>[entry,...b].slice(0,200));try{if(window.ChalkedNative&&window.ChalkedNative.crewDealRaidDamage&&dmg>0)window.ChalkedNative.crewDealRaidDamage(Math.round(dmg));if(window.ChalkedNative&&window.ChalkedNative.crewPublishPost&&K.crewName&&K.crewShare!==!1)window.ChalkedNative.crewPublishPost(JSON.stringify({kind:"workout",tag:"CARDIO LOGGED",split:entry.split,clearLive:!0,title:`Finished ${entry.split} — ${mins} min`,sub:`${info.summary||entry.cardioKind} • ~${kcal} kcal • -${dmg.toLocaleString()} lb Raid dmg`}));if(window.ChalkedNative&&window.ChalkedNative.hcSyncWorkout&&K.healthConnect!==!1)window.ChalkedNative.hcSyncWorkout(JSON.stringify(entry));}catch{}}),toast:Ml}),c.createElement(__ChalkedSaunaModal,{open:saunaOpen,onClose:()=>setSaunaOpen(!1),onLog:info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||1),kcal=Math.round(Number(info.kcal)||mins*4),rec={id:`log-${Date.now()}`,date:dt,split:info.name||"Sauna Session",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:"Sauna",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Sauna Session",type:"cardio",cardioMode:"sauna",sets:[{mins:String(mins),dist:"",incline:"",weight:"0",reps:"1"}]}]};Wa(prev=>[rec,...prev].slice(0,200));Ml(`Logged ${mins}m Sauna ✓`,!0)}}),c.createElement(__ChalkedDeadHangModal,{open:deadHangOpen,onClose:()=>setDeadHangOpen(!1),onLog:info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||1),kcal=Math.round(Number(info.kcal)||mins*5),rec={id:`log-${Date.now()}`,date:dt,split:info.name||"Dead Hang",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:"Dead Hang",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Dead Hang",type:"cardio",cardioMode:"deadhang",sets:[{mins:String(mins),dist:"",incline:"",weight:"0",reps:"1"}]}]};Wa(prev=>[rec,...prev].slice(0,200));Ml(`Logged ${info.name||"Dead Hang"} ✓`,!0)}}),c.createElement(__ChalkedCindyModal,{open:cindyOpen,settings:K,onClose:()=>setCindyOpen(!1),onLogCardio:(info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||10),kcal=Math.max(20,Number(info.kcal)||Math.round(mins*13)),dmg=Number(info.raidDmg)||kcal*18,entry={id:`log-${Date.now()}`,date:dt,split:info.split||info.name||"Cardio",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:info.name||"Cardio",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Cardio",type:"cardio",cardioMode:info.cardioMode||"hiit",sets:[{mins:String(mins),dist:"",incline:info.summary||"",weight:"0",reps:"1"}]}]};Wa(b=>[entry,...b].slice(0,200));try{if(window.ChalkedNative&&window.ChalkedNative.crewDealRaidDamage&&dmg>0)window.ChalkedNative.crewDealRaidDamage(Math.round(dmg));if(window.ChalkedNative&&window.ChalkedNative.crewPublishPost&&K.crewName&&K.crewShare!==!1)window.ChalkedNative.crewPublishPost(JSON.stringify({kind:"workout",tag:"CARDIO LOGGED",split:entry.split,clearLive:!0,title:`Finished ${entry.split} — ${mins} min`,sub:`${info.summary||entry.cardioKind} • ~${kcal} kcal • -${dmg.toLocaleString()} lb Raid dmg`}));if(window.ChalkedNative&&window.ChalkedNative.hcSyncWorkout&&K.healthConnect!==!1)window.ChalkedNative.hcSyncWorkout(JSON.stringify(entry));}catch{}}),toast:Ml}),c.createElement(__ChalkedReleaseNotesModal,{open:relNotesOpen,onClose:()=>setRelNotesOpen(!1)}),c.createElement(__ChalkedCardStudioModal,{history:st,theme:__chalkedEffectiveThemeId(K),toast:Ml}),c.createElement(__ChalkedFeedbackModal,{toast:Ml}),c.createElement(__ChalkedMyGymModal,{history:st,settings:K,toast:Ml}),c.createElement(__ChalkedMorningBriefModal,{history:st,badges:ve,settings:K,onSet:Ol,curSplit:t,onStartWorkout:()=>setHomeView(!1),onStartSauna:()=>{setHomeView(!1);setSaunaOpen(!0)},toast:Ml}),c.createElement(__ChalkedWhatsNewV5Modal,null),Ii&&c.createElement("div",{role:"dialog","aria-label":"Welcome to Chalked",className:"fixed inset-0 z-[65] chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"env(safe-area-inset-bottom, 0px)"}},c.createElement("div",{className:"max-w-md mx-auto px-5 py-8 text-center"},Ii==="start"?c.createElement(c.Fragment,null,c.createElement("div",{className:"flex justify-center"},c.createElement(Mh,null)),c.createElement("h1",{className:"font-chalk-heading text-5xl text-[#f6e05e] mt-2"},"Welcome to Chalked"),c.createElement("p",{className:"font-chalk-body text-lg text-[#f3f4ef]/80 mt-3"},"Your gym log, written in chalk. How do you want to start?"),c.createElement("div",{className:"mt-6 space-y-3"},c.createElement("button",{type:"button",onClick:Yh,className:"w-full py-3.5 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Start with the sample plan"),c.createElement("p",{className:"font-chalk-body text-sm text-[#f3f4ef]/55 -mt-1"},"Upper A/B and Lower A/B. You will set your own starting weights next."),c.createElement("button",{type:"button",onClick:jh,className:"w-full py-3 rounded-xl border-2 border-dashed border-[#f6e05e]/60 text-[#f6e05e] font-chalk-body text-lg"},"Start with a blank board"),c.createElement("button",{type:"button",onClick:()=>nc.current&&nc.current.click(),className:"w-full py-3 rounded-xl border border-dashed border-[#90cdf4]/50 text-[#90cdf4] font-chalk-body text-lg"},"Restore from a backup"),c.createElement("input",{ref:nc,type:"file",accept:".json,application/json",className:"hidden","aria-label":"Choose backup file to restore",onChange:s=>{let p=s.target.files&&s.target.files[0];p&&mo(p),s.target.value=""}}))):c.createElement(c.Fragment,null,c.createElement("h1",{className:"font-chalk-heading text-4xl text-[#f6e05e]"},"Your starting weights"),c.createElement("p",{className:"font-chalk-body text-base text-[#f3f4ef]/75 mt-2"},"Enter what you will lift today (lbs). You can change anything later."),c.createElement("div",{className:"mt-5 text-left space-y-5"},Object.entries(n).map(([s,p])=>c.createElement("div",{key:s},c.createElement("h2",{className:"font-chalk-heading text-2xl text-[#90cdf4] mb-1"},s),c.createElement("div",{className:"divide-y divide-[#f3f4ef]/10"},p.map(x=>c.createElement("label",{key:x.id,className:"flex items-center justify-between gap-3 py-2 font-chalk-body text-lg"},c.createElement("span",{className:"min-w-0 truncate"},x.name),c.createElement("input",{type:"number",inputMode:"decimal","aria-label":`Starting weight for ${x.name}`,value:Ia[x.id]===void 0?"":Ia[x.id],onChange:S=>so(b=>({...b,[x.id]:S.target.value})),className:"w-24 chalk-input rounded px-2 py-1.5 text-xl flex-shrink-0"}))))))),c.createElement("div",{className:"flex gap-3 mt-6"},c.createElement("button",{type:"button",onClick:()=>iu("start"),className:"flex-1 py-3 rounded-xl border border-[#f3f4ef]/30 text-[#f3f4ef]/70 font-chalk-body text-lg"},"Back"),c.createElement("button",{type:"button",onClick:Gh,className:"flex-[2] py-3 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Start training"))))),Fa&&c.createElement("div",{role:"status","data-testid":"undo",className:"fixed left-1/2 -translate-x-1/2 z-[62] flex items-center gap-3 pl-5 pr-2 py-2 rounded-xl border-2 border-dashed border-[#feb2b2]/70 bg-[#0b2316] font-chalk-body text-lg max-w-[92vw]",style:{top:"calc(4.25rem + env(safe-area-inset-top, 0px))"}},c.createElement("span",{className:"min-w-0 truncate"},Fa.text),c.createElement("button",{type:"button",onClick:()=>{let s=Fa;ec(null),s.fn()},className:"flex-shrink-0 px-3 py-1 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e] hover:bg-[#f6e05e]/25"},"Undo")),ta&&c.createElement("div",{role:"status",className:`fixed left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-xl border-2 border-dashed font-chalk-body text-lg text-center pointer-events-none max-w-[90vw] ${ta.pr?"border-[#f6e05e] bg-[#0b2316] text-[#f6e05e]":"border-[#90cdf4]/60 bg-[#0b2316] text-[#f3f4ef]"}`,style:{top:"calc(1rem + env(safe-area-inset-top, 0px))"}},ta.pr?"\u{1F3C6} ":"",ta.text),nu&&c.createElement("div",{className:"fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"},c.createElement("div",{className:"chalkboard-surface border-2 border-dashed border-[#f6e05e]/60 rounded-2xl max-w-sm w-full p-6 text-center"},c.createElement("h3",{className:"font-chalk-heading text-3xl text-[#f6e05e]"},"Restore backup?"),c.createElement("p",{className:"font-chalk-body text-lg mt-2 text-[#f3f4ef]/85"},"This replaces everything on this device with the backup (",nu.history.length," workouts)."),c.createElement("div",{className:"flex gap-3 mt-5"},c.createElement("button",{type:"button",onClick:()=>uu(null),className:"flex-1 py-2.5 rounded-xl border border-[#f3f4ef]/30 text-[#f3f4ef]/70 font-chalk-body text-lg"},"Cancel"),c.createElement("button",{type:"button",onClick:Qh,className:"flex-1 py-2.5 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Restore")))),lo&&c.createElement("div",{className:"fixed inset-0 z-50 chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"env(safe-area-inset-bottom, 0px)"}},c.createElement("div",{className:"max-w-3xl mx-auto px-4 sm:px-6 py-5"},c.createElement("div",{className:"flex items-center justify-between"},c.createElement("div",null,c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e]"},"Badges"),c.createElement("p",{className:"font-chalk-body text-sm text-[#90cdf4]"},ho," of ",$e.length," earned")),c.createElement("button",{type:"button",onClick:()=>Fi(!1),"aria-label":"Close badges",className:"p-2 text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-6 h-6"}))),T1.map(s=>c.createElement("section",{key:s,className:"mt-6"},c.createElement("h3",{className:"font-chalk-heading text-2xl text-[#90cdf4] mb-2"},E1[s]),c.createElement("div",{className:"grid grid-cols-2 sm:grid-cols-3 gap-3"},$e.filter(p=>p.cat===s).map(p=>c.createElement("div",{key:p.id,"data-badge":p.id,"data-earned":!!ve[p.id],className:"chalk-card rounded-xl p-3 flex flex-col items-center text-center"},c.createElement(kh,{b:p,earned:!!ve[p.id]}),c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 mt-1 leading-tight"},p.desc),ve[p.id]&&c.createElement("p",{className:"font-chalk-body text-xs text-[#f6e05e]/80 mt-1"},ve[p.id])))))))),uo&&(()=>{
   let comicIds=["ironman","thor","hulk","spidey","sovereign","panther","merc","sorcerer"];
   let warriorIds=["viking","valkyrie","samurai","pirate","spartan","shinobi","aztec"];
   let countryIds=["boricua","mexico","brasil","dominicana","italia","colombia","jamaica"];
@@ -13168,7 +13443,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
           c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Back to Home",className:"px-3 py-1.5 rounded-xl border border-[#f6e05e]/55 bg-[#f6e05e]/12 text-[#f6e05e] font-chalk-body text-xs font-bold"},"← Home"),
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings")
         ),
-        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.3.0")
+        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.4.0")
       ),
 
       c.createElement("div",{className:"fold-settings-grid"},
@@ -13288,25 +13563,87 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
           ),
           alAcc&&c.createElement("div",{className:"divide-y divide-[#f3f4ef]/10 border-t border-[#f3f4ef]/10",style:{background:"rgba(0,0,0,.14)"}},
             (()=>{
-              let mbOn=K.morningBrief!==!1;
-              let mbTime=K.morningBriefTime||"07:30";
-              let syncMb=(en,tm)=>{
-                let parts=String(tm||"07:30").split(":");
-                let hh=Math.max(0,Math.min(23,parseInt(parts[0],10)||7));
-                let mm=Math.max(0,Math.min(59,parseInt(parts[1],10)||30));
-                try{window.ChalkedNative&&window.ChalkedNative.setMorningBrief&&window.ChalkedNative.setMorningBrief(!!en,hh,mm)}catch{}
+              let slots=__chalkedBriefGetSlots(K);
+              let secs=__chalkedBriefGetSections(K);
+              let saveSlots=next=>{
+                Ol("briefSlots",next);
+                let m=next.find(x=>x.kind==="morning")||next[0];
+                if(m){Ol("morningBrief",!!m.enabled);Ol("morningBriefTime",__chalkedBriefFmtTime(m.hour,m.minute))}
+                __chalkedBriefSyncNative(next);
               };
-              return c.createElement("div",{style:{padding:"0 14px 10px"}},
-                c.createElement(Qi,{on:mbOn,onChange:s=>{Ol("morningBrief",s);syncMb(s,mbTime)},label:"☀️ Morning Health Brief",hint:"Daily Body Battery & overnight sleep summary"}),
-                mbOn&&c.createElement("div",{style:{marginTop:"4px",padding:"9px 10px",borderRadius:"11px",background:"rgba(0,0,0,.2)",border:"1px dashed rgb(var(--yellow-rgb) / .35)",display:"flex",flexDirection:"column",gap:"8px"}},
-                  c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
-                    c.createElement("span",{className:"font-chalk-body text-xs text-[#f3f4ef]/75"},"Delivery time"),
-                    c.createElement("input",{type:"time",value:mbTime,onChange:e=>{let v=e.target.value||"07:30";Ol("morningBriefTime",v);syncMb(!0,v)},style:{background:"rgba(0,0,0,.3)",border:"1px dashed rgb(var(--yellow-rgb) / .6)",color:"var(--yellow)",borderRadius:"8px",padding:"3px 8px",fontSize:"13px",fontWeight:"700"}})
+              let updSlot=(idx,patch)=>saveSlots(slots.map((s,i)=>i===idx?{...s,...patch}:s));
+              let addSlot=()=>{
+                if(slots.length>=6){Ml("Max 6 daily briefings");return}
+                saveSlots([...slots,{id:"custom-"+Date.now(),label:"Custom Check-In",kind:"midday",enabled:!0,notif:!0,banner:!0,hour:17,minute:0,days:[0,1,2,3,4,5,6]}]);
+              };
+              let rmSlot=idx=>saveSlots(slots.filter((_,i)=>i!==idx));
+              let togDay=(idx,d)=>{
+                let cur=slots[idx].days||[0,1,2,3,4,5,6];
+                let has=cur.includes(d);
+                let next=has?cur.filter(x=>x!==d):[...cur,d].sort((a,b)=>a-b);
+                if(!next.length)next=[d];
+                updSlot(idx,{days:next});
+              };
+              return c.createElement("div",{style:{padding:"0 14px 12px",display:"flex",flexDirection:"column",gap:"10px"}},
+                c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",paddingTop:"4px"}},
+                  c.createElement("div",null,
+                    c.createElement("div",{className:"font-chalk-body text-sm font-bold text-[#f6e05e]"},"☀️ / 🌙 Daily Briefings Schedule"),
+                    c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/60"},`${slots.filter(s=>s.enabled).length} of ${slots.length} briefings active per day`)
                   ),
-                  c.createElement("div",{style:{display:"flex",gap:"5px",flexWrap:"wrap"}},
-                    [["06:30","6:30 AM"],["07:30","7:30 AM"],["08:00","8:00 AM"],["09:00","9:00 AM"]].map(([val,lbl])=>c.createElement("button",{key:val,type:"button",onClick:()=>{Ol("morningBriefTime",val);syncMb(!0,val)},style:{padding:"3px 8px",borderRadius:"999px",fontSize:"11px",fontWeight:"700",border:`1px solid ${mbTime===val?"var(--yellow)":"rgb(var(--chalk-rgb) / .2)"}`,background:mbTime===val?"rgb(var(--yellow-rgb) / .16)":"rgba(0,0,0,.18)",color:mbTime===val?"var(--yellow)":"var(--chalk)",cursor:"pointer"}},lbl))
-                  ),
-                  c.createElement("button",{type:"button",onClick:()=>{try{window.ChalkedNative&&window.ChalkedNative.sendTestMorningBrief&&window.ChalkedNative.sendTestMorningBrief()}catch{}Ml("Sent test Morning Health Brief!")},style:{width:"100%",padding:"6px 10px",borderRadius:"9px",border:"1px dashed rgb(var(--blue-rgb) / .55)",background:"rgb(var(--blue-rgb) / .12)",color:"var(--blue)",fontSize:"12px",fontWeight:"700",cursor:"pointer"},className:"font-chalk-body"},"🔔 Send Test Morning Brief")
+                  c.createElement("button",{type:"button",onClick:addSlot,className:"font-chalk-body text-xs font-bold px-2.5 py-1.5 rounded-xl",style:{border:"1.5px solid rgb(var(--yellow-rgb) / .6)",background:"rgb(var(--yellow-rgb) / .14)",color:"var(--yellow)"}},"+ Add Brief")
+                ),
+                slots.map((sl,idx)=>{
+                  let ico=sl.kind==="bedtime"?"🌙":(sl.kind==="midday"?"🌤️":"☀️");
+                  let isCore=sl.id==="morning"||sl.id==="midday"||sl.id==="bedtime";
+                  return c.createElement("div",{key:sl.id,style:{padding:"10px",borderRadius:"12px",background:"rgb(0 0 0 / .24)",border:`1.5px dashed ${sl.enabled?(sl.kind==="bedtime"?"rgb(144 205 244 / .5)":"rgb(var(--yellow-rgb) / .45)"):"rgb(var(--chalk-rgb) / .16)"}`,display:"flex",flexDirection:"column",gap:"8px",opacity:sl.enabled?1:.72}},
+                    c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
+                      c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px",minWidth:0,flex:1}},
+                        c.createElement("span",{style:{fontSize:"16px"}},ico),
+                        c.createElement("input",{type:"text",value:sl.label,maxLength:26,onChange:e=>updSlot(idx,{label:e.target.value}),className:"font-chalk-body text-sm font-bold text-[#f3f4ef]",style:{background:"transparent",border:"none",outline:"none",minWidth:0,width:"100%"}})
+                      ),
+                      c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px",flexShrink:0}},
+                        !isCore&&c.createElement("button",{type:"button",onClick:()=>rmSlot(idx),"aria-label":"Remove slot",className:"font-chalk-body text-xs px-2 py-1 rounded-lg",style:{color:"#feb2b2",border:"1px solid rgb(254 178 178 / .35)"}},"✕"),
+                        c.createElement("button",{type:"button",onClick:()=>updSlot(idx,{enabled:!sl.enabled}),className:"font-chalk-body text-xs font-bold px-2.5 py-1 rounded-full",style:{border:`1.5px solid ${sl.enabled?"#4ade80":"rgb(var(--chalk-rgb) / .25)"}`,background:sl.enabled?"rgb(74 222 128 / .18)":"rgb(0 0 0 / .25)",color:sl.enabled?"#4ade80":"rgb(var(--chalk-rgb) / .6)"}},sl.enabled?"ON":"OFF")
+                      )
+                    ),
+                    sl.enabled&&c.createElement(c.Fragment,null,
+                      c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",flexWrap:"wrap"}},
+                        c.createElement("select",{value:sl.kind,onChange:e=>updSlot(idx,{kind:e.target.value}),className:"font-chalk-body text-xs font-bold",style:{background:"rgb(0 0 0 / .35)",border:"1px solid rgb(var(--chalk-rgb) / .25)",color:"var(--chalk)",borderRadius:"8px",padding:"4px 8px"}},
+                          c.createElement("option",{value:"morning"},"Morning Style"),
+                          c.createElement("option",{value:"midday"},"Midday Style"),
+                          c.createElement("option",{value:"bedtime"},"Before-Bed Style")
+                        ),
+                        c.createElement("input",{type:"time",value:__chalkedBriefFmtTime(sl.hour,sl.minute),onChange:e=>{let p=String(e.target.value||"07:30").split(":");updSlot(idx,{hour:parseInt(p[0],10)||0,minute:parseInt(p[1],10)||0})},style:{background:"rgb(0 0 0 / .35)",border:"1px dashed rgb(var(--yellow-rgb) / .6)",color:"var(--yellow)",borderRadius:"8px",padding:"3px 8px",fontSize:"13px",fontWeight:"700"}})
+                      ),
+                      c.createElement("div",{style:{display:"flex",gap:"4px",flexWrap:"wrap"}},
+                        __CHALKED_BRIEF_DAY_LABELS.map((dl,d)=>{
+                          let act=(sl.days||[0,1,2,3,4,5,6]).includes(d);
+                          return c.createElement("button",{key:d,type:"button",onClick:()=>togDay(idx,d),className:"font-chalk-body text-[11px] font-bold",style:{width:"26px",height:"26px",borderRadius:"999px",border:`1px solid ${act?"var(--yellow)":"rgb(var(--chalk-rgb) / .22)"}`,background:act?"rgb(var(--yellow-rgb) / .2)":"transparent",color:act?"var(--yellow)":"rgb(var(--chalk-rgb) / .5)"}},dl);
+                        })
+                      ),
+                      c.createElement("div",{style:{display:"flex",gap:"6px",flexWrap:"wrap"}},
+                        c.createElement("button",{type:"button",onClick:()=>updSlot(idx,{notif:!sl.notif}),className:"font-chalk-body text-[11px] font-bold px-2.5 py-1 rounded-lg",style:{border:`1px solid ${sl.notif?"#4ade80":"rgb(var(--chalk-rgb) / .2)"}`,background:sl.notif?"rgb(74 222 128 / .14)":"transparent",color:sl.notif?"#4ade80":"rgb(var(--chalk-rgb) / .55)"}},sl.notif?"🔔 Notification ON":"🔕 Notification OFF"),
+                        c.createElement("button",{type:"button",onClick:()=>updSlot(idx,{banner:!sl.banner}),className:"font-chalk-body text-[11px] font-bold px-2.5 py-1 rounded-lg",style:{border:`1px solid ${sl.banner?"#90cdf4":"rgb(var(--chalk-rgb) / .2)"}`,background:sl.banner?"rgb(144 205 244 / .14)":"transparent",color:sl.banner?"#90cdf4":"rgb(var(--chalk-rgb) / .55)"}},sl.banner?"📌 Home Banner ON":"📌 Banner OFF"),
+                        c.createElement("button",{type:"button",onClick:()=>{try{if(window.ChalkedNative&&window.ChalkedNative.sendTestBrief)window.ChalkedNative.sendTestBrief(sl.kind,sl.label);else if(window.ChalkedNative&&window.ChalkedNative.sendTestMorningBrief)window.ChalkedNative.sendTestMorningBrief()}catch{}Ml(`Sent test ${sl.label}!`)},className:"font-chalk-body text-[11px] font-bold px-2.5 py-1 rounded-lg",style:{border:"1px dashed rgb(var(--blue-rgb) / .55)",color:"var(--blue)"}},"Test")
+                      )
+                    )
+                  );
+                }),
+                c.createElement("div",{style:{paddingTop:"4px",display:"flex",flexDirection:"column",gap:"4px"}},
+                  c.createElement(Qi,{on:K.briefSmartQuiet!==!1,onChange:s=>Ol("briefSmartQuiet",s),label:"🤫 Smart Quiet After Lifting",hint:"Hide workout nudges on Midday/Bedtime briefs once you've lifted today"}),
+                  c.createElement(Qi,{on:K.briefStreakSaver!==!1,onChange:s=>Ol("briefStreakSaver",s),label:"🔥 Streak Saver Nudge",hint:"Remind you before bed when you need 1 more session this week"})
+                ),
+                c.createElement("div",{style:{padding:"9px 10px",borderRadius:"11px",background:"rgb(0 0 0 / .2)",border:"1px dashed rgb(var(--blue-rgb) / .35)",display:"flex",flexDirection:"column",gap:"6px"}},
+                  c.createElement("div",{className:"font-chalk-body text-xs font-bold uppercase tracking-wider text-[#90cdf4]"},"Brief Section Toggles"),
+                  c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"5px"}},
+                    __CHALKED_BRIEF_SECTION_META.map(([k,lbl])=>{
+                      let on=!!secs[k];
+                      return c.createElement("button",{key:k,type:"button",onClick:()=>Ol("briefSections",{...secs,[k]:!on}),className:"font-chalk-body text-[11px] font-bold px-2 py-1.5 rounded-lg text-left flex items-center justify-between gap-1",style:{border:`1px solid ${on?"#4ade80":"rgb(var(--chalk-rgb) / .18)"}`,background:on?"rgb(74 222 128 / .12)":"transparent",color:on?"#4ade80":"rgb(var(--chalk-rgb) / .5)"}},
+                        c.createElement("span",{className:"truncate"},lbl),
+                        c.createElement("span",null,on?"ON":"OFF")
+                      );
+                    })
+                  )
                 )
               );
             })(),
@@ -13381,7 +13718,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#f6e05e]"},"📋 Release Notes"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v5.3.0 & Changelog")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"What's New in v5.4.0 & Changelog")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#f6e05e]"},"View ›")
       ),
@@ -13400,7 +13737,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       },
         c.createElement("div",null,
           c.createElement("div",{className:"font-chalk-body text-base leading-tight text-[#90cdf4]"},"Check for Updates"),
-          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v5.3.0 • GitHub Auto-Updater")
+          c.createElement("div",{className:"font-chalk-body text-xs text-[#f3f4ef]/65"},"Installed v5.4.0 • GitHub Auto-Updater")
         ),
         c.createElement("span",{className:"font-chalk-body text-sm text-[#90cdf4]"},"Check ›")
       ),
