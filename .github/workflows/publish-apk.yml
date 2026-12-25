@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "apk/*.apk"
+      - "apk/RELEASE_NOTES.md"
   workflow_dispatch:
 
 permissions:
@@ -33,5 +34,9 @@ jobs:
           done
           gh release upload vNEW "$APK" --clobber
           if [ -n "$VER" ]; then
-            gh release edit vNEW --title "Chalked v$VER" --notes "Chalked v$VER — auto-published via GitHub Actions."
+            if [ -f "apk/RELEASE_NOTES.md" ]; then
+              gh release edit vNEW --title "Chalked v$VER" --notes-file "apk/RELEASE_NOTES.md"
+            else
+              gh release edit vNEW --title "Chalked v$VER" --notes "Chalked v$VER — auto-published via GitHub Actions."
+            fi
           fi
