@@ -1729,7 +1729,6 @@ repeating-linear-gradient(0deg,rgb(var(--chalk-rgb)/.014) 0 1px,transparent 1px 
 .chalk-underline::after{content:'';position:absolute;left:-4px;right:-4px;bottom:-4px;height:3px;background:var(--yellow);border-radius:999px;transform:rotate(-.6deg)}
 .chalk-strike{position:relative}
 .chalk-strike::after{content:'';position:absolute;left:0;right:0;top:52%;height:2px;background:rgb(var(--yellow-rgb)/.65);transform:rotate(-.8deg);pointer-events:none}
-.wood-ledge{background:linear-gradient(var(--ledge1),var(--ledge2));box-shadow:0 -2px 6px rgba(0,0,0,.4)}
 button{cursor:pointer}
 .tick-draw path{stroke-dasharray:30;stroke-dashoffset:30;animation:tick .35s ease-out forwards}
 @keyframes tick{to{stroke-dashoffset:0}}
@@ -1879,7 +1878,7 @@ button{cursor:pointer}
   .fold-split-inner{grid-template-columns:1fr 1fr}
 }
 .fold-modal-grid{display:grid;grid-template-columns:1fr;gap:1.25rem}
-.fold-settings-grid,.fold-themes-grid,.fold-crew-feed-grid{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
+.fold-settings-grid,.fold-themes-grid,.fold-crew-feed-grid,.fold-crew-raids-grid{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
 .fold-show-wide{display:none}
 @media (min-width:660px){
   .fold-modal-wide{max-width:58rem!important}
@@ -1887,6 +1886,7 @@ button{cursor:pointer}
   .fold-settings-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
   .fold-themes-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
   .fold-crew-feed-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .fold-crew-raids-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:14px;align-items:start}
   .fold-modal-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
   .fold-lib-box{max-width:64rem!important;height:84vh!important}
   .fold-lib-grid{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;flex:1;min-height:0}
@@ -7764,6 +7764,7 @@ function __chalkedStartHoldDrag(e, listSelector, itemSelector, startIdx, onReord
 
 // ===== v4.20.0 SAUNA SESSION MODAL (Countdown Timer + Wood Sauna Box Chalk Figure) =====
 function __ChalkedSaunaModal({open,onClose,onLog,settings}){
+  ht(()=>{if(open)__chalkedPublishLiveActivity("sauna","Sauna","Recovering in the heat")},[open]);
   let CIRC=2*Math.PI*52;
   let [mins,setMins]=L(15);
   let [rem,setRem]=L(15*60);
@@ -7913,6 +7914,7 @@ function __ChalkedSaunaModal({open,onClose,onLog,settings}){
 
 // ===== v4.20.0 DEAD HANG MODAL (Custom Countdown / Max Hang Timer + Chalk Hanging Figure) =====
 function __ChalkedDeadHangModal({open,onClose,onLog,settings}){
+  ht(()=>{if(open)__chalkedPublishLiveActivity("hang","Dead Hang","Grip & decompression")},[open]);
   let CIRC=2*Math.PI*52;
   let [mode,setMode]=L("countdown");
   let [targetSec,setTargetSec]=L(60);
@@ -8046,7 +8048,13 @@ function __ChalkedDeadHangModal({open,onClose,onLog,settings}){
 }
 
 const __CHALKED_RELEASE_NOTES=[
-  {ver:"v5.5.0",date:"Dec 2026",title:"Health Hub Overhaul, Guided Breathing & Raid Trophy Shelf",items:[
+  {ver:"v5.6.0",date:"Dec 2026",title:"Live Duo Workouts, Health+Vibe Floor & Raid Upgrades",items:[
+    "Removed the brown chalkboard ledge for a cleaner edge-to-edge board.",
+    "Live Duo Workouts: Tap any live lifting friend to link up — works with different splits (side-by-side set progress) or the same split (safe Match Split). Includes a compact floating Duo pill next to Gym Crew, Chalk Throw & Fist Bump pings with cooldown, Leave button, 20-min auto-expire & +25% Duo Raid Bonus.",
+    "Health Hub + Vibe Sync on the Live Floor: Sauna, Dead Hang, and Breathwork sessions now appear on the Live Gym Floor alongside lifting, plus optional Morning Brief vibe badges (Fired Up, Good, Sore, Deloading).",
+    "Raid Polish & Trophy Shelf Upgrades: Weekly PR Chain (Chalk Nova bonus hit at 3/3 crew PRs), tappable earned Trophy Shelf plaques for Normal / Hard Mode Boss Rematches, unread tab dots, and a 2-column foldable Raids + Trophy Shelf layout."
+  ]},
+  {ver:"v5.6.0",date:"Dec 2026",title:"Health Hub Overhaul, Guided Breathing & Raid Trophy Shelf",items:[
     "Removed My Gym completely for a cleaner, faster app — Home Dashboard is back to a spacious 2-tile Health Hub + Gym Crew row.",
     "Moved the Raid Trophy Shelf (Crew Mastery Rank, XP bar, Weekly Bounties & Boss plaques) right into Gym Crew → Raids.",
     "All 7 Health Hub upgrades: Readiness Command Center + 1-tap launchers, 7d/30d Vitals Trend Charts & Baselines, Lifter Training Load / Deload Radar (ACWR), Weekly Heat & Recovery Minutes Tracker, Smarter Body tab (7d Moving Avg + Target Pace + Tape Measurements), Recovery Tags & Pattern Insights, and 2-column Foldable layout above the floating pills.",
@@ -8819,7 +8827,7 @@ function __ChalkedHomeDashboard({history:st,badges:ve,settings:K,curSplit:t,curE
         c.createElement("div",null,
           c.createElement("div",{className:"flex items-center gap-2"},
             c.createElement("span",{className:"font-chalk-heading text-3xl text-[#f6e05e] tracking-wide leading-none"},"CHALKED"),
-            c.createElement("span",{className:"font-chalk-body text-xs px-1.5 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.5")
+            c.createElement("span",{className:"font-chalk-body text-xs px-1.5 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.6")
           ),
           c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/60 mt-1"},mp)
         )
@@ -9287,6 +9295,7 @@ function __chalkedCalcDailyEnergy(hc,history,liveStats){
 }
 
 function __ChalkedBreatheModal({timer:i,setTimer:f,settings:K,onSet,onLog,toast}){
+  ht(()=>{if(i&&i.running)__chalkedPublishLiveActivity("breathe","Breathwork","Guided recovery breathing")},[!!(i&&i.running)]);
   let[open,setOpen]=L(!1);
   let[restMode,setRestMode]=L(!1);
   let[cad,setCad]=L(()=>K.breatheCad||"box");
@@ -11632,6 +11641,130 @@ function __ChalkedCrewUrgentOverlay({settings:K,toast,hide}){
   );
 }
 
+
+// --- Chalked v5.6.0: Live Duo, Health Hub + Vibe Sync & Raid Polish Helpers ---
+const __CHALKED_DUO_KEY="chalked_live_duo_v1";
+const __CHALKED_VIBE_META={
+  fired:{label:"Fired Up",icon:"🔥",col:"#fbbf24"},
+  good:{label:"Good",icon:"👍",col:"#7bed9f"},
+  sore:{label:"Sore",icon:"🥱",col:"#90cdf4"},
+  beat:{label:"Deloading",icon:"🩹",col:"#fda4af"},
+  deload:{label:"Deloading",icon:"🩹",col:"#fda4af"}
+};
+function __chalkedGetTodayVibe(){
+  try{
+    let v=Al("chalked_brief_vibe_v1",null);
+    let today=typeof __chalkedBriefTodayKey==="function"?__chalkedBriefTodayKey():new Date().toISOString().slice(0,10);
+    if(v&&v.date===today&&v.mood&&__CHALKED_VIBE_META[v.mood])return __CHALKED_VIBE_META[v.mood];
+  }catch{}
+  return null;
+}
+function __chalkedPublishLiveActivity(kind,label,detail){
+  try{
+    let now=Date.now();
+    let rec={kind:kind||"lifting",label:label||"Workout",detail:detail||"",at:now,vibe:__chalkedGetTodayVibe()};
+    Pl("chalked_my_live_activity_v1",rec);
+    window.dispatchEvent(new CustomEvent("chalked-live-activity",{detail:rec}));
+    let settings=Al("chalked_settings_v1",null)||{};
+    if(window.ChalkedNative&&window.ChalkedNative.crewPublishPost&&settings.crewName&&settings.crewShare!==!1){
+      let ico=kind==="sauna"?"🧖":kind==="hang"?"⏱":kind==="breathe"?"🌬":"🏋️";
+      let tag=kind==="sauna"?"SAUNA LIVE":kind==="hang"?"DEAD HANG":kind==="breathe"?"BREATHWORK":"LIVE";
+      let vibeTxt=rec.vibe?` • ${rec.vibe.icon} ${rec.vibe.label}`:"";
+      window.ChalkedNative.crewPublishPost(JSON.stringify({
+        kind:"checkin",tag,split:`${ico} ${label}`,
+        title:`${ico} ${label}${vibeTxt}`,
+        sub:detail||"Live on Gym Floor"
+      }));
+    }
+  }catch{}
+}
+function __chalkedBoardSetProgress(board,splitName){
+  try{
+    let list=(board&&splitName&&Array.isArray(board[splitName]))?board[splitName]:[];
+    let done=0,total=0,curEx="";
+    list.forEach(ex=>{
+      if(!ex||ex.cardioMode)return;
+      let sets=Array.isArray(ex.sets)?ex.sets:[];
+      let exDone=0;
+      sets.forEach(st=>{if(st&&!st.warmup){total++;if(st.completed){done++;exDone++;}}});
+      if(!curEx&&sets.some(st=>st&&!st.warmup&&!st.completed))curEx=ex.name||"";
+    });
+    if(!curEx&&list.length)curEx=(list.find(ex=>ex&&!ex.cardioMode)||{}).name||"";
+    return{done,total,curEx};
+  }catch{return{done:0,total:0,curEx:""};}
+}
+function __chalkedDuoGet(){
+  try{
+    let d=Al(__CHALKED_DUO_KEY,null);
+    if(!d||!d.uid)return null;
+    // Auto-expire after 20 minutes of inactivity
+    if(Date.now()-(Number(d.lastAt)||Number(d.startedAt)||0)>20*60*1000){
+      localStorage.removeItem(__CHALKED_DUO_KEY);
+      return null;
+    }
+    return d;
+  }catch{return null;}
+}
+function __chalkedDuoSave(d){
+  try{
+    if(!d){localStorage.removeItem(__CHALKED_DUO_KEY);}
+    else{Pl(__CHALKED_DUO_KEY,d);}
+    window.dispatchEvent(new CustomEvent("chalked-duo-changed",{detail:d}));
+  }catch{}
+}
+function __chalkedDuoStart(friend,curSplit){
+  if(!friend||!friend.uid)return null;
+  let now=Date.now();
+  let d={
+    uid:friend.uid,
+    name:friend.name||"Friend",
+    avatar:friend.avatar||"",
+    partnerSplit:friend.split||friend.splitName||"Workout",
+    mySplit:curSplit||"Workout",
+    partnerDone:Number(friend.doneSets)||0,
+    partnerTotal:Number(friend.totalSets)||0,
+    partnerEx:friend.curEx||"",
+    startedAt:now,
+    lastAt:now,
+    hypes:0,
+    lastPingAt:0,
+    bonusGiven:!1
+  };
+  __chalkedDuoSave(d);
+  return d;
+}
+function __chalkedDuoLeave(){__chalkedDuoSave(null);}
+function __chalkedDuoTouch(){
+  let d=__chalkedDuoGet();if(!d)return;
+  d.lastAt=Date.now();__chalkedDuoSave(d);
+}
+function __chalkedActivityMeta(splitText){
+  let s=String(splitText||"").toLowerCase();
+  if(/sauna|steam/.test(s))return{kind:"sauna",icon:"🧖",col:"#fdba74",bg:"rgba(251,146,60,.18)"};
+  if(/dead\s*hang|grip\s*hang/.test(s))return{kind:"hang",icon:"⏱",col:"#c4b5fd",bg:"rgba(167,139,250,.18)"};
+  if(/breath|box\s*breathe|hr\s*drop|power\s*sigh|4.?7.?8/.test(s))return{kind:"breathe",icon:"🌬",col:"#86efac",bg:"rgba(74,222,128,.16)"};
+  return{kind:"lifting",icon:"🏋️",col:"#7bed9f",bg:"rgba(123,237,159,.15)"};
+}
+function __chalkedPrChainWeekKey(){
+  let d=new Date();let day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function __chalkedComputePrChain(feed){
+  let wkMs=7*24*3600*1000,now=Date.now(),seen={};
+  let list=[];
+  (feed||[]).forEach(p=>{
+    if(!p||!p.uid)return;
+    let ts=Number(p.createdAt)||0;
+    if(now-ts>wkMs)return;
+    let isPr=p.kind==="pr"||(!!p.pr&&!/Live Check-In|Squad Rally/i.test(p.pr));
+    if(isPr&&!seen[p.uid]){seen[p.uid]=!0;list.push({uid:p.uid,who:p.who||"Lifter"});}
+  });
+  let wk=__chalkedPrChainWeekKey();
+  let claimed=Al("chalked_pr_nova_week_v1","")===wk;
+  return{count:Math.min(3,list.length),rawCount:list.length,members:list.slice(0,3),weekKey:wk,claimed,ready:list.length>=3&&!claimed};
+}
+function __chalkedGetRematchHistory(){try{return Al("chalked_raid_rematch_wins_v1",{})||{}}catch{return{}}}
+
 function __chalkedComputeLiveFriends(friends,feed,avatarOf){
   let nowMs=Date.now(),LIVE_WIN=3*3600*1000,CHK_WIN=2.5*3600*1000;
   let lastDone={},lastChk={};
@@ -11652,7 +11785,14 @@ function __chalkedComputeLiveFriends(friends,feed,avatarOf){
     let byChk=ckAt>0&&(nowMs-ckAt)<CHK_WIN&&ckAt>dn;
     if(byDoc||byChk){
       let sp=(byDoc&&f.liveSplit)||(ck&&ck.split)||f.splitName||"the gym";
-      out.push({uid:f.uid,name:f.name||"Friend",avatar:f.avatar||(avatarOf?avatarOf(f.uid):""),split:sp,sinceAt:byDoc?fl:ckAt,duoStreak:f.duoStreak||0});
+      let actMeta=__chalkedActivityMeta(sp+(ck&&ck.title?" "+ck.title:""));
+      let vibeTxt="";
+      if(ck&&ck.title){
+        let vm=/(Fired Up|Good|Sore|Deloading)/i.exec(ck.title);
+        if(vm)vibeTxt=vm[1];
+      }
+      if(!vibeTxt&&f.vibe)vibeTxt=f.vibe;
+      out.push({uid:f.uid,name:f.name||"Friend",avatar:f.avatar||(avatarOf?avatarOf(f.uid):""),split:sp,sinceAt:byDoc?fl:ckAt,duoStreak:f.duoStreak||0,actKind:actMeta.kind,actIcon:actMeta.icon,actCol:actMeta.col,actBg:actMeta.bg,vibe:vibeTxt,splitJson:f.splitJson||""});
     }
   });
   out.sort((a,b)=>b.sinceAt-a.sinceAt);
@@ -11662,6 +11802,15 @@ function __chalkedComputeLiveFriends(friends,feed,avatarOf){
 function __ChalkedCrewNotifPill({history:st,board,curSplit,badges,settings:K,toast,modalOpen,hide,workoutRunning}){
   let[data,setData]=L(()=>Al("chalked_crew_cache_v1",{ready:!1,uid:"",code:"",name:K.crewName||"",friends:[],feed:[],raids:[]}));
   let[trayOpen,setTrayOpen]=L(!1);
+  let[duo,setDuo]=L(()=>__chalkedDuoGet());
+  let[duoOpen,setDuoOpen]=L(!1);
+  let[pingCool,setPingCool]=L(0);
+  ht(()=>{
+    let onDuo=ev=>setDuo(ev.detail||__chalkedDuoGet());
+    window.addEventListener("chalked-duo-changed",onDuo);
+    let iv=setInterval(()=>{let cur=__chalkedDuoGet();if(duo&&!cur){setDuo(null);setDuoOpen(!1)}else if(pingCool>0){setPingCool(x=>Math.max(0,x-1))}},1000);
+    return()=>{window.removeEventListener("chalked-duo-changed",onDuo);clearInterval(iv)};
+  },[duo,pingCool]);
   let[crewOpen,setCrewOpen]=L(!1);
   let[extModal,setExtModal]=L(!1);
   let[hypedMap,setHypedMap]=L({});
@@ -11886,14 +12035,35 @@ function __ChalkedCrewNotifPill({history:st,board,curSplit,badges,settings:K,toa
   return c.createElement(c.Fragment,null,
     // Backdrop to dismiss drop-down tray
     trayOpen&&c.createElement("div",{onClick:()=>setTrayOpen(!1),style:{position:"fixed",inset:0,zIndex:59,background:"rgba(0,0,0,.35)"}}),
-    // Floating Top-Right Corner Paired Pills (HR + Crew, matching 38px height)
+    duoOpen&&c.createElement("div",{onClick:()=>setDuoOpen(!1),style:{position:"fixed",inset:0,zIndex:59,background:"rgba(0,0,0,.32)"}}),
+    // Floating Top-Right Corner Paired Pills (HR + Duo + Crew, matching 38px height)
     c.createElement("div",{style:{position:"fixed",top:"calc(10px + env(safe-area-inset-top, 0px))",right:pillRight,zIndex:60,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:"6px"}},
-      c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"8px"}},
+      c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"6px"}},
         c.createElement(__ChalkedHrPill,{settings:K,running:workoutRunning,floating:!0}),
+        duo&&c.createElement("button",{
+          type:"button",
+          "aria-label":"Open Live Duo",
+          onClick:()=>{setTrayOpen(!1);setDuoOpen(v=>!v)},
+          className:"font-chalk-body",
+          style:{
+            height:"38px",
+            display:"inline-flex",alignItems:"center",gap:"5px",
+            padding:"0 11px",
+            borderRadius:"999px",
+            background:"rgba(9,20,15,.94)",
+            border:"2px solid #4ade80",
+            color:"#86efac",
+            fontSize:"12.5px",fontWeight:"800",lineHeight:"1",whiteSpace:"nowrap",
+            boxShadow:"0 0 14px rgba(74,222,128,.28), 0 6px 18px rgba(0,0,0,.48)"
+          }
+        },
+          c.createElement("span",{className:"chalk-live-dot",style:{width:"7px",height:"7px",borderRadius:"999px",background:"#4ade80",display:"inline-block"}}),
+          c.createElement("span",null,"Duo")
+        ),
         c.createElement("button",{
           type:"button",
           "aria-label":cnt>0?`Gym Crew notifications (${cnt})`:`Open Gym Crew`,
-          onClick:()=>{if(!trayOpen)silentSync();setTrayOpen(v=>!v)},
+          onClick:()=>{setDuoOpen(!1);if(!trayOpen)silentSync();setTrayOpen(v=>!v)},
           className:cnt>0?"chalk-live-banner font-chalk-body":"font-chalk-body",
           style:{
             height:"38px",
@@ -11915,6 +12085,88 @@ function __ChalkedCrewNotifPill({history:st,board,curSplit,badges,settings:K,toa
         )
       ),
 
+      // Compact Live Duo Drawer (auto-tracks your board, no duplicate Log Set button)
+      duo&&duoOpen&&(()=>{
+        let prog=__chalkedBoardSetProgress(board,curSplit);
+        let myPct=prog.total>0?Math.round((prog.done/prog.total)*100):0;
+        let ptTotal=Number(duo.partnerTotal)||0;
+        let ptDone=Number(duo.partnerDone)||0;
+        let ptPct=ptTotal>0?Math.round((ptDone/ptTotal)*100):0;
+        let sameSplit=String(curSplit||"").trim().toLowerCase()===String(duo.partnerSplit||"").trim().toLowerCase();
+        let sendDuoPing=kind=>{
+          if(pingCool>0)return;
+          setPingCool(8);
+          let next={...duo,hypes:(duo.hypes||0)+1,lastAt:Date.now(),lastPingAt:Date.now()};
+          __chalkedDuoSave(next);
+          if(window.ChalkedNative&&window.ChalkedNative.crewHype){
+            try{window.ChalkedNative.crewHype(duo.uid,duo.name,duo.partnerSplit)}catch{}
+          }
+          toast&&toast(kind==="chalk"?`💨 Chalk Throw sent to ${duo.name}!`:`👊 Fist Bump sent to ${duo.name}!`);
+        };
+        let handleMatch=()=>{
+          if(prog.done>0){
+            let ok=window.confirm(`Switch to ${duo.name}'s "${duo.partnerSplit}"? Your currently logged sets stay in history if saved.`);
+            if(!ok)return;
+          }
+          setDuoOpen(!1);
+          window.dispatchEvent(new CustomEvent("chalked-open-crew",{detail:{tab:"friends",uid:duo.uid}}));
+          toast&&toast(`Open ${duo.name}'s profile to Copy Split`);
+        };
+        return c.createElement("div",{
+          role:"dialog","aria-label":"Live Duo Workout",
+          style:{
+            width:"min(330px, calc(100vw - 24px))",
+            borderRadius:"16px",padding:"12px",
+            background:"rgba(10,22,16,.97)",
+            border:"1.5px dashed rgba(74,222,128,.65)",
+            boxShadow:"0 18px 40px rgba(0,0,0,.72)",
+            backdropFilter:"blur(10px)"
+          },
+          className:"space-y-2.5"
+        },
+          c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",paddingBottom:"7px",borderBottom:"1px dashed rgb(var(--chalk-rgb) / .16)"}},
+            c.createElement("div",{style:{minWidth:0}},
+              c.createElement("div",{className:"font-chalk-heading text-lg text-[#86efac] leading-none truncate"},`Live Duo • ${duo.name}`),
+              c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65 mt-0.5"},sameSplit?"Same Split • Set-for-Set":"+25% Duo Raid Bonus active")
+            ),
+            c.createElement("button",{type:"button",onClick:()=>setDuoOpen(!1),className:"font-chalk-body text-xs text-[#f3f4ef]/65 p-1"},"✕")
+          ),
+          c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}},
+            c.createElement("div",{style:{padding:"8px",borderRadius:"11px",background:"rgba(0,0,0,.28)",border:"1px solid rgb(var(--yellow-rgb) / .35)"}},
+              c.createElement("div",{style:{display:"flex",justifyContent:"space-between",fontSize:"11px"},className:"font-chalk-body font-bold"},
+                c.createElement("span",{className:"text-[#f6e05e]"},"You"),
+                c.createElement("span",{className:"text-[#f3f4ef]/80"},prog.total>0?`${prog.done}/${prog.total}`:`${prog.done}`)
+              ),
+              c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f3f4ef] truncate mt-0.5"},curSplit||"Workout"),
+              prog.curEx&&c.createElement("div",{className:"font-chalk-body text-[10px] text-[#f3f4ef]/55 truncate"},`Now: ${prog.curEx}`),
+              c.createElement("div",{style:{height:"5px",borderRadius:"999px",background:"rgba(0,0,0,.4)",overflow:"hidden",marginTop:"5px"}},
+                c.createElement("div",{style:{height:"100%",width:`${myPct}%`,background:"var(--yellow)",transition:"width .3s"}})
+              )
+            ),
+            c.createElement("div",{style:{padding:"8px",borderRadius:"11px",background:"rgba(0,0,0,.28)",border:"1px solid rgb(var(--blue-rgb) / .4)"}},
+              c.createElement("div",{style:{display:"flex",justifyContent:"space-between",fontSize:"11px"},className:"font-chalk-body font-bold"},
+                c.createElement("span",{className:"text-[#7dd3fc] truncate"},duo.name),
+                c.createElement("span",{className:"text-[#f3f4ef]/80"},ptTotal>0?`${ptDone}/${ptTotal}`:"Live")
+              ),
+              c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f3f4ef] truncate mt-0.5"},duo.partnerSplit||"Lifting"),
+              c.createElement("div",{className:"font-chalk-body text-[10px] text-[#f3f4ef]/55 truncate"},duo.partnerEx?`Now: ${duo.partnerEx}`:"On the gym floor"),
+              c.createElement("div",{style:{height:"5px",borderRadius:"999px",background:"rgba(0,0,0,.4)",overflow:"hidden",marginTop:"5px"}},
+                c.createElement("div",{style:{height:"100%",width:`${ptTotal>0?ptPct:60}%`,background:"#38bdf8",opacity:ptTotal>0?1:.55}})
+              )
+            )
+          ),
+          c.createElement("div",{style:{display:"flex",gap:"6px"}},
+            c.createElement("button",{type:"button",disabled:pingCool>0,onClick:()=>sendDuoPing("chalk"),style:{flex:1,padding:"6px 8px",borderRadius:"10px",border:"1px dashed rgb(var(--chalk-rgb) / .35)",background:"rgba(255,255,255,.06)",color:pingCool>0?"rgba(243,244,239,.4)":"var(--chalk)",fontSize:"11.5px",fontWeight:"700"},className:"font-chalk-body"},pingCool>0?`Wait ${pingCool}s`:"💨 Chalk Throw"),
+            c.createElement("button",{type:"button",disabled:pingCool>0,onClick:()=>sendDuoPing("fist"),style:{flex:1,padding:"6px 8px",borderRadius:"10px",border:"1px solid rgb(var(--yellow-rgb) / .5)",background:"rgb(var(--yellow-rgb) / .14)",color:pingCool>0?"rgba(246,224,94,.45)":"var(--yellow)",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},pingCool>0?`Wait ${pingCool}s`:`👊 Fist Bump`)
+          ),
+          c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",paddingTop:"4px",borderTop:"1px solid rgb(var(--chalk-rgb) / .1)"}},
+            !sameSplit
+              ? c.createElement("button",{type:"button",onClick:handleMatch,className:"font-chalk-body text-[11px] font-bold text-[#7dd3fc] underline decoration-dotted"},"Match Split")
+              : c.createElement("span",{className:"font-chalk-body text-[11px] text-[#86efac]"},"Synced split ✓"),
+            c.createElement("button",{type:"button",onClick:()=>{__chalkedDuoLeave();setDuo(null);setDuoOpen(!1);toast&&toast("Left Live Duo")},className:"font-chalk-body text-[11px] font-bold text-[#fda4af]"},"Leave Duo")
+          )
+        );
+      })(),
       // Compact Drop-Down Alert Tray
       trayOpen&&c.createElement("div",{
         role:"dialog","aria-label":"Gym Crew Alerts",
@@ -11988,6 +12240,18 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
   let[raidPicks,setRaidPicks]=L({});
   let[confirmLeaveRaid,setConfirmLeaveRaid]=L(null);
   let[dismissedDef,setDismissedDef]=L(()=>Al("chalked_dismissed_raids_v1",[]));
+  let[rematchBoss,setRematchBoss]=L(null);
+  let[raidHardMode,setRaidHardMode]=L(!1);
+  let[seenTabs,setSeenTabs]=L(()=>Al("chalked_crew_seen_tabs_v1",{feed:0,raids:0,friends:0}));
+  let markTabSeen=tid=>{
+    setSeenTabs(prev=>{let nx={...prev,[tid]:Date.now()};try{Pl("chalked_crew_seen_tabs_v1",nx)}catch{}return nx;});
+  };
+  let joinLiveDuo=lf=>{
+    if(!lf||!lf.uid)return;
+    __chalkedDuoStart(lf,curSplit);
+    toast&&toast(`Live Duo with ${lf.name}! Tap the green Duo pill during your workout`);
+    setOpen(!1);
+  };
 
   let triggerSync=overrideName=>{
     let nm=(overrideName!=null?overrideName:(K.crewName||data.name||"")).trim();
@@ -12247,35 +12511,46 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
                 floorList.map(f=>{
                   let lf=liveByUid[f.uid]||null;
                   let col=__chalkedCrewColor(f.uid,f.name);
+                  let ringCol=lf?(lf.actCol||"#7bed9f"):"rgba(243,244,239,.22)";
                   let hyped=!!(lf&&hypedUids[f.uid]);
+                  let isLiftLive=!!(lf&&lf.actKind==="lifting");
                   return c.createElement("button",{
                     key:"floor-"+f.uid,
                     type:"button",
-                    onClick:()=>{if(lf&&!hyped){sendHypePing(lf)}else{setTab("friends");setSelUid(f.uid)}},
-                    style:{flex:"0 0 auto",width:"68px",display:"flex",flexDirection:"column",alignItems:"center",gap:"3px",background:"transparent",border:"none",padding:"2px 0"}
+                    onClick:()=>{if(isLiftLive){joinLiveDuo(lf)}else if(lf&&!hyped){sendHypePing(lf)}else{setTab("friends");setSelUid(f.uid)}},
+                    style:{flex:"0 0 auto",width:"78px",display:"flex",flexDirection:"column",alignItems:"center",gap:"3px",background:"transparent",border:"none",padding:"2px 0"}
                   },
-                    c.createElement("div",{style:{position:"relative",padding:"2px",borderRadius:"999px",border:`2.5px solid ${lf?"#7bed9f":"rgba(243,244,239,.22)"}`,boxShadow:lf?"0 0 10px rgba(123,237,159,.45)":"none"}},
-                      __chalkedCrewAvatarEl(f.avatar||avatarOf(f.uid),f.name,42,lf?"#7bed9f":col.hex),
+                    c.createElement("div",{style:{position:"relative",padding:"2px",borderRadius:"999px",border:`2.5px solid ${ringCol}`,boxShadow:lf?`0 0 10px ${ringCol}66`:"none"}},
+                      __chalkedCrewAvatarEl(f.avatar||avatarOf(f.uid),f.name,42,lf?ringCol:col.hex),
                       lf
-                        ? c.createElement("span",{style:{position:"absolute",bottom:"-4px",left:"50%",transform:"translateX(-50%)",padding:"0 5px",borderRadius:"999px",fontSize:"9px",fontWeight:"800",background:hyped?"#142019":"#7bed9f",color:hyped?"#7bed9f":"#0c1e14",border:hyped?"1px solid #7bed9f":"none",whiteSpace:"nowrap"},className:"font-chalk-body"},hyped?"✓":"⚡")
+                        ? c.createElement("span",{style:{position:"absolute",bottom:"-4px",left:"50%",transform:"translateX(-50%)",padding:"0 5px",borderRadius:"999px",fontSize:"9px",fontWeight:"800",background:isLiftLive?"#4ade80":(hyped?"#142019":ringCol),color:isLiftLive?"#0c1e14":(hyped?ringCol:"#0c1e14"),border:hyped?`1px solid ${ringCol}`:"none",whiteSpace:"nowrap"},className:"font-chalk-body"},isLiftLive?"DUO":(lf.actIcon||"⚡"))
                         : (f.duoStreak>0&&c.createElement("span",{style:{position:"absolute",bottom:"-3px",right:"-4px",padding:"0 4px",borderRadius:"999px",fontSize:"9px",fontWeight:"700",background:"#142019",color:"#f6e05e",border:"1px solid rgba(246,224,94,.55)"},className:"font-chalk-body"},`🔥${f.duoStreak}`))
                     ),
                     c.createElement("span",{className:"font-chalk-body text-[11px] font-bold text-[#f3f4ef] truncate",style:{width:"100%",textAlign:"center"}},f.name||"Friend"),
-                    c.createElement("span",{className:"font-chalk-body text-[10px] truncate",style:{width:"100%",textAlign:"center",color:lf?"#7bed9f":"rgba(243,244,239,.5)"}},lf?(lf.split||"Live"):(f.splitName||"Crew"))
+                    c.createElement("span",{className:"font-chalk-body text-[10px] truncate",style:{width:"100%",textAlign:"center",color:lf?ringCol:"rgba(243,244,239,.5)"}},lf?(lf.vibe||lf.split||"Live"):(f.splitName||"Crew"))
                   );
                 })
               )
             ),
 
-            // 4 Tabs: Feed | Raids | Friends | Add
-            c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"6px"}},
-              [
-                {id:"feed",lbl:"Feed"},
-                {id:"raids",lbl:pendingInvites.length?`Raids (${pendingInvites.length})`:"Raids"},
-                {id:"friends",lbl:`Crew (${friends.length})`},
-                {id:"add",lbl:"+ Add"}
-              ].map(t=>c.createElement("button",{key:t.id,type:"button",onClick:()=>{setTab(t.id);setSelUid(null)},style:{padding:"8px 4px",borderRadius:"11px",border:`1.5px solid ${tab===t.id?"var(--yellow)":(t.id==="raids"&&pendingInvites.length?"var(--pink)":"rgb(var(--chalk-rgb) / .32)")}`,background:tab===t.id?"rgb(var(--yellow-rgb) / .15)":"rgba(0,0,0,.18)",color:tab===t.id?"var(--yellow)":(t.id==="raids"&&pendingInvites.length?"var(--pink)":"var(--chalk)"),fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"14px"}},t.lbl))
-            ),
+            // 4 Tabs: Feed | Raids | Friends | Add (with Unread Dots)
+            (()=>{
+              let latestFeedTs=feed.reduce((mx,p)=>Math.max(mx,p&&p.uid!==data.uid?(Number(p.createdAt)||0):0),0);
+              let hasFeedDot=tab!=="feed"&&latestFeedTs>(Number(seenTabs.feed)||0);
+              let hasRaidDot=tab!=="raids"&&(pendingInvites.length>0||defeatedRaids.length>0||__chalkedComputePrChain(feed).ready);
+              let hasFriendDot=tab!=="friends"&&friends.some(f=>f&&Number(f.liveAt||0)>(Number(seenTabs.friends)||0));
+              return c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"6px"}},
+                [
+                  {id:"feed",lbl:"Feed",dot:hasFeedDot?"#fb7185":""},
+                  {id:"raids",lbl:pendingInvites.length?`Raids (${pendingInvites.length})`:"Raids",dot:hasRaidDot?"#fbbf24":""},
+                  {id:"friends",lbl:`Crew (${friends.length})`,dot:hasFriendDot?"#38bdf8":""},
+                  {id:"add",lbl:"+ Add",dot:""}
+                ].map(t=>c.createElement("button",{key:t.id,type:"button",onClick:()=>{setTab(t.id);setSelUid(null);markTabSeen(t.id)},style:{position:"relative",padding:"8px 4px",borderRadius:"11px",border:`1.5px solid ${tab===t.id?"var(--yellow)":(t.id==="raids"&&pendingInvites.length?"var(--pink)":"rgb(var(--chalk-rgb) / .32)")}`,background:tab===t.id?"rgb(var(--yellow-rgb) / .15)":"rgba(0,0,0,.18)",color:tab===t.id?"var(--yellow)":(t.id==="raids"&&pendingInvites.length?"var(--pink)":"var(--chalk)"),fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"14px"}},
+                  t.lbl,
+                  t.dot&&c.createElement("span",{style:{position:"absolute",top:"5px",right:"6px",width:"7px",height:"7px",borderRadius:"999px",background:t.dot,boxShadow:`0 0 8px ${t.dot}`}})
+                ))
+              );
+            })(),
 
             // TAB 1: LIVE FEED (Filters + Expandable Workouts + Reactions & Comments)
             tab==="feed"&&(()=>{
@@ -12436,8 +12711,9 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
                 )
               );
             })(),
-            // TAB 2: CO-OP SQUAD BOSS RAIDS
-            tab==="raids"&&c.createElement("div",{className:"space-y-4"},
+            // TAB 2: CO-OP SQUAD BOSS RAIDS (2-Col Foldable Layout + PR Chain + Hard Mode Rematch)
+            tab==="raids"&&c.createElement("div",{className:"fold-crew-raids-grid"},
+              c.createElement("div",{className:"space-y-4"},
               // Pending Raid Invites
               pendingInvites.map(r=>c.createElement("div",{key:"inv-"+r.id,className:"chalk-card rounded-2xl p-4 space-y-2.5",style:{border:"2px dashed var(--pink)",background:"rgba(254,178,178,.08)"}},
                 c.createElement("div",{className:"font-chalk-body text-xs uppercase tracking-wider text-[#feb2b2] font-bold"},"⚔️ Incoming Raid Invite"),
@@ -12493,6 +12769,32 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
                     c.createElement("button",{type:"button",onClick:launchRaid,style:{width:"100%",padding:"11px",borderRadius:"12px",background:"var(--yellow)",color:"#142019",fontFamily:"'Schoolbell',cursive",fontWeight:"700",fontSize:"16px"}},pickedUids.length?`Send ${pickedUids.length} Raid Invite${pickedUids.length>1?"s":""} ⚔️`:"Start Raid ⚔️")
                   ),
 
+              // Weekly PR Chain -> Chalk Nova Bonus Hit
+              (()=>{
+                let prc=__chalkedComputePrChain(feed);
+                let pctPr=Math.min(100,Math.round((prc.count/3)*100));
+                let fireNova=()=>{
+                  try{Pl("chalked_pr_nova_week_v1",prc.weekKey)}catch{}
+                  if(window.ChalkedNative&&window.ChalkedNative.crewDealRaidDamage){
+                    try{window.ChalkedNative.crewDealRaidDamage(18000)}catch{}
+                  }
+                  toast&&toast("💥 CHALK NOVA! -18,000 lb bonus hit dealt!");
+                  triggerSync();
+                };
+                return c.createElement("div",{className:"chalk-card rounded-2xl p-3.5 space-y-2",style:{border:`1.5px dashed ${prc.ready?"#fb923c":"rgb(var(--yellow-rgb) / .45)"}`,background:prc.ready?"rgba(251,146,60,.12)":"rgba(0,0,0,.22)"}},
+                  c.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px"}},
+                    c.createElement("div",null,
+                      c.createElement("div",{className:"font-chalk-body text-xs uppercase tracking-wider font-bold",style:{color:"#fbbf24"}},"💥 Weekly PR Chain → Chalk Nova"),
+                      c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/65"},prc.claimed?"Nova already fired this week!":(prc.ready?"3/3 Crew PRs hit! Fire -18,000 lb bonus!":"3 crew members hit a PR this week for -18,000 lb!"))
+                    ),
+                    c.createElement("span",{className:"font-chalk-heading text-xl text-[#fbbf24] shrink-0"},`${prc.count}/3`)
+                  ),
+                  c.createElement("div",{style:{height:"7px",borderRadius:"999px",background:"rgba(0,0,0,.38)",overflow:"hidden"}},
+                    c.createElement("div",{style:{height:"100%",width:`${pctPr}%`,background:prc.ready?"#fb923c":"var(--yellow)",transition:"width .35s"}})
+                  ),
+                  prc.ready&&c.createElement("button",{type:"button",onClick:fireNova,style:{width:"100%",padding:"8px",borderRadius:"10px",background:"#fb923c",color:"#142019",fontFamily:"'Schoolbell',cursive",fontWeight:"800",fontSize:"14px"}},"💥 Trigger Chalk Nova (-18,000 lb)")
+                );
+              })(),
               // Active Raids
               activeRaids.length===0&&pendingInvites.length===0&&!raidBuilder&&c.createElement("p",{className:"text-center font-chalk-body text-sm text-[#f3f4ef]/60 py-4"},"No active Co-Op Raids yet. Team up with friends above — every finished workout deals lbs damage!"),
               activeRaids.map(r=>{
@@ -12557,6 +12859,8 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
                 ),
                 c.createElement("button",{type:"button",onClick:()=>dismissDefeated(r.id),style:{padding:"5px 10px",borderRadius:"9px",border:"1px solid rgb(var(--chalk-rgb) / .28)",color:"var(--chalk)",fontSize:"12px",flexShrink:0}},"Dismiss")
               )),
+              ),
+              c.createElement("div",{className:"space-y-4"},
               // 🏆 RAID TROPHY SHELF (Moved from My Gym into Gym Crew -> Raids!)
               (()=>{
                 let _v5c=__chalkedV5State();
@@ -12581,20 +12885,38 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
                     c.createElement("div",{className:"flex justify-between font-chalk-body text-xs"},c.createElement("span",null,"Log Sauna / Cardio / Dead Hang"),c.createElement("span",{style:{color:"#7dd3fc"}},"Support Strike"))
                   ),
                   c.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"8px"}},
-                    __CHALKED_RAID_BOSSES.map(b=>{
+                    __CHALKED_RAID_BOSSES.map((b,bi)=>{
                       let won=_wonAll.some(r=>(r.bossName||"").toLowerCase()===(b.name||"").toLowerCase());
-                      return c.createElement("div",{key:b.name,className:"rounded-xl p-2.5 space-y-1",style:{background:"rgb(0 0 0 / .26)",opacity:won?1:.62,border:`1px solid ${won?"rgb(var(--yellow-rgb) / .55)":"rgb(var(--chalk-rgb) / .18)"}`}},
-                        c.createElement("div",{className:"flex items-center justify-between"},
+                      let hardWins=__chalkedGetRematchHistory();
+                      let isHardWon=!!hardWins[String(b.name||"").toLowerCase()];
+                      return c.createElement("button",{key:b.name,type:"button",onClick:()=>{if(won){setRematchBoss({boss:b,idx:bi})}else{toast&&toast("Defeat this boss once to unlock Rematch & Hard Mode!")}},className:"text-left rounded-xl p-2.5 space-y-1",style:{background:won?"rgb(var(--yellow-rgb) / .08)":"rgb(0 0 0 / .26)",opacity:won?1:.62,border:`1px solid ${won?"rgb(var(--yellow-rgb) / .55)":"rgb(var(--chalk-rgb) / .18)"}`}},
+                        c.createElement("div",{className:"flex items-center justify-between gap-1"},
                           c.createElement("span",{style:{fontSize:"22px"}},won?b.icon:"🔒"),
-                          c.createElement("span",{className:"font-chalk-body text-[10px] px-1.5 py-0.5 rounded font-bold",style:{color:won?"#7bed9f":"#a8c4b4",background:"rgb(0 0 0 / .35)"}},won?"EARNED":"LOCKED")
+                          c.createElement("span",{className:"font-chalk-body text-[10px] px-1.5 py-0.5 rounded font-bold",style:{color:won?(isHardWon?"#fbbf24":"#fdba74"):"#a8c4b4",background:"rgb(0 0 0 / .35)"}},won?(isHardWon?"★ HARD":"REMATCH"):"LOCKED")
                         ),
                         c.createElement("div",{className:"font-chalk-body text-xs font-bold text-[#f3f4ef] truncate"},b.name),
-                        c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55 truncate"},won?"Trophy earned!":"Defeat in Squad Raid")
+                        c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/55 truncate"},won?"Tap for Normal / Hard":"Defeat in Squad Raid")
                       );
                     })
                   )
                 );
-              })()
+              })(),
+              // Boss Rematch / Hard Mode Confirmation Sheet
+              rematchBoss&&c.createElement("div",{className:"chalk-card rounded-2xl p-4 space-y-3",style:{border:"2px solid #fb923c",background:"rgba(251,146,60,.1)"}},
+                c.createElement("div",{className:"flex items-start justify-between gap-2"},
+                  c.createElement("div",null,
+                    c.createElement("div",{className:"font-chalk-body text-[10px] uppercase tracking-wider text-[#fb923c] font-bold"},"Earned Plaque • Rematch"),
+                    c.createElement("div",{className:"font-chalk-heading text-2xl text-[#f3f4ef]"},`${rematchBoss.boss.icon} ${rematchBoss.boss.name}`)
+                  ),
+                  c.createElement("button",{type:"button",onClick:()=>setRematchBoss(null),className:"font-chalk-body text-xs text-[#f3f4ef]/65 p-1"},"✕")
+                ),
+                c.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}},
+                  c.createElement("button",{type:"button",onClick:()=>{setRaidBossIdx(rematchBoss.idx);setRaidTier("standard");setRaidHardMode(!1);setRaidBuilder(!0);setRematchBoss(null);toast&&toast(`Rematch loaded: ${rematchBoss.boss.name}`)},style:{padding:"9px",borderRadius:"11px",border:"1px solid rgb(var(--chalk-rgb) / .3)",background:"rgba(0,0,0,.28)",color:"var(--chalk)",fontSize:"12.5px",fontWeight:"700"},className:"font-chalk-body"},"⚔️ Normal Rematch"),
+                  c.createElement("button",{type:"button",onClick:()=>{setRaidBossIdx(rematchBoss.idx);setRaidTier("beast");setRaidHardMode(!0);setRaidBuilder(!0);setRematchBoss(null);toast&&toast(`🔥 Hard Mode loaded: ${rematchBoss.boss.name}!`)},style:{padding:"9px",borderRadius:"11px",background:"#fb923c",color:"#142019",fontSize:"12.5px",fontWeight:"800"},className:"font-chalk-body"},"🔥 Hard Mode (2× XP)")
+                ),
+                c.createElement("div",{className:"font-chalk-body text-[11px] text-[#f3f4ef]/70"},"Hard Mode sets Beast-tier HP and enters Enraged Final Stand under 25% HP.")
+              )
+              )
             ),
 
             // TAB 3: FRIENDS & DUO STREAKS (+ Tappable Friend Profile)
@@ -12624,7 +12946,10 @@ function __ChalkedCrewModal({history:st,board,curSplit,badges,settings:K,onSet,o
               return c.createElement("div",{className:"chalk-card rounded-2xl p-4 space-y-3"},
                 c.createElement("div",{className:"flex items-center justify-between"},
                   c.createElement("button",{type:"button",onClick:()=>setSelUid(null),className:"font-chalk-body text-sm text-[#90cdf4]"},"← Back to Crew"),
-                  c.createElement("button",{type:"button",onClick:()=>{if(window.ChalkedNative&&window.ChalkedNative.crewRemoveFriend){window.ChalkedNative.crewRemoveFriend(selFriend.uid);setSelUid(null)}},className:"font-chalk-body text-xs text-[#feb2b2]/80"},"Remove")
+                  c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"10px"}},
+                    (selFriend.liveAt&&(Date.now()-Number(selFriend.liveAt))<3*3600*1000)&&c.createElement("button",{type:"button",onClick:()=>joinLiveDuo({uid:selFriend.uid,name:selFriend.name,avatar:selFriend.avatar||avatarOf(selFriend.uid),split:selFriend.liveSplit||selFriend.splitName||"Workout"}),style:{padding:"4px 10px",borderRadius:"999px",background:"#4ade80",color:"#0c1e14",fontSize:"11.5px",fontWeight:"800"},className:"font-chalk-body"},"● Join Duo"),
+                    c.createElement("button",{type:"button",onClick:()=>{if(window.ChalkedNative&&window.ChalkedNative.crewRemoveFriend){window.ChalkedNative.crewRemoveFriend(selFriend.uid);setSelUid(null)}},className:"font-chalk-body text-xs text-[#feb2b2]/80"},"Remove")
+                  )
                 ),
                 c.createElement("div",{style:{display:"flex",alignItems:"center",gap:"12px"}},
                   __chalkedCrewAvatarEl(selFriend.avatar||avatarOf(selFriend.uid),selFriend.name,56),
@@ -12918,7 +13243,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
       })()
     )
   );
-})),c.createElement("input",{type:"text",maxLength:200,value:s.note||"",onChange:b=>fu(s.id,"note",b.target.value),placeholder:"Add a note (form cues, seat height\u2026)","aria-label":`Note for ${s.name}`,className:"chalk-input w-full rounded px-2 py-1.5 mt-3 font-chalk-body text-base placeholder:text-[#f3f4ef]/30"}),c.createElement("div",{className:"mt-3 flex items-center justify-between gap-4"},c.createElement("button",{type:"button",onClick:()=>Fh(s.id),className:"inline-flex items-center gap-1.5 font-chalk-body text-base text-[#90cdf4] hover:text-[#f6e05e] transition-colors"},c.createElement(Q,{d:U.plus}),c.createElement("span",null,"Add Set")),s.sets.some((x,xi)=>!x.completed&&!!__chalkedGetLastSetFor(s.name,xi,x,s.sets,st))&&c.createElement("button",{type:"button",onClick:()=>{if(K.vibrate&&navigator.vibrate)try{navigator.vibrate(12)}catch{}ea(s.id,b=>b.map((x,xi)=>{if(x.completed)return x;let lp=__chalkedGetLastSetFor(s.name,xi,x,b,st);return lp?{...x,weight:lp.weight,reps:lp.reps,last:lp.label}:x}));Ml("Loaded last performed weight & reps")},className:"inline-flex items-center gap-1 font-chalk-body text-sm transition-colors",style:{color:"var(--blue)"}},"Use Last"),s.sets.length>1&&c.createElement("button",{type:"button",onClick:()=>ea(s.id,b=>b.length>1?b.slice(0,-1):b),"aria-label":`Remove set from ${s.name}`,className:"inline-flex items-center gap-1.5 font-chalk-body text-base text-[#feb2b2]/80 hover:text-[#feb2b2] transition-colors"},c.createElement(Q,{d:U.minus}),c.createElement("span",null,"Remove Set"))))}),ke.length===0&&c.createElement("p",{className:"font-chalk-body text-lg text-[#f3f4ef]/60 text-center py-8"},"Nothing on the board yet. Add an exercise from the library to get started."),__chalkedIsCardioSplit(t,ke)?c.createElement("button",{type:"button",onClick:()=>setCardioLibOpen(!0),style:{borderColor:"rgb(var(--blue-rgb) / .5)",color:"var(--blue)"},className:"w-full py-3.5 rounded-xl border-2 border-dashed hover:bg-[#90cdf4]/10 font-chalk-body text-base flex items-center justify-center gap-1.5 transition-colors"},c.createElement("span",null,"+ Add Cardio")):c.createElement("button",{type:"button",onClick:()=>A({mode:"add"}),className:"w-full py-3.5 rounded-xl border-2 border-dashed border-[#f6e05e]/40 hover:border-[#f6e05e]/80 text-[#f6e05e]/85 hover:text-[#f6e05e] font-chalk-body text-base flex items-center justify-center gap-1.5 transition-colors"},c.createElement(Q,{d:U.book,className:"w-5 h-5"}),c.createElement("span",null,"Add Lifting")),o?c.createElement("form",{onSubmit:Ih,className:"chalk-card rounded-xl p-4 sm:p-5 space-y-4"},c.createElement("div",{className:"flex items-center justify-between"},c.createElement("h3",{className:"font-chalk-heading text-2xl text-[#f6e05e]"},"Write New Exercise on Board"),c.createElement("button",{type:"button",onClick:()=>r(!1),"aria-label":"Close",className:"text-[#f3f4ef]/50 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-5 h-5"}))),c.createElement("div",{className:"flex flex-col sm:flex-row gap-3"},c.createElement("input",{type:"text",placeholder:"e.g., Cable Flyes",value:g,onChange:s=>N(s.target.value),autoFocus:!0,className:"flex-1 chalk-input rounded px-3 py-2 font-chalk-body text-lg placeholder:text-[#f3f4ef]/30"}),c.createElement("select",{value:h,onChange:s=>y(s.target.value),className:"chalk-input rounded px-3 py-2 font-chalk-body text-lg"},c.createElement("option",{value:"compound",className:"bg-[#0b2316]"},"Compound (2 min rest)"),c.createElement("option",{value:"isolation",className:"bg-[#0b2316]"},"Isolation (2 min rest)"))),c.createElement("div",{className:"flex justify-end gap-3"},c.createElement("button",{type:"button",onClick:()=>r(!1),className:"px-4 py-2 font-chalk-body text-base text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},"Cancel"),c.createElement("button",{type:"submit",className:"px-5 py-2 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e] font-chalk-body text-lg hover:bg-[#f6e05e]/25 transition-colors"},"Add to Board"))):c.createElement("button",{type:"button",onClick:()=>r(!0),className:"w-full py-3.5 rounded-xl border-2 border-dashed border-[#f3f4ef]/20 hover:border-[#90cdf4]/60 text-[#f3f4ef]/65 hover:text-[#90cdf4] font-chalk-body text-lg flex items-center justify-center gap-2 transition-colors"},c.createElement(Q,{d:U.plus,className:"w-5 h-5"}),c.createElement("span",null,"Add Custom Exercise")),c.createElement("div",{className:"pt-4 flex flex-col sm:flex-row items-center sm:items-end justify-between gap-3"},c.createElement("button",{type:"button",onClick:up,className:"w-full sm:w-auto px-4 py-2.5 rounded-lg border border-[#f3f4ef]/20 text-[#f3f4ef]/60 hover:text-[#feb2b2] hover:border-[#feb2b2]/40 font-chalk-body text-base flex items-center justify-center gap-2 transition-colors"},c.createElement(Q,{d:U.reset}),c.createElement("span",null,"Clear Checkmarks")),c.createElement("div",{className:"w-full sm:w-auto flex flex-col items-center sm:items-end gap-1 fold-hide-wide"},c.createElement("button",{type:"button",onClick:np,disabled:me.done===0,className:`w-full sm:w-auto px-7 py-3 rounded-xl font-chalk-heading text-2xl font-bold tracking-wide flex items-center justify-center gap-2 transition-all ${me.done>0?"bg-[#f6e05e] text-[#1a2421] hover:bg-[#f6e05e]/90":"bg-[#f3f4ef]/10 text-[#f3f4ef]/30 cursor-not-allowed"}`},c.createElement(Q,{d:U.award,className:"w-6 h-6"}),c.createElement("span",null,"Finish & Save Workout")))))),c.createElement(__ChalkedFoldSidekick,{exercises:ke,history:st,timer:i,setTimer:f,setPreset:tp,setExField:fu,stats:me,onFinish:np,prCount:Object.keys(oo.current||{}).length,toast:Ml,onApplyWeight:(exId,setId,val)=>{ea(exId,sets=>sets.map((s,idx)=>(setId?s.id===setId:idx===0)?{...s,weight:String(val)}:s))}}),c.createElement(__ChalkedRightCalcDrawer,{exercises:ke,toast:Ml,hidden:!!(cu||uo||no||fo||Ii),onApplyWeight:(exId,setId,val)=>{ea(exId,sets=>sets.map((s,idx)=>(setId?s.id===setId:idx===0)?{...s,weight:String(val)}:s))}}))),c.createElement(__ChalkedUpdateBanner,{toast:Ml}),c.createElement("div",{className:"fixed bottom-0 left-0 right-0 z-40",style:{paddingBottom:"env(safe-area-inset-bottom, 0px)"}},i.active&&c.createElement("div",{className:"bg-[#141d1a]/95 backdrop-blur-md border-t border-dashed border-[#f6e05e]/40 px-4 py-3 fold-hide-wide"},c.createElement("div",{className:"max-w-3xl mx-auto"},c.createElement("div",{className:"w-full h-1.5 bg-[#f3f4ef]/10 rounded-full overflow-hidden mb-2.5"},c.createElement("div",{className:"h-full bg-[#f6e05e] transition-all duration-1000 ease-linear",style:{width:`${hp}%`}})),c.createElement("div",{className:"flex items-center justify-between gap-3"},c.createElement("button",{type:"button",onClick:()=>window.dispatchEvent(new Event("chalked-open-breathe")),"aria-label":"Open breathing pacer",className:"flex items-center gap-3 min-w-0 text-left hover:opacity-90 active:scale-[0.99] transition-all"},c.createElement("div",{className:"font-chalk-heading text-3xl sm:text-4xl font-bold text-[#f6e05e] tabular-nums"},Gi(i.remaining)),c.createElement("div",{className:"min-w-0"},c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] uppercase tracking-wider"},"Rest Timer • Tap to breathe"),c.createElement("p",{className:"font-chalk-body text-sm sm:text-base text-[#f3f4ef]/80 truncate"},i.exerciseName))),c.createElement("div",{className:"flex items-center gap-2"},c.createElement("button",{type:"button",onClick:()=>f(s=>({...s,remaining:s.remaining+30,total:Math.max(s.total,s.remaining+30),endAt:s.endAt?s.endAt+3e4:s.endAt})),className:"px-3 py-1.5 rounded-lg border border-[#90cdf4]/40 text-[#90cdf4] hover:bg-[#90cdf4]/15 font-chalk-body text-base"},"+30s"),c.createElement("button",{type:"button",onClick:()=>f(s=>s.paused?{...s,paused:!1,endAt:Date.now()+s.remaining*1e3}:{...s,paused:!0}),"aria-label":i.paused?"Resume timer":"Pause timer",className:"p-2 rounded-lg border border-[#f6e05e]/40 text-[#f6e05e] hover:bg-[#f6e05e]/15"},c.createElement(Q,{d:i.paused?U.play:U.pause})),c.createElement("button",{type:"button",onClick:()=>f(s=>({...s,active:!1,remaining:0})),"aria-label":"Skip rest timer",className:"px-3 py-1.5 rounded-lg border border-[#feb2b2]/40 text-[#feb2b2] hover:bg-[#feb2b2]/15 font-chalk-body text-base flex items-center gap-1"},c.createElement(Q,{d:U.skip}),c.createElement("span",{className:"hidden sm:inline"},"Skip")))),c.createElement("div",{"data-testid":"presets",className:"flex items-center flex-wrap gap-1.5 mt-2 font-chalk-body text-sm text-[#f3f4ef]/60"},c.createElement("span",null,"Rest:"),[60,90,120,180].map(s=>c.createElement("button",{key:s,type:"button",onClick:()=>tp(s),"aria-label":`Set rest to ${Gi(s)}`,className:`px-2 py-0.5 rounded border ${i.total===s?"border-[#f6e05e] text-[#f6e05e]":"border-[#f3f4ef]/25 hover:border-[#f6e05e]/60"}`},Gi(s))),c.createElement("span",{className:"text-xs text-[#f3f4ef]/40 ml-1"},"saved for this lift")))),c.createElement("div",{className:"wood-ledge h-3 w-full"})),window.ChalkedNative&&window.ChalkedNative.hcGetStatus&&c.createElement(__ChalkedHealthListener,{toast:Ml}),!K.justChalk&&c.createElement(__ChalkedFxOverlay,{themeId:__chalkedEffectiveThemeId(K),settings:K}),!K.justChalk&&c.createElement(__ChalkedCrewNotifPill,{history:st,board:n,curSplit:t,badges:ve,settings:K,toast:Ml,modalOpen:!!(eo||lo||no||uo||w),hide:!!(to||Ii),workoutRunning:!!M.running}),c.createElement(__ChalkedBleHrModal,{settings:K,toast:Ml}),!K.justChalk&&c.createElement(__ChalkedCrewUrgentOverlay,{settings:K,toast:Ml,hide:!!(to||Ii)}),!K.justChalk&&c.createElement(__ChalkedMusicFloat,null),c.createElement(__ChalkedBossModal,{history:st,sessionVol:me.vol,settings:K}),c.createElement(__ChalkedCrewModal,{history:st,board:n,curSplit:t,badges:ve,settings:K,onSet:Ol,onImportSplit:(frName,spName,exList)=>{let title=go((frName==="Copy"?`${spName} Copy`:`${frName}'s ${spName}`).slice(0,24));let built=(exList||[]).map((x,xi)=>{if(x&&(x.cardioMode||x.type==="cardio")){let lib=__CHALKED_CARDIO_LIB.find(cIt=>cIt.name.toLowerCase()===String(x.name||"").toLowerCase())||{name:x.name||"Cardio",mode:x.cardioMode==="hiit"?"hiit":"steady",unit:"mi",defMins:"20",defDist:"2.0",defLvl:"1.0"};return __chalkedBuildCardioEx(lib,st)}let id=`crew-${Date.now()}-${xi}`;let cnt=Math.max(1,Math.min(6,Number(x.sets)||3));return{id,name:x.name,type:x.type||"compound",restSeconds:120,goalReps:Number(x.goalReps)||8,sets:__chalkedBuildSetsFromLast(id,String(x.name||"Exercise").slice(0,48),Number(x.goalReps)||8,st,n,K.autoFillLast,cnt)}});u(prev=>({...prev,[title]:built}));e(title);},toast:Ml}),c.createElement(__ChalkedHealthHubModal,{history:st,settings:K,onSet:Ol,toast:Ml,liveStats:me}),c.createElement(__ChalkedBreatheModal,{timer:i,setTimer:f,settings:K,onSet:Ol,toast:Ml,onLog:info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||2),rec={id:`log-${Date.now()}`,date:dt,split:info.name||"Breathwork",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:info.name||"Breathwork",cardioMins:mins,cardioKcal:Math.round(mins*1.5),completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Breathwork",cardioMode:"breathe",sets:[{mins:String(mins),dist:"",incline:"",weight:"0",reps:"1"}]}]};Wa(prev=>[rec,...prev].slice(0,200));Ml(`Logged ${mins}m Breathwork ✓`,!0)}}),c.createElement(__ChalkedProfileModal,{history:st,badges:ve,settings:K,onSet:Ol,toast:Ml}),c.createElement(__ChalkedCardioLibModal,{open:cardioLibOpen,onClose:()=>setCardioLibOpen(!1),onOpenHiit:nm=>setHiitModal({title:nm||"HIIT Intervals"}),onOpenCindy:()=>setCindyOpen(!0),onPick:item=>{let ex=__chalkedBuildCardioEx(item,st);u(prev=>({...prev,[t]:[...(prev[t]||[]),ex]}));Ml(`Added ${item.name}`)}}),c.createElement(__ChalkedHiitModal,{open:!!hiitModal,title:(hiitModal&&hiitModal.title)||"HIIT Intervals",settings:K,onClose:()=>setHiitModal(null),onLogCardio:(info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||10),kcal=Math.max(20,Number(info.kcal)||Math.round(mins*13)),dmg=Number(info.raidDmg)||kcal*18,entry={id:`log-${Date.now()}`,date:dt,split:info.split||info.name||"Cardio",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:info.name||"Cardio",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Cardio",type:"cardio",cardioMode:info.cardioMode||"hiit",sets:[{mins:String(mins),dist:"",incline:info.summary||"",weight:"0",reps:"1"}]}]};Wa(b=>[entry,...b].slice(0,200));try{if(window.ChalkedNative&&window.ChalkedNative.crewDealRaidDamage&&dmg>0)window.ChalkedNative.crewDealRaidDamage(Math.round(dmg));if(window.ChalkedNative&&window.ChalkedNative.crewPublishPost&&K.crewName&&K.crewShare!==!1)window.ChalkedNative.crewPublishPost(JSON.stringify({kind:"workout",tag:"CARDIO LOGGED",split:entry.split,clearLive:!0,title:`Finished ${entry.split} — ${mins} min`,sub:`${info.summary||entry.cardioKind} • ~${kcal} kcal • -${dmg.toLocaleString()} lb Raid dmg`}));if(window.ChalkedNative&&window.ChalkedNative.hcSyncWorkout&&K.healthConnect!==!1)window.ChalkedNative.hcSyncWorkout(JSON.stringify(entry));}catch{}}),toast:Ml}),c.createElement(__ChalkedSaunaModal,{open:saunaOpen,settings:K,onClose:()=>setSaunaOpen(!1),onLog:info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||1),kcal=Math.round(Number(info.kcal)||mins*4),rec={id:`log-${Date.now()}`,date:dt,split:info.name||"Sauna Session",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:"Sauna",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Sauna Session",type:"cardio",cardioMode:"sauna",sets:[{mins:String(mins),dist:"",incline:"",weight:"0",reps:"1"}]}]};Wa(prev=>[rec,...prev].slice(0,200));Ml(`Logged ${mins}m Sauna ✓`,!0)}}),c.createElement(__ChalkedDeadHangModal,{open:deadHangOpen,settings:K,onClose:()=>setDeadHangOpen(!1),onLog:info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||1),kcal=Math.round(Number(info.kcal)||mins*5),rec={id:`log-${Date.now()}`,date:dt,split:info.name||"Dead Hang",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:"Dead Hang",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Dead Hang",type:"cardio",cardioMode:"deadhang",sets:[{mins:String(mins),dist:"",incline:"",weight:"0",reps:"1"}]}]};Wa(prev=>[rec,...prev].slice(0,200));Ml(`Logged ${info.name||"Dead Hang"} ✓`,!0)}}),c.createElement(__ChalkedCindyModal,{open:cindyOpen,settings:K,onClose:()=>setCindyOpen(!1),onLogCardio:(info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||10),kcal=Math.max(20,Number(info.kcal)||Math.round(mins*13)),dmg=Number(info.raidDmg)||kcal*18,entry={id:`log-${Date.now()}`,date:dt,split:info.split||info.name||"Cardio",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:info.name||"Cardio",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Cardio",type:"cardio",cardioMode:info.cardioMode||"hiit",sets:[{mins:String(mins),dist:"",incline:info.summary||"",weight:"0",reps:"1"}]}]};Wa(b=>[entry,...b].slice(0,200));try{if(window.ChalkedNative&&window.ChalkedNative.crewDealRaidDamage&&dmg>0)window.ChalkedNative.crewDealRaidDamage(Math.round(dmg));if(window.ChalkedNative&&window.ChalkedNative.crewPublishPost&&K.crewName&&K.crewShare!==!1)window.ChalkedNative.crewPublishPost(JSON.stringify({kind:"workout",tag:"CARDIO LOGGED",split:entry.split,clearLive:!0,title:`Finished ${entry.split} — ${mins} min`,sub:`${info.summary||entry.cardioKind} • ~${kcal} kcal • -${dmg.toLocaleString()} lb Raid dmg`}));if(window.ChalkedNative&&window.ChalkedNative.hcSyncWorkout&&K.healthConnect!==!1)window.ChalkedNative.hcSyncWorkout(JSON.stringify(entry));}catch{}}),toast:Ml}),c.createElement(__ChalkedReleaseNotesModal,{open:relNotesOpen,onClose:()=>setRelNotesOpen(!1)}),c.createElement(__ChalkedCardStudioModal,{history:st,theme:__chalkedEffectiveThemeId(K),toast:Ml}),c.createElement(__ChalkedFeedbackModal,{toast:Ml}),c.createElement(__ChalkedMorningBriefModal,{history:st,badges:ve,settings:K,onSet:Ol,curSplit:t,onStartWorkout:()=>setHomeView(!1),onStartSauna:()=>{setHomeView(!1);setSaunaOpen(!0)},toast:Ml}),c.createElement(__ChalkedWhatsNewV5Modal,null),Ii&&c.createElement("div",{role:"dialog","aria-label":"Welcome to Chalked",className:"fixed inset-0 z-[65] chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"env(safe-area-inset-bottom, 0px)"}},c.createElement("div",{className:"max-w-md mx-auto px-5 py-8 text-center"},Ii==="start"?c.createElement(c.Fragment,null,c.createElement("div",{className:"flex justify-center"},c.createElement(Mh,null)),c.createElement("h1",{className:"font-chalk-heading text-5xl text-[#f6e05e] mt-2"},"Welcome to Chalked"),c.createElement("p",{className:"font-chalk-body text-lg text-[#f3f4ef]/80 mt-3"},"Your gym log, written in chalk. How do you want to start?"),c.createElement("div",{className:"mt-6 space-y-3"},c.createElement("button",{type:"button",onClick:Yh,className:"w-full py-3.5 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Start with the sample plan"),c.createElement("p",{className:"font-chalk-body text-sm text-[#f3f4ef]/55 -mt-1"},"Upper A/B and Lower A/B. You will set your own starting weights next."),c.createElement("button",{type:"button",onClick:jh,className:"w-full py-3 rounded-xl border-2 border-dashed border-[#f6e05e]/60 text-[#f6e05e] font-chalk-body text-lg"},"Start with a blank board"),c.createElement("button",{type:"button",onClick:()=>nc.current&&nc.current.click(),className:"w-full py-3 rounded-xl border border-dashed border-[#90cdf4]/50 text-[#90cdf4] font-chalk-body text-lg"},"Restore from a backup"),c.createElement("input",{ref:nc,type:"file",accept:".json,application/json",className:"hidden","aria-label":"Choose backup file to restore",onChange:s=>{let p=s.target.files&&s.target.files[0];p&&mo(p),s.target.value=""}}))):c.createElement(c.Fragment,null,c.createElement("h1",{className:"font-chalk-heading text-4xl text-[#f6e05e]"},"Your starting weights"),c.createElement("p",{className:"font-chalk-body text-base text-[#f3f4ef]/75 mt-2"},"Enter what you will lift today (lbs). You can change anything later."),c.createElement("div",{className:"mt-5 text-left space-y-5"},Object.entries(n).map(([s,p])=>c.createElement("div",{key:s},c.createElement("h2",{className:"font-chalk-heading text-2xl text-[#90cdf4] mb-1"},s),c.createElement("div",{className:"divide-y divide-[#f3f4ef]/10"},p.map(x=>c.createElement("label",{key:x.id,className:"flex items-center justify-between gap-3 py-2 font-chalk-body text-lg"},c.createElement("span",{className:"min-w-0 truncate"},x.name),c.createElement("input",{type:"number",inputMode:"decimal","aria-label":`Starting weight for ${x.name}`,value:Ia[x.id]===void 0?"":Ia[x.id],onChange:S=>so(b=>({...b,[x.id]:S.target.value})),className:"w-24 chalk-input rounded px-2 py-1.5 text-xl flex-shrink-0"}))))))),c.createElement("div",{className:"flex gap-3 mt-6"},c.createElement("button",{type:"button",onClick:()=>iu("start"),className:"flex-1 py-3 rounded-xl border border-[#f3f4ef]/30 text-[#f3f4ef]/70 font-chalk-body text-lg"},"Back"),c.createElement("button",{type:"button",onClick:Gh,className:"flex-[2] py-3 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Start training"))))),Fa&&c.createElement("div",{role:"status","data-testid":"undo",className:"fixed left-1/2 -translate-x-1/2 z-[62] flex items-center gap-3 pl-5 pr-2 py-2 rounded-xl border-2 border-dashed border-[#feb2b2]/70 bg-[#0b2316] font-chalk-body text-lg max-w-[92vw]",style:{top:"calc(4.25rem + env(safe-area-inset-top, 0px))"}},c.createElement("span",{className:"min-w-0 truncate"},Fa.text),c.createElement("button",{type:"button",onClick:()=>{let s=Fa;ec(null),s.fn()},className:"flex-shrink-0 px-3 py-1 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e] hover:bg-[#f6e05e]/25"},"Undo")),ta&&c.createElement("div",{role:"status",className:`fixed left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-xl border-2 border-dashed font-chalk-body text-lg text-center pointer-events-none max-w-[90vw] ${ta.pr?"border-[#f6e05e] bg-[#0b2316] text-[#f6e05e]":"border-[#90cdf4]/60 bg-[#0b2316] text-[#f3f4ef]"}`,style:{top:"calc(1rem + env(safe-area-inset-top, 0px))"}},ta.pr?"\u{1F3C6} ":"",ta.text),nu&&c.createElement("div",{className:"fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"},c.createElement("div",{className:"chalkboard-surface border-2 border-dashed border-[#f6e05e]/60 rounded-2xl max-w-sm w-full p-6 text-center"},c.createElement("h3",{className:"font-chalk-heading text-3xl text-[#f6e05e]"},"Restore backup?"),c.createElement("p",{className:"font-chalk-body text-lg mt-2 text-[#f3f4ef]/85"},"This replaces everything on this device with the backup (",nu.history.length," workouts)."),c.createElement("div",{className:"flex gap-3 mt-5"},c.createElement("button",{type:"button",onClick:()=>uu(null),className:"flex-1 py-2.5 rounded-xl border border-[#f3f4ef]/30 text-[#f3f4ef]/70 font-chalk-body text-lg"},"Cancel"),c.createElement("button",{type:"button",onClick:Qh,className:"flex-1 py-2.5 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Restore")))),lo&&c.createElement("div",{className:"fixed inset-0 z-50 chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"env(safe-area-inset-bottom, 0px)"}},c.createElement("div",{className:"max-w-3xl mx-auto px-4 sm:px-6 py-5"},c.createElement("div",{className:"flex items-center justify-between"},c.createElement("div",null,c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e]"},"Badges"),c.createElement("p",{className:"font-chalk-body text-sm text-[#90cdf4]"},ho," of ",$e.length," earned")),c.createElement("button",{type:"button",onClick:()=>Fi(!1),"aria-label":"Close badges",className:"p-2 text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-6 h-6"}))),T1.map(s=>c.createElement("section",{key:s,className:"mt-6"},c.createElement("h3",{className:"font-chalk-heading text-2xl text-[#90cdf4] mb-2"},E1[s]),c.createElement("div",{className:"grid grid-cols-2 sm:grid-cols-3 gap-3"},$e.filter(p=>p.cat===s).map(p=>c.createElement("div",{key:p.id,"data-badge":p.id,"data-earned":!!ve[p.id],className:"chalk-card rounded-xl p-3 flex flex-col items-center text-center"},c.createElement(kh,{b:p,earned:!!ve[p.id]}),c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 mt-1 leading-tight"},p.desc),ve[p.id]&&c.createElement("p",{className:"font-chalk-body text-xs text-[#f6e05e]/80 mt-1"},ve[p.id])))))))),uo&&(()=>{
+})),c.createElement("input",{type:"text",maxLength:200,value:s.note||"",onChange:b=>fu(s.id,"note",b.target.value),placeholder:"Add a note (form cues, seat height\u2026)","aria-label":`Note for ${s.name}`,className:"chalk-input w-full rounded px-2 py-1.5 mt-3 font-chalk-body text-base placeholder:text-[#f3f4ef]/30"}),c.createElement("div",{className:"mt-3 flex items-center justify-between gap-4"},c.createElement("button",{type:"button",onClick:()=>Fh(s.id),className:"inline-flex items-center gap-1.5 font-chalk-body text-base text-[#90cdf4] hover:text-[#f6e05e] transition-colors"},c.createElement(Q,{d:U.plus}),c.createElement("span",null,"Add Set")),s.sets.some((x,xi)=>!x.completed&&!!__chalkedGetLastSetFor(s.name,xi,x,s.sets,st))&&c.createElement("button",{type:"button",onClick:()=>{if(K.vibrate&&navigator.vibrate)try{navigator.vibrate(12)}catch{}ea(s.id,b=>b.map((x,xi)=>{if(x.completed)return x;let lp=__chalkedGetLastSetFor(s.name,xi,x,b,st);return lp?{...x,weight:lp.weight,reps:lp.reps,last:lp.label}:x}));Ml("Loaded last performed weight & reps")},className:"inline-flex items-center gap-1 font-chalk-body text-sm transition-colors",style:{color:"var(--blue)"}},"Use Last"),s.sets.length>1&&c.createElement("button",{type:"button",onClick:()=>ea(s.id,b=>b.length>1?b.slice(0,-1):b),"aria-label":`Remove set from ${s.name}`,className:"inline-flex items-center gap-1.5 font-chalk-body text-base text-[#feb2b2]/80 hover:text-[#feb2b2] transition-colors"},c.createElement(Q,{d:U.minus}),c.createElement("span",null,"Remove Set"))))}),ke.length===0&&c.createElement("p",{className:"font-chalk-body text-lg text-[#f3f4ef]/60 text-center py-8"},"Nothing on the board yet. Add an exercise from the library to get started."),__chalkedIsCardioSplit(t,ke)?c.createElement("button",{type:"button",onClick:()=>setCardioLibOpen(!0),style:{borderColor:"rgb(var(--blue-rgb) / .5)",color:"var(--blue)"},className:"w-full py-3.5 rounded-xl border-2 border-dashed hover:bg-[#90cdf4]/10 font-chalk-body text-base flex items-center justify-center gap-1.5 transition-colors"},c.createElement("span",null,"+ Add Cardio")):c.createElement("button",{type:"button",onClick:()=>A({mode:"add"}),className:"w-full py-3.5 rounded-xl border-2 border-dashed border-[#f6e05e]/40 hover:border-[#f6e05e]/80 text-[#f6e05e]/85 hover:text-[#f6e05e] font-chalk-body text-base flex items-center justify-center gap-1.5 transition-colors"},c.createElement(Q,{d:U.book,className:"w-5 h-5"}),c.createElement("span",null,"Add Lifting")),o?c.createElement("form",{onSubmit:Ih,className:"chalk-card rounded-xl p-4 sm:p-5 space-y-4"},c.createElement("div",{className:"flex items-center justify-between"},c.createElement("h3",{className:"font-chalk-heading text-2xl text-[#f6e05e]"},"Write New Exercise on Board"),c.createElement("button",{type:"button",onClick:()=>r(!1),"aria-label":"Close",className:"text-[#f3f4ef]/50 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-5 h-5"}))),c.createElement("div",{className:"flex flex-col sm:flex-row gap-3"},c.createElement("input",{type:"text",placeholder:"e.g., Cable Flyes",value:g,onChange:s=>N(s.target.value),autoFocus:!0,className:"flex-1 chalk-input rounded px-3 py-2 font-chalk-body text-lg placeholder:text-[#f3f4ef]/30"}),c.createElement("select",{value:h,onChange:s=>y(s.target.value),className:"chalk-input rounded px-3 py-2 font-chalk-body text-lg"},c.createElement("option",{value:"compound",className:"bg-[#0b2316]"},"Compound (2 min rest)"),c.createElement("option",{value:"isolation",className:"bg-[#0b2316]"},"Isolation (2 min rest)"))),c.createElement("div",{className:"flex justify-end gap-3"},c.createElement("button",{type:"button",onClick:()=>r(!1),className:"px-4 py-2 font-chalk-body text-base text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},"Cancel"),c.createElement("button",{type:"submit",className:"px-5 py-2 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e] font-chalk-body text-lg hover:bg-[#f6e05e]/25 transition-colors"},"Add to Board"))):c.createElement("button",{type:"button",onClick:()=>r(!0),className:"w-full py-3.5 rounded-xl border-2 border-dashed border-[#f3f4ef]/20 hover:border-[#90cdf4]/60 text-[#f3f4ef]/65 hover:text-[#90cdf4] font-chalk-body text-lg flex items-center justify-center gap-2 transition-colors"},c.createElement(Q,{d:U.plus,className:"w-5 h-5"}),c.createElement("span",null,"Add Custom Exercise")),c.createElement("div",{className:"pt-4 flex flex-col sm:flex-row items-center sm:items-end justify-between gap-3"},c.createElement("button",{type:"button",onClick:up,className:"w-full sm:w-auto px-4 py-2.5 rounded-lg border border-[#f3f4ef]/20 text-[#f3f4ef]/60 hover:text-[#feb2b2] hover:border-[#feb2b2]/40 font-chalk-body text-base flex items-center justify-center gap-2 transition-colors"},c.createElement(Q,{d:U.reset}),c.createElement("span",null,"Clear Checkmarks")),c.createElement("div",{className:"w-full sm:w-auto flex flex-col items-center sm:items-end gap-1 fold-hide-wide"},c.createElement("button",{type:"button",onClick:np,disabled:me.done===0,className:`w-full sm:w-auto px-7 py-3 rounded-xl font-chalk-heading text-2xl font-bold tracking-wide flex items-center justify-center gap-2 transition-all ${me.done>0?"bg-[#f6e05e] text-[#1a2421] hover:bg-[#f6e05e]/90":"bg-[#f3f4ef]/10 text-[#f3f4ef]/30 cursor-not-allowed"}`},c.createElement(Q,{d:U.award,className:"w-6 h-6"}),c.createElement("span",null,"Finish & Save Workout")))))),c.createElement(__ChalkedFoldSidekick,{exercises:ke,history:st,timer:i,setTimer:f,setPreset:tp,setExField:fu,stats:me,onFinish:np,prCount:Object.keys(oo.current||{}).length,toast:Ml,onApplyWeight:(exId,setId,val)=>{ea(exId,sets=>sets.map((s,idx)=>(setId?s.id===setId:idx===0)?{...s,weight:String(val)}:s))}}),c.createElement(__ChalkedRightCalcDrawer,{exercises:ke,toast:Ml,hidden:!!(cu||uo||no||fo||Ii),onApplyWeight:(exId,setId,val)=>{ea(exId,sets=>sets.map((s,idx)=>(setId?s.id===setId:idx===0)?{...s,weight:String(val)}:s))}}))),c.createElement(__ChalkedUpdateBanner,{toast:Ml}),c.createElement("div",{className:"fixed bottom-0 left-0 right-0 z-40",style:{paddingBottom:"env(safe-area-inset-bottom, 0px)"}},i.active&&c.createElement("div",{className:"bg-[#141d1a]/95 backdrop-blur-md border-t border-dashed border-[#f6e05e]/40 px-4 py-3 fold-hide-wide"},c.createElement("div",{className:"max-w-3xl mx-auto"},c.createElement("div",{className:"w-full h-1.5 bg-[#f3f4ef]/10 rounded-full overflow-hidden mb-2.5"},c.createElement("div",{className:"h-full bg-[#f6e05e] transition-all duration-1000 ease-linear",style:{width:`${hp}%`}})),c.createElement("div",{className:"flex items-center justify-between gap-3"},c.createElement("button",{type:"button",onClick:()=>window.dispatchEvent(new Event("chalked-open-breathe")),"aria-label":"Open breathing pacer",className:"flex items-center gap-3 min-w-0 text-left hover:opacity-90 active:scale-[0.99] transition-all"},c.createElement("div",{className:"font-chalk-heading text-3xl sm:text-4xl font-bold text-[#f6e05e] tabular-nums"},Gi(i.remaining)),c.createElement("div",{className:"min-w-0"},c.createElement("p",{className:"font-chalk-body text-xs text-[#90cdf4] uppercase tracking-wider"},"Rest Timer • Tap to breathe"),c.createElement("p",{className:"font-chalk-body text-sm sm:text-base text-[#f3f4ef]/80 truncate"},i.exerciseName))),c.createElement("div",{className:"flex items-center gap-2"},c.createElement("button",{type:"button",onClick:()=>f(s=>({...s,remaining:s.remaining+30,total:Math.max(s.total,s.remaining+30),endAt:s.endAt?s.endAt+3e4:s.endAt})),className:"px-3 py-1.5 rounded-lg border border-[#90cdf4]/40 text-[#90cdf4] hover:bg-[#90cdf4]/15 font-chalk-body text-base"},"+30s"),c.createElement("button",{type:"button",onClick:()=>f(s=>s.paused?{...s,paused:!1,endAt:Date.now()+s.remaining*1e3}:{...s,paused:!0}),"aria-label":i.paused?"Resume timer":"Pause timer",className:"p-2 rounded-lg border border-[#f6e05e]/40 text-[#f6e05e] hover:bg-[#f6e05e]/15"},c.createElement(Q,{d:i.paused?U.play:U.pause})),c.createElement("button",{type:"button",onClick:()=>f(s=>({...s,active:!1,remaining:0})),"aria-label":"Skip rest timer",className:"px-3 py-1.5 rounded-lg border border-[#feb2b2]/40 text-[#feb2b2] hover:bg-[#feb2b2]/15 font-chalk-body text-base flex items-center gap-1"},c.createElement(Q,{d:U.skip}),c.createElement("span",{className:"hidden sm:inline"},"Skip")))),c.createElement("div",{"data-testid":"presets",className:"flex items-center flex-wrap gap-1.5 mt-2 font-chalk-body text-sm text-[#f3f4ef]/60"},c.createElement("span",null,"Rest:"),[60,90,120,180].map(s=>c.createElement("button",{key:s,type:"button",onClick:()=>tp(s),"aria-label":`Set rest to ${Gi(s)}`,className:`px-2 py-0.5 rounded border ${i.total===s?"border-[#f6e05e] text-[#f6e05e]":"border-[#f3f4ef]/25 hover:border-[#f6e05e]/60"}`},Gi(s))),c.createElement("span",{className:"text-xs text-[#f3f4ef]/40 ml-1"},"saved for this lift"))))),window.ChalkedNative&&window.ChalkedNative.hcGetStatus&&c.createElement(__ChalkedHealthListener,{toast:Ml}),!K.justChalk&&c.createElement(__ChalkedFxOverlay,{themeId:__chalkedEffectiveThemeId(K),settings:K}),!K.justChalk&&c.createElement(__ChalkedCrewNotifPill,{history:st,board:n,curSplit:t,badges:ve,settings:K,toast:Ml,modalOpen:!!(eo||lo||no||uo||w),hide:!!(to||Ii),workoutRunning:!!M.running}),c.createElement(__ChalkedBleHrModal,{settings:K,toast:Ml}),!K.justChalk&&c.createElement(__ChalkedCrewUrgentOverlay,{settings:K,toast:Ml,hide:!!(to||Ii)}),!K.justChalk&&c.createElement(__ChalkedMusicFloat,null),c.createElement(__ChalkedBossModal,{history:st,sessionVol:me.vol,settings:K}),c.createElement(__ChalkedCrewModal,{history:st,board:n,curSplit:t,badges:ve,settings:K,onSet:Ol,onImportSplit:(frName,spName,exList)=>{let title=go((frName==="Copy"?`${spName} Copy`:`${frName}'s ${spName}`).slice(0,24));let built=(exList||[]).map((x,xi)=>{if(x&&(x.cardioMode||x.type==="cardio")){let lib=__CHALKED_CARDIO_LIB.find(cIt=>cIt.name.toLowerCase()===String(x.name||"").toLowerCase())||{name:x.name||"Cardio",mode:x.cardioMode==="hiit"?"hiit":"steady",unit:"mi",defMins:"20",defDist:"2.0",defLvl:"1.0"};return __chalkedBuildCardioEx(lib,st)}let id=`crew-${Date.now()}-${xi}`;let cnt=Math.max(1,Math.min(6,Number(x.sets)||3));return{id,name:x.name,type:x.type||"compound",restSeconds:120,goalReps:Number(x.goalReps)||8,sets:__chalkedBuildSetsFromLast(id,String(x.name||"Exercise").slice(0,48),Number(x.goalReps)||8,st,n,K.autoFillLast,cnt)}});u(prev=>({...prev,[title]:built}));e(title);},toast:Ml}),c.createElement(__ChalkedHealthHubModal,{history:st,settings:K,onSet:Ol,toast:Ml,liveStats:me}),c.createElement(__ChalkedBreatheModal,{timer:i,setTimer:f,settings:K,onSet:Ol,toast:Ml,onLog:info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||2),rec={id:`log-${Date.now()}`,date:dt,split:info.name||"Breathwork",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:info.name||"Breathwork",cardioMins:mins,cardioKcal:Math.round(mins*1.5),completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Breathwork",cardioMode:"breathe",sets:[{mins:String(mins),dist:"",incline:"",weight:"0",reps:"1"}]}]};Wa(prev=>[rec,...prev].slice(0,200));Ml(`Logged ${mins}m Breathwork ✓`,!0)}}),c.createElement(__ChalkedProfileModal,{history:st,badges:ve,settings:K,onSet:Ol,toast:Ml}),c.createElement(__ChalkedCardioLibModal,{open:cardioLibOpen,onClose:()=>setCardioLibOpen(!1),onOpenHiit:nm=>setHiitModal({title:nm||"HIIT Intervals"}),onOpenCindy:()=>setCindyOpen(!0),onPick:item=>{let ex=__chalkedBuildCardioEx(item,st);u(prev=>({...prev,[t]:[...(prev[t]||[]),ex]}));Ml(`Added ${item.name}`)}}),c.createElement(__ChalkedHiitModal,{open:!!hiitModal,title:(hiitModal&&hiitModal.title)||"HIIT Intervals",settings:K,onClose:()=>setHiitModal(null),onLogCardio:(info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||10),kcal=Math.max(20,Number(info.kcal)||Math.round(mins*13)),dmg=Number(info.raidDmg)||kcal*18,entry={id:`log-${Date.now()}`,date:dt,split:info.split||info.name||"Cardio",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:info.name||"Cardio",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Cardio",type:"cardio",cardioMode:info.cardioMode||"hiit",sets:[{mins:String(mins),dist:"",incline:info.summary||"",weight:"0",reps:"1"}]}]};Wa(b=>[entry,...b].slice(0,200));try{if(window.ChalkedNative&&window.ChalkedNative.crewDealRaidDamage&&dmg>0)window.ChalkedNative.crewDealRaidDamage(Math.round(dmg));if(window.ChalkedNative&&window.ChalkedNative.crewPublishPost&&K.crewName&&K.crewShare!==!1)window.ChalkedNative.crewPublishPost(JSON.stringify({kind:"workout",tag:"CARDIO LOGGED",split:entry.split,clearLive:!0,title:`Finished ${entry.split} — ${mins} min`,sub:`${info.summary||entry.cardioKind} • ~${kcal} kcal • -${dmg.toLocaleString()} lb Raid dmg`}));if(window.ChalkedNative&&window.ChalkedNative.hcSyncWorkout&&K.healthConnect!==!1)window.ChalkedNative.hcSyncWorkout(JSON.stringify(entry));}catch{}}),toast:Ml}),c.createElement(__ChalkedSaunaModal,{open:saunaOpen,settings:K,onClose:()=>setSaunaOpen(!1),onLog:info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||1),kcal=Math.round(Number(info.kcal)||mins*4),rec={id:`log-${Date.now()}`,date:dt,split:info.name||"Sauna Session",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:"Sauna",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Sauna Session",type:"cardio",cardioMode:"sauna",sets:[{mins:String(mins),dist:"",incline:"",weight:"0",reps:"1"}]}]};Wa(prev=>[rec,...prev].slice(0,200));Ml(`Logged ${mins}m Sauna ✓`,!0)}}),c.createElement(__ChalkedDeadHangModal,{open:deadHangOpen,settings:K,onClose:()=>setDeadHangOpen(!1),onLog:info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||1),kcal=Math.round(Number(info.kcal)||mins*5),rec={id:`log-${Date.now()}`,date:dt,split:info.name||"Dead Hang",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:"Dead Hang",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Dead Hang",type:"cardio",cardioMode:"deadhang",sets:[{mins:String(mins),dist:"",incline:"",weight:"0",reps:"1"}]}]};Wa(prev=>[rec,...prev].slice(0,200));Ml(`Logged ${info.name||"Dead Hang"} ✓`,!0)}}),c.createElement(__ChalkedCindyModal,{open:cindyOpen,settings:K,onClose:()=>setCindyOpen(!1),onLogCardio:(info=>{let dt=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),mins=Math.max(1,Number(info.mins)||10),kcal=Math.max(20,Number(info.kcal)||Math.round(mins*13)),dmg=Number(info.raidDmg)||kcal*18,entry={id:`log-${Date.now()}`,date:dt,split:info.split||info.name||"Cardio",splitType:"cardio",isCardio:!0,hasCardio:!0,cardioKind:info.name||"Cardio",cardioMins:mins,cardioKcal:kcal,cardioDist:0,completedSets:1,totalSets:1,totalVolume:0,exercisesCount:1,at:Date.now(),duration:mins*60,exercises:[{name:info.name||"Cardio",type:"cardio",cardioMode:info.cardioMode||"hiit",sets:[{mins:String(mins),dist:"",incline:info.summary||"",weight:"0",reps:"1"}]}]};Wa(b=>[entry,...b].slice(0,200));try{if(window.ChalkedNative&&window.ChalkedNative.crewDealRaidDamage&&dmg>0)window.ChalkedNative.crewDealRaidDamage(Math.round(dmg));if(window.ChalkedNative&&window.ChalkedNative.crewPublishPost&&K.crewName&&K.crewShare!==!1)window.ChalkedNative.crewPublishPost(JSON.stringify({kind:"workout",tag:"CARDIO LOGGED",split:entry.split,clearLive:!0,title:`Finished ${entry.split} — ${mins} min`,sub:`${info.summary||entry.cardioKind} • ~${kcal} kcal • -${dmg.toLocaleString()} lb Raid dmg`}));if(window.ChalkedNative&&window.ChalkedNative.hcSyncWorkout&&K.healthConnect!==!1)window.ChalkedNative.hcSyncWorkout(JSON.stringify(entry));}catch{}}),toast:Ml}),c.createElement(__ChalkedReleaseNotesModal,{open:relNotesOpen,onClose:()=>setRelNotesOpen(!1)}),c.createElement(__ChalkedCardStudioModal,{history:st,theme:__chalkedEffectiveThemeId(K),toast:Ml}),c.createElement(__ChalkedFeedbackModal,{toast:Ml}),c.createElement(__ChalkedMorningBriefModal,{history:st,badges:ve,settings:K,onSet:Ol,curSplit:t,onStartWorkout:()=>setHomeView(!1),onStartSauna:()=>{setHomeView(!1);setSaunaOpen(!0)},toast:Ml}),c.createElement(__ChalkedWhatsNewV5Modal,null),Ii&&c.createElement("div",{role:"dialog","aria-label":"Welcome to Chalked",className:"fixed inset-0 z-[65] chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"env(safe-area-inset-bottom, 0px)"}},c.createElement("div",{className:"max-w-md mx-auto px-5 py-8 text-center"},Ii==="start"?c.createElement(c.Fragment,null,c.createElement("div",{className:"flex justify-center"},c.createElement(Mh,null)),c.createElement("h1",{className:"font-chalk-heading text-5xl text-[#f6e05e] mt-2"},"Welcome to Chalked"),c.createElement("p",{className:"font-chalk-body text-lg text-[#f3f4ef]/80 mt-3"},"Your gym log, written in chalk. How do you want to start?"),c.createElement("div",{className:"mt-6 space-y-3"},c.createElement("button",{type:"button",onClick:Yh,className:"w-full py-3.5 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Start with the sample plan"),c.createElement("p",{className:"font-chalk-body text-sm text-[#f3f4ef]/55 -mt-1"},"Upper A/B and Lower A/B. You will set your own starting weights next."),c.createElement("button",{type:"button",onClick:jh,className:"w-full py-3 rounded-xl border-2 border-dashed border-[#f6e05e]/60 text-[#f6e05e] font-chalk-body text-lg"},"Start with a blank board"),c.createElement("button",{type:"button",onClick:()=>nc.current&&nc.current.click(),className:"w-full py-3 rounded-xl border border-dashed border-[#90cdf4]/50 text-[#90cdf4] font-chalk-body text-lg"},"Restore from a backup"),c.createElement("input",{ref:nc,type:"file",accept:".json,application/json",className:"hidden","aria-label":"Choose backup file to restore",onChange:s=>{let p=s.target.files&&s.target.files[0];p&&mo(p),s.target.value=""}}))):c.createElement(c.Fragment,null,c.createElement("h1",{className:"font-chalk-heading text-4xl text-[#f6e05e]"},"Your starting weights"),c.createElement("p",{className:"font-chalk-body text-base text-[#f3f4ef]/75 mt-2"},"Enter what you will lift today (lbs). You can change anything later."),c.createElement("div",{className:"mt-5 text-left space-y-5"},Object.entries(n).map(([s,p])=>c.createElement("div",{key:s},c.createElement("h2",{className:"font-chalk-heading text-2xl text-[#90cdf4] mb-1"},s),c.createElement("div",{className:"divide-y divide-[#f3f4ef]/10"},p.map(x=>c.createElement("label",{key:x.id,className:"flex items-center justify-between gap-3 py-2 font-chalk-body text-lg"},c.createElement("span",{className:"min-w-0 truncate"},x.name),c.createElement("input",{type:"number",inputMode:"decimal","aria-label":`Starting weight for ${x.name}`,value:Ia[x.id]===void 0?"":Ia[x.id],onChange:S=>so(b=>({...b,[x.id]:S.target.value})),className:"w-24 chalk-input rounded px-2 py-1.5 text-xl flex-shrink-0"}))))))),c.createElement("div",{className:"flex gap-3 mt-6"},c.createElement("button",{type:"button",onClick:()=>iu("start"),className:"flex-1 py-3 rounded-xl border border-[#f3f4ef]/30 text-[#f3f4ef]/70 font-chalk-body text-lg"},"Back"),c.createElement("button",{type:"button",onClick:Gh,className:"flex-[2] py-3 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Start training"))))),Fa&&c.createElement("div",{role:"status","data-testid":"undo",className:"fixed left-1/2 -translate-x-1/2 z-[62] flex items-center gap-3 pl-5 pr-2 py-2 rounded-xl border-2 border-dashed border-[#feb2b2]/70 bg-[#0b2316] font-chalk-body text-lg max-w-[92vw]",style:{top:"calc(4.25rem + env(safe-area-inset-top, 0px))"}},c.createElement("span",{className:"min-w-0 truncate"},Fa.text),c.createElement("button",{type:"button",onClick:()=>{let s=Fa;ec(null),s.fn()},className:"flex-shrink-0 px-3 py-1 rounded-lg border border-[#f6e05e] bg-[#f6e05e]/15 text-[#f6e05e] hover:bg-[#f6e05e]/25"},"Undo")),ta&&c.createElement("div",{role:"status",className:`fixed left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-xl border-2 border-dashed font-chalk-body text-lg text-center pointer-events-none max-w-[90vw] ${ta.pr?"border-[#f6e05e] bg-[#0b2316] text-[#f6e05e]":"border-[#90cdf4]/60 bg-[#0b2316] text-[#f3f4ef]"}`,style:{top:"calc(1rem + env(safe-area-inset-top, 0px))"}},ta.pr?"\u{1F3C6} ":"",ta.text),nu&&c.createElement("div",{className:"fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"},c.createElement("div",{className:"chalkboard-surface border-2 border-dashed border-[#f6e05e]/60 rounded-2xl max-w-sm w-full p-6 text-center"},c.createElement("h3",{className:"font-chalk-heading text-3xl text-[#f6e05e]"},"Restore backup?"),c.createElement("p",{className:"font-chalk-body text-lg mt-2 text-[#f3f4ef]/85"},"This replaces everything on this device with the backup (",nu.history.length," workouts)."),c.createElement("div",{className:"flex gap-3 mt-5"},c.createElement("button",{type:"button",onClick:()=>uu(null),className:"flex-1 py-2.5 rounded-xl border border-[#f3f4ef]/30 text-[#f3f4ef]/70 font-chalk-body text-lg"},"Cancel"),c.createElement("button",{type:"button",onClick:Qh,className:"flex-1 py-2.5 rounded-xl bg-[#f6e05e] text-[#1a2421] font-chalk-heading text-2xl font-bold"},"Restore")))),lo&&c.createElement("div",{className:"fixed inset-0 z-50 chalkboard-surface overflow-y-auto",style:{paddingTop:"env(safe-area-inset-top, 0px)",paddingBottom:"env(safe-area-inset-bottom, 0px)"}},c.createElement("div",{className:"max-w-3xl mx-auto px-4 sm:px-6 py-5"},c.createElement("div",{className:"flex items-center justify-between"},c.createElement("div",null,c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e]"},"Badges"),c.createElement("p",{className:"font-chalk-body text-sm text-[#90cdf4]"},ho," of ",$e.length," earned")),c.createElement("button",{type:"button",onClick:()=>Fi(!1),"aria-label":"Close badges",className:"p-2 text-[#f3f4ef]/60 hover:text-[#f3f4ef]"},c.createElement(Q,{d:U.x,className:"w-6 h-6"}))),T1.map(s=>c.createElement("section",{key:s,className:"mt-6"},c.createElement("h3",{className:"font-chalk-heading text-2xl text-[#90cdf4] mb-2"},E1[s]),c.createElement("div",{className:"grid grid-cols-2 sm:grid-cols-3 gap-3"},$e.filter(p=>p.cat===s).map(p=>c.createElement("div",{key:p.id,"data-badge":p.id,"data-earned":!!ve[p.id],className:"chalk-card rounded-xl p-3 flex flex-col items-center text-center"},c.createElement(kh,{b:p,earned:!!ve[p.id]}),c.createElement("p",{className:"font-chalk-body text-xs text-[#f3f4ef]/55 mt-1 leading-tight"},p.desc),ve[p.id]&&c.createElement("p",{className:"font-chalk-body text-xs text-[#f6e05e]/80 mt-1"},ve[p.id])))))))),uo&&(()=>{
   let comicIds=["ironman","thor","hulk","spidey","sovereign","panther","merc","sorcerer"];
   let warriorIds=["viking","valkyrie","samurai","pirate","spartan","shinobi","aztec"];
   let countryIds=["boricua","mexico","brasil","dominicana","italia","colombia","jamaica"];
@@ -13016,7 +13341,7 @@ function A1(){let[t,e]=L(()=>{let b=Al(Xi,hh);try{if(!localStorage.getItem("chal
           c.createElement("button",{type:"button",onClick:()=>Ae(!1),"aria-label":"Back to Home",className:"px-3 py-1.5 rounded-xl border border-[#f6e05e]/55 bg-[#f6e05e]/12 text-[#f6e05e] font-chalk-body text-xs font-bold"},"← Home"),
           c.createElement("h2",{className:"font-chalk-heading text-4xl text-[#f6e05e] leading-none"},"Settings")
         ),
-        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.5.0")
+        c.createElement("span",{className:"font-chalk-body text-xs px-2 py-0.5 rounded-md border border-[#f3f4ef]/20 text-[#f3f4ef]/60"},"v5.6.0")
       ),
 
       c.createElement("div",{className:"fold-settings-grid"},
